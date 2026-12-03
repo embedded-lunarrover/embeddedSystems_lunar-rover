@@ -38,4 +38,6 @@ environment and runtime integration · `tests/` pytest · `results/` verificatio
 - UPPAAL 5.0.0 macOS `verifyta` is an x86_64 binary (runs via Rosetta 2 on Apple Silicon) and needs an academic license.
 
 ## Current stage
-Stage 00 — Project Setup. Rover-specific requirements, models, generator and simulation do not exist yet.
+Stage 01 — Requirements Engineering: completed (documentation in `docs/`; the execution semantics and
+event priorities are authoritative in `docs/interfaces.md`). Next: Stage 02 — Modeling, not started.
+Models, generator and simulation do not exist yet.

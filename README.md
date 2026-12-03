@@ -11,10 +11,12 @@ The mandatory requirements come from the official assignment (`reference/assignm
 
 ## Current stage
 
-**Stage 00 — Project Setup.** Only the toolchain and repository skeleton exist. No rover requirements,
-models, generator, generated code or simulation have been written yet.
+**Stage 01 — Requirements Engineering: completed.** The V1 requirements documentation is in `docs/`:
+use case, system boundary, architecture, requirements, assumptions, interfaces and execution semantics, and
+scenarios. **Next: Stage 02 — Modeling (not started).** No models, generator, generated code or simulation
+exist yet.
 
-Toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
+Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
 `make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
 `[True, True, True, False]`. This shows only that the toolchain works and says nothing about rover behavior.
 
