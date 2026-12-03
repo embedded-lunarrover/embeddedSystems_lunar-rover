@@ -9,7 +9,7 @@
 - A heartbeat arrives at every tick 1–20 except the omitted ticks. Omission is the only fault injection (AS-09). There is no randomness, so no seed.
 - The run covers ticks 0–20, and every tick's observable state is logged.
 - Because the semantics are deterministic, the full per-tick trace follows from these inputs.
-- **Pass** iff every key event occurs at the stated tick, the state at tick 20 matches, and REQ-S-01, REQ-S-02 and REQ-S-04 hold in every tick.
+- **Pass** iff every key event occurs at the stated tick, the state at tick 20 matches, and the safety invariants REQ-S-01, REQ-S-02, REQ-S-03 (once entered, `EMERGENCY_STOP` and `move_permitted = false` hold in every later tick) and REQ-S-04 hold in every tick.
 - Each scenario record in Stage 06 contains the initial state, inputs and fault injection, parameters, expected behaviour (this document), actual result (the log), pass/fail, and the code and tool versions. Evaluation uses assertions.
 
 `p` and `b` are sampled at the start of the tick. The final state is given as `mc_mode` / `sc_mode`, `p`, `b`;
@@ -29,8 +29,9 @@ after the last key event `actuator_cmd = STOP` in every tick.
 | | SCN-F2 | 6 (= `B_LOW`) | — | 0–20: `IDLE`, `STOP` requested · from 1: `OPERATIONAL`, permitted, but `STOP` applied | `IDLE` / `OPERATIONAL`, 0, 6 |
 | **G** Completion and timeout in one tick | SCN-G | 20 | 9–20 | as SCN-A until tick 8 (`t_hb = 8`) · 11: `p = 0`, `COMPLETED` and `EMERGENCY_STOP` together (EP-07); both outcomes reported (SEM-2) | `COMPLETED` / `EMERGENCY_STOP`, 0, 10 |
 
-**Why the timeout wins at the boundary (E2).** The rule is fail-safe: a heartbeat at the deadline already
-counts as late. It is also the only deterministic rule in timed automata (heartbeat guard `wd < WD_TIMEOUT`).
+**Why the timeout wins at the boundary (E2).** This is a deliberate fail-safe design decision: a heartbeat at
+the deadline already counts as late. Accepting it would be equally deterministic but less safe. In timed
+automata the decision is expressed by the heartbeat guard `wd < WD_TIMEOUT` (EP-03).
 With a resolution of one tick, gaps 2, 3 and 4 are the nearest values before, at and after the boundary.
 
 **Mandatory scenarios (p. 4).**

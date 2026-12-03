@@ -10,8 +10,9 @@
 
 **Controlled vs. assumed.** The controllers decide when the mission starts, turns and completes, whether
 movement is permitted, and what the effective command is. How commands move the rover, battery use, sensor
-accuracy and heartbeat timing are environment assumptions (AS-xx). Reaching the target and the base is
-therefore guaranteed only under fault-free conditions (FFC).
+accuracy and heartbeat timing are environment assumptions (AS-xx). Under fault-free conditions (FFC) the
+return to the base is guaranteed (REQ-L-01). Reaching the exploration target additionally needs enough
+battery (`B_INIT ≥ TARGET_POS − BASE_POS + B_LOW = 11`); with less, the rover turns back early on low battery.
 
 **Deliberately excluded from V1:**
 - charging, and automatic recovery or restart after an emergency stop (the latched stop is simpler and fail-safe);
