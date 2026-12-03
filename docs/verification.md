@@ -1,6 +1,6 @@
 # Formale Verifikation (V1)
 
-Hier steht, was das Werkzeug UPPAAL 5.0.0 am Modell [`models/lunar_rover.xml`](../models/lunar_rover.xml)
+Hier steht, was das Werkzeug UPPAAL 5.0.0 am Modell [`models/uppaal/lunar_rover.xml`](../models/uppaal/lunar_rover.xml)
 nachgewiesen hat. Die Abfragen stehen in [`verification/lunar_rover.q`](../verification/lunar_rover.q).
 Die vollständigen Ausgaben mit Werkzeugversion und Modellversion (SHA-256) stehen in
 `results/verification.log` und `results/verification-faulty.log`. Alles wird mit `make verify` erneut geprüft.
@@ -74,7 +74,7 @@ Das Missionsende kommt ebenfalls vor: E7 ist erfüllt, und seine Voraussetzung t
 ## Gegenbeispiel: Arbitrierung ohne Sicherheitsprüfung
 
 Für das Gegenbeispiel gibt es eine zweite, absichtlich fehlerhafte Variante:
-[`models/lunar_rover_faulty.xml`](../models/lunar_rover_faulty.xml). Sie ist eine Kopie des Modells mit genau einem
+[`models/uppaal/lunar_rover_faulty.xml`](../models/uppaal/lunar_rover_faulty.xml). Sie ist eine Kopie des Modells mit genau einem
 Fehler: Die Arbitrierung gibt den Fahrwunsch an den Antrieb weiter, ohne die Freigabe der Sicherheitssteuerung zu
 prüfen. Die Schutzbedingung fehlt also.
 

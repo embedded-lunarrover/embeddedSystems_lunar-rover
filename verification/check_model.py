@@ -1,6 +1,6 @@
 """Stage 02 syntax check of the rover model with UPPAAL verifyta.
 
-Lets the real verifyta parse and type-check models/lunar_rover.xml with an
+Lets the real verifyta parse and type-check models/uppaal/lunar_rover.xml with an
 empty query list, so no property is verified (that is Stage 03). The check
 fails on a missing tool, a non-zero exit code, or any error or warning that
 verifyta reports. Never fakes a result.
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from verify_smoke import ROOT, find_verifyta
 
-MODEL = ROOT / "models" / "lunar_rover.xml"
+MODEL = ROOT / "models" / "uppaal" / "lunar_rover.xml"
 LOG = ROOT / "results" / "model-check.log"
 
 PROBLEM_RE = re.compile(r"\[(error|warning)\]", re.IGNORECASE)

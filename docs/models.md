@@ -1,7 +1,7 @@
 # Formale Modelle (V1)
 
 Hier steht, wie der Rover im Modell funktioniert. Das Modell selbst ist die Datei
-[`models/lunar_rover.xml`](../models/lunar_rover.xml) für das Werkzeug UPPAAL. Dieses Dokument erklärt es in Bildern.
+[`models/uppaal/lunar_rover.xml`](../models/uppaal/lunar_rover.xml) für das Werkzeug UPPAAL. Dieses Dokument erklärt es in Bildern.
 Für die Codegenerierung sind die beiden Steuerungen zusätzlich als itemis-CREATE-Statecharts abgebildet
 ([codegen.md](codegen.md)).
 

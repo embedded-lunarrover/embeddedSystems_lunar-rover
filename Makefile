@@ -46,5 +46,5 @@ check-model: ## Parse and type-check the rover model with verifyta (no propertie
 verify: ## Verify all properties of the rover model and the faulty variant with verifyta
 	$(VPY) verification/verify_model.py
 
-generate: ## Generate the Python controllers in generated/ from models/*.ysc (itemis CREATE, headless)
+generate: ## Generate the Python controllers in generated/ from models/itemis/*.ysc (itemis CREATE, headless)
 	$(VPY) generator/run_scc.py

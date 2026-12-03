@@ -15,7 +15,7 @@ import re
 
 from test_model import MODEL, ROOT
 
-FAULTY = ROOT / "models" / "lunar_rover_faulty.xml"
+FAULTY = ROOT / "models" / "uppaal" / "lunar_rover_faulty.xml"
 QUERIES = ROOT / "verification" / "lunar_rover.q"
 VERIFICATION_DOC = ROOT / "docs" / "verification.md"
 

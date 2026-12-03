@@ -7,18 +7,18 @@ Hier steht, was wir über die Umgebung annehmen. Die Anforderungen an die Steuer
 
 | Parameter | Wert | Bemerkung |
 |---|---|---|
-| `BASE_POS` | Feld 0 | Basis |
-| `TARGET_POS` | Feld 5 | Ziel; kürzeste Strecke, auf der Ausfälle an verschiedenen Stellen auftreten können |
-| `B_MAX` | 100 Energieeinheiten | volle Ladung |
-| `B_INIT` | 0 bis 100, nominal 100 | Akkustand beim Einschalten, je Szenario |
-| `B_LOW` | 6 Energieeinheiten | „Akku niedrig“ heißt: Akkustand ≤ 6. Reicht für die längste Rückfahrt (5) plus 1 Reserve. |
+| `BASE_POSITION` | Feld 0 | Basis |
+| `TARGET_POSITION` | Feld 5 | Ziel; kürzeste Strecke, auf der Ausfälle an verschiedenen Stellen auftreten können |
+| `BATTERY_MAX` | 100 Energieeinheiten | volle Ladung |
+| `BATTERY_INITIAL` | 0 bis 100, nominal 100 | Akkustand beim Einschalten, je Szenario |
+| `BATTERY_LOW` | 6 Energieeinheiten | „Akku niedrig“ heißt: Akkustand ≤ 6. Reicht für die längste Rückfahrt (5) plus 1 Reserve. |
 | Verbrauch | 1 Energieeinheit pro Feld | |
-| `HB_PERIOD` | 1 s | Abstand der Heartbeats im Normalbetrieb |
-| `WD_TIMEOUT` | 3 s | Ein fehlender Heartbeat (Abstand 2 s) wird toleriert, zwei fehlende in Folge (Abstand 3 s) führen zur Notabschaltung. |
-| `SIM_HORIZON` | 20 s | letzte simulierte Sekunde |
+| `HEARTBEAT_PERIOD` | 1 s | Abstand der Heartbeats im Normalbetrieb |
+| `WATCHDOG_TIMEOUT` | 3 s | Ein fehlender Heartbeat (Abstand 2 s) wird toleriert, zwei fehlende in Folge (Abstand 3 s) führen zur Notabschaltung. |
+| `SIMULATION_HORIZON` | 20 s | letzte simulierte Sekunde |
 
-Die Werte müssen diese Bedingungen erfüllen: `BASE_POS < TARGET_POS`, `B_LOW < B_MAX`,
-`B_LOW ≥ TARGET_POS − BASE_POS + 1` und `HB_PERIOD < WD_TIMEOUT − 1`. Die letzte Bedingung sorgt dafür, dass im
+Die Werte müssen diese Bedingungen erfüllen: `BASE_POSITION < TARGET_POSITION`, `BATTERY_LOW < BATTERY_MAX`,
+`BATTERY_LOW ≥ TARGET_POSITION − BASE_POSITION + 1` und `HEARTBEAT_PERIOD < WATCHDOG_TIMEOUT − 1`. Die letzte Bedingung sorgt dafür, dass im
 Normalbetrieb nie ein Timeout auftritt und ein einzelner fehlender Heartbeat toleriert wird.
 
 ## Annahmen
@@ -67,7 +67,7 @@ Nur für den Missionsfortschritt (Anforderung 10) setzen wir zusätzlich voraus:
 
 - Der Akku hat beim Start mehr als 6 Energieeinheiten.
 - Die Heartbeats kommen rechtzeitig: Der erste kommt spätestens in Sekunde 2, jeder weitere spätestens 2 Sekunden nach
-  dem vorigen. Allgemein: In jedem Zeitfenster von t + 1 bis t + `WD_TIMEOUT` − 1 kommt mindestens ein Heartbeat.
+  dem vorigen. Allgemein: In jedem Zeitfenster von t + 1 bis t + `WATCHDOG_TIMEOUT` − 1 kommt mindestens ein Heartbeat.
 
 Unter der zweiten Bedingung wird jeder Heartbeat angenommen.
 
@@ -80,8 +80,8 @@ Begründung: Der Rover kehrt spätestens in der Sekunde um, in der der Akkustand
 Sekunde um höchstens 1 sinkt, hat er beim Umkehren noch mindestens 6. Der Rückweg ist höchstens 5 Felder lang und kostet
 1 pro Feld.
 
-Unter Normalbedingungen kehrt der Rover auf Feld min(5, `B_INIT` − 6) um und erreicht die Basis mit
-`B_INIT` − 2 · Umkehrfeld:
+Unter Normalbedingungen kehrt der Rover auf Feld min(5, `BATTERY_INITIAL` − 6) um und erreicht die Basis mit
+`BATTERY_INITIAL` − 2 · Umkehrfeld:
 
 | Akku beim Start | 7 | 8 | 9 | 10 | 11 | 12 | 100 |
 |---|---|---|---|---|---|---|---|
@@ -97,5 +97,5 @@ Unter Normalbedingungen kehrt der Rover auf Feld min(5, `B_INIT` − 6) um und e
 
 ## Geplante Modelländerung
 
-Für die geforderte Modelländerung wird `WD_TIMEOUT` geändert. Betroffen sind die Anforderungen 8 und 9, die Zeitgrenze in Anforderung 10 und
-die Szenarien S4, S5, S6, S7, S8, S9 und S11. Der neue Wert muss `HB_PERIOD < WD_TIMEOUT − 1` erfüllen.
+Für die geforderte Modelländerung wird `WATCHDOG_TIMEOUT` geändert. Betroffen sind die Anforderungen 8 und 9, die Zeitgrenze in Anforderung 10 und
+die Szenarien S4, S5, S6, S7, S8, S9 und S11. Der neue Wert muss `HEARTBEAT_PERIOD < WATCHDOG_TIMEOUT − 1` erfüllen.

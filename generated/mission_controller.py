@@ -26,9 +26,9 @@ class MissionController:
 		""" Declares all necessary variables including list of states, histories etc. 
 		"""
 		
-		self.BASE_POS = 0
-		self.TARGET_POS = 5
-		self.B_LOW = 6
+		self.BASE_POSITION = 0
+		self.TARGET_POSITION = 5
+		self.BATTERY_LOW = 6
 		self.STOP = 0
 		self.FORWARD = 1
 		self.BACKWARD = 2
@@ -180,7 +180,7 @@ class MissionController:
 		#The reactions of state IDLE.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.battery > self.B_LOW):
+			if (self.step) and (self.battery > self.BATTERY_LOW):
 				self.__exit_sequence_main_region_idle()
 				self.mission_request = self.FORWARD
 				self.__enter_sequence_main_region_exploring_default()
@@ -198,7 +198,7 @@ class MissionController:
 		#The reactions of state EXPLORING.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.battery <= self.B_LOW or self.position >= self.TARGET_POS):
+			if (self.step) and (self.battery <= self.BATTERY_LOW or self.position >= self.TARGET_POSITION):
 				self.__exit_sequence_main_region_exploring()
 				self.mission_request = self.BACKWARD
 				self.__enter_sequence_main_region_returning_default()
@@ -216,7 +216,7 @@ class MissionController:
 		#The reactions of state RETURNING.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.position <= self.BASE_POS):
+			if (self.step) and (self.position <= self.BASE_POSITION):
 				self.__exit_sequence_main_region_returning()
 				self.mission_request = self.STOP
 				self.__enter_sequence_main_region_completed_default()

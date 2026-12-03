@@ -25,10 +25,10 @@ class SafetyController:
 		""" Declares all necessary variables including list of states, histories etc. 
 		"""
 		
-		self.WD_TIMEOUT = 3
+		self.WATCHDOG_TIMEOUT = 3
 		self.heartbeat = None
 		self.move_permitted = None
-		self.wd = None
+		self.watchdog_counter = None
 		self.step = None
 		self.tick = None
 		
@@ -44,7 +44,7 @@ class SafetyController:
 		#Default init sequence for statechart SafetyController
 		self.heartbeat = False
 		self.move_permitted = False
-		self.wd = 0
+		self.watchdog_counter = 0
 		self.__is_executing = False
 	
 	def is_active(self):
@@ -169,20 +169,20 @@ class SafetyController:
 		#The reactions of state INIT.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.heartbeat and self.wd < self.WD_TIMEOUT):
+			if (self.step) and (self.heartbeat and self.watchdog_counter < self.WATCHDOG_TIMEOUT):
 				self.__exit_sequence_main_region_init()
-				self.wd = 0
+				self.watchdog_counter = 0
 				self.move_permitted = True
 				self.__enter_sequence_main_region_operational_default()
 				transitioned_after = 0
-			elif (self.step) and (self.wd >= self.WD_TIMEOUT):
+			elif (self.step) and (self.watchdog_counter >= self.WATCHDOG_TIMEOUT):
 				self.__exit_sequence_main_region_init()
 				self.move_permitted = False
 				self.__enter_sequence_main_region_emergency_stop_default()
 				transitioned_after = 0
 			elif self.tick:
 				self.__exit_sequence_main_region_init()
-				self.wd = (self.wd + 1)
+				self.watchdog_counter = (self.watchdog_counter + 1)
 				self.__enter_sequence_main_region_init_default()
 				transitioned_after = 0
 		#If no transition was taken
@@ -198,19 +198,19 @@ class SafetyController:
 		#The reactions of state OPERATIONAL.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.heartbeat and self.wd < self.WD_TIMEOUT):
+			if (self.step) and (self.heartbeat and self.watchdog_counter < self.WATCHDOG_TIMEOUT):
 				self.__exit_sequence_main_region_operational()
-				self.wd = 0
+				self.watchdog_counter = 0
 				self.__enter_sequence_main_region_operational_default()
 				transitioned_after = 0
-			elif (self.step) and (self.wd >= self.WD_TIMEOUT):
+			elif (self.step) and (self.watchdog_counter >= self.WATCHDOG_TIMEOUT):
 				self.__exit_sequence_main_region_operational()
 				self.move_permitted = False
 				self.__enter_sequence_main_region_emergency_stop_default()
 				transitioned_after = 0
 			elif self.tick:
 				self.__exit_sequence_main_region_operational()
-				self.wd = (self.wd + 1)
+				self.watchdog_counter = (self.watchdog_counter + 1)
 				self.__enter_sequence_main_region_operational_default()
 				transitioned_after = 0
 		#If no transition was taken

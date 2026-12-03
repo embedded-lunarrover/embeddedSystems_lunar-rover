@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.2/notation" xmlns:sgraph="http://www.yakindu.org/sct/sgraph/2.0.0">
-  <sgraph:Statechart xmi:id="_MC_chart" specification="// Mission Controller (MC). Translation of the template&#10;// MissionController in models/lunar_rover.xml (UPPAAL).&#10;// One 'step' = one control cycle (UPPAAL channel step).&#10;@EventDriven&#10;@SuperSteps(no)&#10;&#10;interface:&#10;&#9;// Parameters (docs/assumptions.md)&#10;&#9;const BASE_POS: integer = 0&#10;&#9;const TARGET_POS: integer = 5&#10;&#9;const B_LOW: integer = 6&#10;&#9;// Command values (docs/interfaces.md)&#10;&#9;const STOP: integer = 0&#10;&#9;const FORWARD: integer = 1&#10;&#9;const BACKWARD: integer = 2&#10;&#10;&#9;in event step&#10;&#9;// inputs (measured by the environment)&#10;&#9;var position: integer&#10;&#9;var battery: integer&#10;&#9;// output to the arbitration&#10;&#9;var mission_request: integer = STOP" name="MissionController">
+  <sgraph:Statechart xmi:id="_MC_chart" specification="// Mission Controller (MC). Translation of the template&#10;// MissionController in models/uppaal/lunar_rover.xml (UPPAAL).&#10;// One 'step' = one control cycle (UPPAAL channel step).&#10;@EventDriven&#10;@SuperSteps(no)&#10;&#10;interface:&#10;&#9;// Parameters (docs/assumptions.md)&#10;&#9;const BASE_POSITION: integer = 0&#10;&#9;const TARGET_POSITION: integer = 5&#10;&#9;const BATTERY_LOW: integer = 6&#10;&#9;// Command values (docs/interfaces.md)&#10;&#9;const STOP: integer = 0&#10;&#9;const FORWARD: integer = 1&#10;&#9;const BACKWARD: integer = 2&#10;&#10;&#9;in event step&#10;&#9;// inputs (measured by the environment)&#10;&#9;var position: integer&#10;&#9;var battery: integer&#10;&#9;// output to the arbitration&#10;&#9;var mission_request: integer = STOP" name="MissionController">
     <regions xmi:id="_MC_region" name="main region">
       <vertices xsi:type="sgraph:Entry" xmi:id="_MC_entry">
         <outgoingTransitions xmi:id="_MC_t_init" target="_MC_IDLE"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_MC_IDLE" name="IDLE" incomingTransitions="_MC_t_init">
-        <outgoingTransitions xmi:id="_MC_t_mc_t1" specification="step [battery &gt; B_LOW]&#10;/ mission_request = FORWARD" target="_MC_EXPLORING"/>
+        <outgoingTransitions xmi:id="_MC_t_mc_t1" specification="step [battery &gt; BATTERY_LOW]&#10;/ mission_request = FORWARD" target="_MC_EXPLORING"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_MC_EXPLORING" name="EXPLORING" incomingTransitions="_MC_t_mc_t1">
-        <outgoingTransitions xmi:id="_MC_t_mc_t2" specification="step [battery &lt;= B_LOW&#10;|| position &gt;= TARGET_POS]&#10;/ mission_request = BACKWARD" target="_MC_RETURNING"/>
+        <outgoingTransitions xmi:id="_MC_t_mc_t2" specification="step [battery &lt;= BATTERY_LOW&#10;|| position &gt;= TARGET_POSITION]&#10;/ mission_request = BACKWARD" target="_MC_RETURNING"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_MC_RETURNING" name="RETURNING" incomingTransitions="_MC_t_mc_t2">
-        <outgoingTransitions xmi:id="_MC_t_mc_t3" specification="step [position &lt;= BASE_POS]&#10;/ mission_request = STOP" target="_MC_COMPLETED"/>
+        <outgoingTransitions xmi:id="_MC_t_mc_t3" specification="step [position &lt;= BASE_POSITION]&#10;/ mission_request = STOP" target="_MC_COMPLETED"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_MC_COMPLETED" name="COMPLETED" incomingTransitions="_MC_t_mc_t3"/>
     </regions>

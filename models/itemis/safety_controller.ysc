@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.2/notation" xmlns:sgraph="http://www.yakindu.org/sct/sgraph/2.0.0">
-  <sgraph:Statechart xmi:id="_SC_chart" specification="// Safety Controller (SC) with watchdog counter wd.&#10;// Translation of the template SafetyController in&#10;// models/lunar_rover.xml (UPPAAL).&#10;// 'step' = control cycle (UPPAAL channel step),&#10;// 'tick' = one second has passed (UPPAAL channel tick).&#10;@EventDriven&#10;@SuperSteps(no)&#10;&#10;interface:&#10;&#9;// Parameter (docs/assumptions.md)&#10;&#9;const WD_TIMEOUT: integer = 3&#10;&#10;&#9;in event step&#10;&#9;in event tick&#10;&#9;// input (heartbeat of the current second)&#10;&#9;var heartbeat: boolean&#10;&#9;// output to the arbitration&#10;&#9;var move_permitted: boolean = false&#10;&#9;// watchdog: seconds since the last accepted heartbeat&#10;&#9;var wd: integer = 0" name="SafetyController">
+  <sgraph:Statechart xmi:id="_SC_chart" specification="// Safety Controller (SC) with watchdog counter.&#10;// Translation of the template SafetyController in&#10;// models/uppaal/lunar_rover.xml (UPPAAL).&#10;// 'step' = control cycle (UPPAAL channel step),&#10;// 'tick' = one second has passed (UPPAAL channel tick).&#10;@EventDriven&#10;@SuperSteps(no)&#10;&#10;interface:&#10;&#9;// Parameter (docs/assumptions.md)&#10;&#9;const WATCHDOG_TIMEOUT: integer = 3&#10;&#10;&#9;in event step&#10;&#9;in event tick&#10;&#9;// input (heartbeat of the current second)&#10;&#9;var heartbeat: boolean&#10;&#9;// output to the arbitration&#10;&#9;var move_permitted: boolean = false&#10;&#9;// watchdog: seconds since the last accepted heartbeat&#10;&#9;var watchdog_counter: integer = 0" name="SafetyController">
     <regions xmi:id="_SC_region" name="main region">
       <vertices xsi:type="sgraph:Entry" xmi:id="_SC_entry">
         <outgoingTransitions xmi:id="_SC_t_init" target="_SC_INIT"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_SC_INIT" name="INIT" incomingTransitions="_SC_t_init _SC_t_sc_t5">
-        <outgoingTransitions xmi:id="_SC_t_sc_t1" specification="step [heartbeat &amp;&amp; wd &lt; WD_TIMEOUT]&#10;/ wd = 0; move_permitted = true" target="_SC_OPERATIONAL"/>
-        <outgoingTransitions xmi:id="_SC_t_sc_t3" specification="step [wd &gt;= WD_TIMEOUT]&#10;/ move_permitted = false" target="_SC_EMERGENCY_STOP"/>
-        <outgoingTransitions xmi:id="_SC_t_sc_t5" specification="tick / wd = wd + 1" target="_SC_INIT"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t1" specification="step [heartbeat &amp;&amp; watchdog_counter &lt; WATCHDOG_TIMEOUT]&#10;/ watchdog_counter = 0; move_permitted = true" target="_SC_OPERATIONAL"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t3" specification="step [watchdog_counter &gt;= WATCHDOG_TIMEOUT]&#10;/ move_permitted = false" target="_SC_EMERGENCY_STOP"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t5" specification="tick / watchdog_counter = watchdog_counter + 1" target="_SC_INIT"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_SC_OPERATIONAL" name="OPERATIONAL" incomingTransitions="_SC_t_sc_t1 _SC_t_sc_t2 _SC_t_sc_t6">
-        <outgoingTransitions xmi:id="_SC_t_sc_t2" specification="step [heartbeat &amp;&amp; wd &lt; WD_TIMEOUT]&#10;/ wd = 0" target="_SC_OPERATIONAL"/>
-        <outgoingTransitions xmi:id="_SC_t_sc_t4" specification="step [wd &gt;= WD_TIMEOUT]&#10;/ move_permitted = false" target="_SC_EMERGENCY_STOP"/>
-        <outgoingTransitions xmi:id="_SC_t_sc_t6" specification="tick / wd = wd + 1" target="_SC_OPERATIONAL"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t2" specification="step [heartbeat &amp;&amp; watchdog_counter &lt; WATCHDOG_TIMEOUT]&#10;/ watchdog_counter = 0" target="_SC_OPERATIONAL"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t4" specification="step [watchdog_counter &gt;= WATCHDOG_TIMEOUT]&#10;/ move_permitted = false" target="_SC_EMERGENCY_STOP"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t6" specification="tick / watchdog_counter = watchdog_counter + 1" target="_SC_OPERATIONAL"/>
       </vertices>
       <vertices xsi:type="sgraph:State" xmi:id="_SC_EMERGENCY_STOP" name="EMERGENCY_STOP" incomingTransitions="_SC_t_sc_t3 _SC_t_sc_t4"/>
     </regions>

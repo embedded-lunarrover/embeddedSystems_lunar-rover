@@ -1,8 +1,8 @@
 """Stage 04 checks of the itemis CREATE statecharts and the Python code generated from them.
 
-Traceability chain: models/lunar_rover.xml (UPPAAL, verified in Stage 03)
-  -> models/mission_controller.ysc, models/safety_controller.ysc (itemis CREATE statecharts)
-  -> models/lunar_rover.sgen (official generator create::python)
+Traceability chain: models/uppaal/lunar_rover.xml (UPPAAL, verified in Stage 03)
+  -> models/itemis/mission_controller.ysc, models/itemis/safety_controller.ysc (itemis CREATE statecharts)
+  -> models/itemis/lunar_rover.sgen (official generator create::python)
   -> generated/mission_controller.py, generated/safety_controller.py (never edited by hand).
 
 1. Structure: each statechart has exactly the states, initial state and transitions of its UPPAAL template;
@@ -34,7 +34,7 @@ from test_codegen_feasibility import SCENARIOS, first, gen, run  # noqa: F401  (
 from test_model import CONTROLLERS, MODEL, _names, _text
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS = ROOT / "models"
+MODELS = ROOT / "models" / "itemis"
 GENERATED = ROOT / "generated"
 SGEN = MODELS / "lunar_rover.sgen"
 PROJECT = MODELS / ".project"
@@ -184,7 +184,7 @@ def test_generator_model_targets_the_generated_folder():
     assert "com.yakindu.sct.builder.SCTNature" in [n.text for n in project.iter("nature")]
     (link,) = project.iter("link")
     assert (link.findtext("name"), link.findtext("type"), link.findtext("locationURI")) == \
-        ("generated", "2", "PARENT-1-PROJECT_LOC/generated")
+        ("generated", "2", "PARENT-2-PROJECT_LOC/generated")
 
 
 def test_generated_folder_contains_only_generator_output():
@@ -229,8 +229,8 @@ class ItemisSC:
                     if self.sm.is_state_active(getattr(SafetyController.State, "main_region_" + name)))
 
     @property
-    def wd(self):
-        return self.sm.wd
+    def watchdog_counter(self):
+        return self.sm.watchdog_counter
 
     def step(self, io):
         self.sm.heartbeat = io.heartbeat
@@ -249,26 +249,28 @@ def itemis(gen):
 
 
 def test_initial_state_before_second_0():
-    mc, sc = ItemisMC(), ItemisSC()
-    assert (mc.state, mc.sm.mission_request) == ("IDLE", mc.sm.STOP)
-    assert (sc.state, sc.wd, sc.sm.move_permitted) == ("INIT", 0, False)
+    mission, safety = ItemisMC(), ItemisSC()
+    assert (mission.state, mission.sm.mission_request) == ("IDLE", mission.sm.STOP)
+    assert (safety.state, safety.watchdog_counter, safety.sm.move_permitted) == ("INIT", 0, False)
 
 
-@pytest.mark.parametrize("scenario, b_init, missing, events, final", SCENARIOS)
-def test_generated_controllers_reproduce_scenario(itemis, scenario, b_init, missing, events, final):
-    log = run(itemis, b_init, missing)
+@pytest.mark.parametrize("scenario, initial_battery, missing, events, final", SCENARIOS)
+def test_generated_controllers_reproduce_scenario(itemis, scenario, initial_battery, missing, events, final):
+    log = run(itemis, initial_battery, missing)
     for (key, state), second in events.items():
         assert first(log, key, state) == second, scenario
     end = log[-1]
-    assert (end["mc"], end["sc"], end["pos"], end["bat"]) == final, scenario
+    assert (end["mission_state"], end["safety_state"], end["position"], end["battery"]) == final, scenario
 
 
-@pytest.mark.parametrize("b_init", [0, 6, 7, 9, 11, 12, 100])
-def test_generated_controllers_equal_uppaal_controllers(gen, itemis, b_init):
+@pytest.mark.parametrize("initial_battery", [0, 6, 7, 9, 11, 12, 100])
+def test_generated_controllers_equal_uppaal_controllers(gen, itemis, initial_battery):
     """Same per-second log for all 1024 heartbeat patterns of seconds 1-10 (heartbeats after that)."""
     for pattern in itertools.product((False, True), repeat=10):
-        missing = {t for t, missed in enumerate(pattern, start=1) if missed}
-        assert run(itemis, b_init, missing, 14) == run(gen, b_init, missing, 14), (b_init, sorted(missing))
+        missing = {second for second, missed in enumerate(pattern, start=1) if missed}
+        assert run(itemis, initial_battery, missing, 14) == run(gen, initial_battery, missing, 14), (
+            initial_battery, sorted(missing)
+        )
 
 
 # ----------------------------------------------------------------------------- 4. reproducibility

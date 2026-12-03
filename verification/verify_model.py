@@ -1,8 +1,8 @@
 """Stage 03 formal verification of the rover model with UPPAAL verifyta.
 
 Runs every query of verification/lunar_rover.q with the real verifyta
-1. on the approved model models/lunar_rover.xml: every query must be satisfied;
-2. on the faulty variant models/lunar_rover_faulty.xml (arbitration without the
+1. on the approved model models/uppaal/lunar_rover.xml: every query must be satisfied;
+2. on the faulty variant models/uppaal/lunar_rover_faulty.xml (arbitration without the
    safety check): exactly the queries in FAULTY_VIOLATED must fail, all others
    must still hold. The shortest counterexample for each violated query is
    recorded.
@@ -25,8 +25,8 @@ from pathlib import Path
 from verify_smoke import ROOT, find_verifyta
 
 QUERIES = ROOT / "verification" / "lunar_rover.q"
-MODEL = ROOT / "models" / "lunar_rover.xml"
-FAULTY = ROOT / "models" / "lunar_rover_faulty.xml"
+MODEL = ROOT / "models" / "uppaal" / "lunar_rover.xml"
+FAULTY = ROOT / "models" / "uppaal" / "lunar_rover_faulty.xml"
 LOG = ROOT / "results" / "verification.log"
 FAULTY_LOG = ROOT / "results" / "verification-faulty.log"
 

@@ -1,10 +1,10 @@
-# verifyta verification of models/lunar_rover.xml: PASS (PASS = every result below is as expected)
-timestamp: 2026-12-03T21:53:38+01:00
-model: models/lunar_rover.xml
-model sha256: a1dced928b720c716a181db1b684d0ba41aa976ba25fff384ce15fb820137940
+# verifyta verification of models/uppaal/lunar_rover.xml: PASS (PASS = every result below is as expected)
+timestamp: 2026-12-03T22:58:02+01:00
+model: models/uppaal/lunar_rover.xml
+model sha256: 0f3d85c5d9f4712672fc298591a362281a7153dcc6f33d7ae15c4af3a0400418
 queries: verification/lunar_rover.q
-queries sha256: fb8e3837f92961d075187964e809bad55739e5fd457fde4df8d562329c4aab8b
-command: verifyta -q -s models/lunar_rover.xml verification/lunar_rover.q
+queries sha256: db6ac283ba8ef0ef4669dc6325080453df6d5e7b5a5405480a82ac1c4c45b2e8
+command: verifyta -q -s models/uppaal/lunar_rover.xml verification/lunar_rover.q
 exit code: 0
 --- verifyta version ---
 UPPAAL 5.0.0 (rev. 714BA9DB36F49691), June 2023
@@ -24,44 +24,44 @@ P5: expected satisfied, observed satisfied
 P6: expected satisfied, observed satisfied
 P7: expected satisfied, observed satisfied
 --- verifyta output ---
-Verifying formula 1 at verification/lunar_rover.q:18
+Verifying formula 1 at verification/lunar_rover.q:19
  -- Formula is satisfied.
 
-Verifying formula 2 at verification/lunar_rover.q:24
+Verifying formula 2 at verification/lunar_rover.q:25
  -- Formula is satisfied.
 
-Verifying formula 3 at verification/lunar_rover.q:28
+Verifying formula 3 at verification/lunar_rover.q:29
  -- Formula is satisfied.
 
-Verifying formula 4 at verification/lunar_rover.q:34
+Verifying formula 4 at verification/lunar_rover.q:35
  -- Formula is satisfied.
 
-Verifying formula 5 at verification/lunar_rover.q:40
+Verifying formula 5 at verification/lunar_rover.q:41
  -- Formula is satisfied.
 
-Verifying formula 6 at verification/lunar_rover.q:46
+Verifying formula 6 at verification/lunar_rover.q:47
  -- Formula is satisfied.
 
-Verifying formula 7 at verification/lunar_rover.q:52
+Verifying formula 7 at verification/lunar_rover.q:53
  -- Formula is satisfied.
 
-Verifying formula 8 at verification/lunar_rover.q:55
+Verifying formula 8 at verification/lunar_rover.q:56
  -- Formula is satisfied.
 
-Verifying formula 9 at verification/lunar_rover.q:58
+Verifying formula 9 at verification/lunar_rover.q:59
  -- Formula is satisfied.
 
-Verifying formula 10 at verification/lunar_rover.q:61
+Verifying formula 10 at verification/lunar_rover.q:62
  -- Formula is satisfied.
 
-Verifying formula 11 at verification/lunar_rover.q:64
+Verifying formula 11 at verification/lunar_rover.q:65
  -- Formula is satisfied.
 
-Verifying formula 12 at verification/lunar_rover.q:67
+Verifying formula 12 at verification/lunar_rover.q:68
  -- Formula is satisfied.
 
-Verifying formula 13 at verification/lunar_rover.q:70
+Verifying formula 13 at verification/lunar_rover.q:71
  -- Formula is satisfied.
 
-Verifying formula 14 at verification/lunar_rover.q:74
+Verifying formula 14 at verification/lunar_rover.q:75
  -- Formula is satisfied.

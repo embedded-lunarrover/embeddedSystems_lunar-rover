@@ -1,11 +1,11 @@
 """Headless code generation with the official itemis CREATE statechart compiler (scc).
 
-    python generator/run_scc.py              # = make generate: models/*.ysc + lunar_rover.sgen -> generated/
+    python generator/run_scc.py              # = make generate: models/itemis/*.ysc + lunar_rover.sgen -> generated/
     python generator/run_scc.py --out DIR    # same generation, written to DIR (regeneration check)
 
 The generator itself is the official itemis CREATE Python generator (`create::python`), configured by
-models/lunar_rover.sgen. In the GUI the same .sgen is run with "Generate Code Artifacts"; it writes through
-the linked folder `generated` of the Eclipse project (models/.project) directly into <repository>/generated.
+models/itemis/lunar_rover.sgen. In the GUI the same .sgen is run with "Generate Code Artifacts"; it writes through
+the linked folder `generated` of the Eclipse project (models/itemis/.project) directly into <repository>/generated.
 
 This wrapper exists for two reasons:
 1. The `scc` script shipped with itemis CREATE 5.6.3 for macOS crashes ("Segmentation fault: 11"): its
@@ -32,7 +32,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS = ROOT / "models"
+MODELS = ROOT / "models" / "itemis"
 SGEN = MODELS / "lunar_rover.sgen"
 DEFAULT_OUT = ROOT / "generated"
 DEFAULT_APP = "/Applications/itemis CREATE.app"

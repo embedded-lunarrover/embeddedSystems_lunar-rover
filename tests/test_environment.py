@@ -21,8 +21,8 @@ def test_running_inside_project_venv():
 
 def test_project_directories_exist():
     for name in (
-        "reference", "docs", "models", "verification", "generator",
-        "generated", "simulation", "tests", "results",
+        "reference", "docs", "models", "models/uppaal", "models/itemis",
+        "verification", "generator", "generated", "simulation", "tests", "results",
     ):
         assert (ROOT / name).is_dir(), name
 

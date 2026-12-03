@@ -1,4 +1,4 @@
-"""Stage 02 structural checks of the formal model (models/lunar_rover.xml).
+"""Stage 02 structural checks of the formal model (models/uppaal/lunar_rover.xml).
 
 These tests need no verifyta. They check the structure of the model, that its
 parameters equal docs/assumptions.md, and that the plain-language state diagrams
@@ -16,11 +16,15 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL = ROOT / "models" / "lunar_rover.xml"
+MODEL = ROOT / "models" / "uppaal" / "lunar_rover.xml"
 MODELS_DOC = ROOT / "docs" / "models.md"
 ASSUMPTIONS_DOC = ROOT / "docs" / "assumptions.md"
 
-TEMPLATES = {"MissionController": "MC", "SafetyController": "SC", "Environment": "Env"}
+TEMPLATES = {
+    "MissionController": "mission_controller",
+    "SafetyController": "safety_controller",
+    "Environment": "environment",
+}
 CONTROLLERS = ("MissionController", "SafetyController")
 
 
@@ -92,8 +96,8 @@ def test_model_has_exactly_the_three_automata(nta, templates):
     assert set(templates) == set(TEMPLATES)
     system = _text(nta.find("system"))
     for template, instance in TEMPLATES.items():
-        assert f"{instance} = {template}();" in system
-    assert "system Env, MC, SC;" in system
+        assert re.search(rf"\b{instance}\s*=\s*{template}\(\);", system)
+    assert "system environment, mission_controller, safety_controller;" in system
 
 
 @pytest.mark.parametrize("name", list(TEMPLATES))
@@ -139,7 +143,7 @@ def test_time_passes_only_in_execute(templates):
         name = loc.findtext("name")
         invariants = [_text(lab) for lab in loc.findall("label") if lab.get("kind") == "invariant"]
         if name == "EXECUTE":
-            assert loc.find("committed") is None and invariants == ["x <= 1"]
+            assert loc.find("committed") is None and invariants == ["step_clock <= 1"]
         else:
             assert loc.find("committed") is not None, name
 
@@ -150,6 +154,6 @@ def test_parameters_match_assumptions(nta):
     documented = dict(
         re.findall(r"^\| `(\w+)` \| (?:Feld )?(\d+) ", ASSUMPTIONS_DOC.read_text(), re.M)
     )
-    assert set(model) == {"BASE_POS", "TARGET_POS", "B_MAX", "B_LOW", "WD_TIMEOUT"}
+    assert set(model) == {"BASE_POSITION", "TARGET_POSITION", "BATTERY_MAX", "BATTERY_LOW", "WATCHDOG_TIMEOUT"}
     for name, value in model.items():
         assert int(documented[name]) == value, name

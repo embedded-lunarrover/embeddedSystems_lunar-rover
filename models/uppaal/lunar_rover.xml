@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<!--
+  Lunar Rover V1 - formales Modell (UPPAAL 5.0, Netzwerk von Timed Automata).
+  Quelle der Wahrheit fuer die Steuerungen MC und SC. Erklaerung: docs/models.md.
+  Semantik: docs/interfaces.md. Parameter: docs/assumptions.md.
+-->
+<nta>
+	<declaration>// ===== Lunar Rover V1: gemeinsame Deklarationen =====
+// 1 Zeiteinheit im Modell = 1 Sekunde.
+
+// --- Parameter (docs/assumptions.md) ---
+const int BASE_POSITION    = 0;    // Basis
+const int TARGET_POSITION  = 5;    // Ziel
+const int BATTERY_MAX      = 100;  // volle Ladung
+const int BATTERY_LOW      = 6;    // Akku niedrig heisst: battery &lt;= BATTERY_LOW
+const int WATCHDOG_TIMEOUT = 3;    // Sekunden ohne angenommenen Heartbeat bis zur Notabschaltung
+
+// --- Befehle (Typ Command, docs/interfaces.md) ---
+typedef int[0, 2] Command;
+const Command STOP     = 0;
+const Command FORWARD  = 1;  // ein Feld Richtung Ziel
+const Command BACKWARD = 2;  // ein Feld Richtung Basis
+
+// --- Signale (docs/interfaces.md), Werte beim Einschalten ---
+int[BASE_POSITION, TARGET_POSITION] position = BASE_POSITION;  // Umgebung -&gt; MC
+int[0, BATTERY_MAX] battery = BATTERY_MAX;  // Umgebung -&gt; MC; environment setzt beim Einschalten BATTERY_INITIAL
+bool heartbeat = false;         // Umgebung -&gt; SC; Heartbeat in der laufenden Sekunde
+Command mission_request = STOP; // MC -&gt; ARB (Fahrwunsch)
+bool move_permitted = false;    // SC -&gt; ARB (Freigabe)
+Command actuator_command = STOP; // ARB -&gt; Antrieb (Befehl)
+
+// --- Takt (docs/interfaces.md, Ablauf einer Sekunde) ---
+broadcast chan step;  // Schritt 2: MC und SC rechnen
+broadcast chan tick;  // Schritt 5: eine Sekunde ist vergangen, der Watchdog zaehlt weiter
+
+// --- Arbitrierung (ARB): zustandslose Funktion, Teil der Steuerung ---
+Command arbitrate(Command request, bool permitted)
+{
+    if (permitted) {
+        return request;
+    }
+    return STOP;
+}</declaration>
+	<template>
+		<name>MissionController</name>
+		<location id="mc0" x="0" y="0">
+			<name x="-18" y="26">IDLE</name>
+		</location>
+		<location id="mc1" x="360" y="0">
+			<name x="318" y="26">EXPLORING</name>
+		</location>
+		<location id="mc2" x="980" y="0">
+			<name x="938" y="26">RETURNING</name>
+		</location>
+		<location id="mc3" x="1340" y="0">
+			<name x="1296" y="26">COMPLETED</name>
+		</location>
+		<init ref="mc0"/>
+		<transition id="mc_t1">
+			<source ref="mc0"/>
+			<target ref="mc1"/>
+			<label kind="guard" x="55" y="-86">battery &gt; BATTERY_LOW</label>
+			<label kind="synchronisation" x="55" y="-62">step?</label>
+			<label kind="assignment" x="55" y="-38">mission_request = FORWARD</label>
+		</transition>
+		<transition id="mc_t2">
+			<source ref="mc1"/>
+			<target ref="mc2"/>
+			<label kind="guard" x="415" y="-86">battery &lt;= BATTERY_LOW or position &gt;= TARGET_POSITION</label>
+			<label kind="synchronisation" x="415" y="-62">step?</label>
+			<label kind="assignment" x="415" y="-38">mission_request = BACKWARD</label>
+		</transition>
+		<transition id="mc_t3">
+			<source ref="mc2"/>
+			<target ref="mc3"/>
+			<label kind="guard" x="1040" y="-86">position &lt;= BASE_POSITION</label>
+			<label kind="synchronisation" x="1040" y="-62">step?</label>
+			<label kind="assignment" x="1040" y="-38">mission_request = STOP</label>
+		</transition>
+	</template>
+	<template>
+		<name>SafetyController</name>
+		<declaration>// Watchdog-Zaehler: Sekunden seit dem letzten angenommenen Heartbeat bzw. seit dem Einschalten.
+int[0, WATCHDOG_TIMEOUT] watchdog_counter = 0;</declaration>
+		<location id="sc0" x="0" y="0">
+			<name x="-18" y="-44">INIT</name>
+		</location>
+		<location id="sc1" x="640" y="0">
+			<name x="674" y="28">OPERATIONAL</name>
+		</location>
+		<location id="sc2" x="320" y="320">
+			<name x="255" y="346">EMERGENCY_STOP</name>
+		</location>
+		<init ref="sc0"/>
+		<transition id="sc_t1">
+			<source ref="sc0"/>
+			<target ref="sc1"/>
+			<label kind="guard" x="85" y="-86">heartbeat and watchdog_counter &lt; WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="85" y="-62">step?</label>
+			<label kind="assignment" x="85" y="-38">watchdog_counter = 0, move_permitted = true</label>
+		</transition>
+		<transition id="sc_t2">
+			<source ref="sc1"/>
+			<target ref="sc1"/>
+			<label kind="guard" x="440" y="-186">heartbeat and watchdog_counter &lt; WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="440" y="-162">step?</label>
+			<label kind="assignment" x="440" y="-138">watchdog_counter = 0</label>
+			<nail x="595" y="-100"/>
+			<nail x="685" y="-100"/>
+		</transition>
+		<transition id="sc_t3">
+			<source ref="sc0"/>
+			<target ref="sc2"/>
+			<label kind="guard" x="-245" y="145">watchdog_counter &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="-245" y="169">step?</label>
+			<label kind="assignment" x="-245" y="193">move_permitted = false</label>
+		</transition>
+		<transition id="sc_t4">
+			<source ref="sc1"/>
+			<target ref="sc2"/>
+			<label kind="guard" x="525" y="145">watchdog_counter &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="525" y="169">step?</label>
+			<label kind="assignment" x="525" y="193">move_permitted = false</label>
+		</transition>
+		<transition id="sc_t5">
+			<source ref="sc0"/>
+			<target ref="sc0"/>
+			<label kind="synchronisation" x="-520" y="-24">tick?</label>
+			<label kind="assignment" x="-520" y="0">watchdog_counter = watchdog_counter + 1</label>
+			<nail x="-105" y="-40"/>
+			<nail x="-105" y="40"/>
+		</transition>
+		<transition id="sc_t6">
+			<source ref="sc1"/>
+			<target ref="sc1"/>
+			<label kind="synchronisation" x="780" y="-44">tick?</label>
+			<label kind="assignment" x="780" y="-20">watchdog_counter = watchdog_counter + 1</label>
+			<nail x="755" y="-55"/>
+			<nail x="755" y="10"/>
+		</transition>
+	</template>
+	<template>
+		<name>Environment</name>
+		<declaration>// Uhren der Umgebung
+clock step_clock;       // Zeit seit Beginn der laufenden Sekunde
+clock heartbeat_clock;  // Zeit seit dem letzten gesendeten Heartbeat bzw. seit dem Einschalten
+
+// Laufparameter, beim Einschalten gewaehlt und danach fest:
+// true = Normalbedingungen fuer Heartbeats (docs/assumptions.md): hoechstens WATCHDOG_TIMEOUT - 1
+// Sekunden zwischen zwei Heartbeats. false = beliebige Ausfaelle.
+bool heartbeats_timely = false;
+
+// Antrieb und Akku (docs/assumptions.md, Strecke und Antrieb): ein Fahrschritt kostet 1 Energieeinheit.
+// Am Ende der Strecke oder bei leerem Akku bleibt der Rover stehen.
+void drive()
+{
+    if (battery &gt; 0) {
+        if (actuator_command == FORWARD and position &lt; TARGET_POSITION) {
+            position = position + 1;
+            battery = battery - 1;
+        } else if (actuator_command == BACKWARD and position &gt; BASE_POSITION) {
+            position = position - 1;
+            battery = battery - 1;
+        }
+    }
+}</declaration>
+		<location id="env0" x="-740" y="0">
+			<name x="-785" y="26">POWER_ON</name>
+			<committed/>
+		</location>
+		<location id="env1" x="0" y="0">
+			<name x="-35" y="-46">COMPUTE</name>
+			<committed/>
+		</location>
+		<location id="env2" x="480" y="0">
+			<name x="438" y="-46">ARBITRATE</name>
+			<committed/>
+		</location>
+		<location id="env3" x="480" y="320">
+			<name x="442" y="346">EXECUTE</name>
+			<label kind="invariant" x="442" y="370">step_clock &lt;= 1</label>
+		</location>
+		<location id="env4" x="0" y="320">
+			<name x="-28" y="346">SENSE</name>
+			<committed/>
+		</location>
+		<init ref="env0"/>
+		<transition id="env_t1">
+			<source ref="env0"/>
+			<target ref="env1"/>
+			<label kind="select" x="-705" y="-66">initial_battery : int[0, BATTERY_MAX], timely_mode : int[0, 1]</label>
+			<label kind="assignment" x="-705" y="-42">battery = initial_battery, heartbeats_timely = (timely_mode == 1)</label>
+		</transition>
+		<transition id="env_t2">
+			<source ref="env1"/>
+			<target ref="env2"/>
+			<label kind="synchronisation" x="220" y="-36">step!</label>
+		</transition>
+		<transition id="env_t3">
+			<source ref="env2"/>
+			<target ref="env3"/>
+			<label kind="assignment" x="504" y="150">actuator_command = arbitrate(mission_request, move_permitted)</label>
+		</transition>
+		<transition id="env_t4">
+			<source ref="env3"/>
+			<target ref="env4"/>
+			<label kind="guard" x="145" y="340">step_clock == 1</label>
+			<label kind="synchronisation" x="145" y="364">tick!</label>
+			<label kind="assignment" x="145" y="388">drive(), step_clock = 0</label>
+		</transition>
+		<transition id="env_t5">
+			<source ref="env4"/>
+			<target ref="env1"/>
+			<label kind="assignment" x="85" y="150">heartbeat = true, heartbeat_clock = 0</label>
+			<nail x="65" y="160"/>
+		</transition>
+		<transition id="env_t6">
+			<source ref="env4"/>
+			<target ref="env1"/>
+			<label kind="guard" x="-695" y="136">not heartbeats_timely or heartbeat_clock &lt; WATCHDOG_TIMEOUT - 1</label>
+			<label kind="assignment" x="-695" y="160">heartbeat = false</label>
+			<nail x="-65" y="160"/>
+		</transition>
+	</template>
+	<system>// Ein Lauf: Umgebung (mit Taktgeber), Missionssteuerung, Sicherheitssteuerung.
+environment        = Environment();
+mission_controller = MissionController();
+safety_controller  = SafetyController();
+
+system environment, mission_controller, safety_controller;</system>
+	<queries>
+	</queries>
+</nta>

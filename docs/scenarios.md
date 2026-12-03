@@ -8,7 +8,7 @@ Alle Szenarien sind geplant. Noch keines wurde ausgeführt.
 - Heartbeats kommen in jeder Sekunde von 1 bis 20, außer in den ausgelassenen Sekunden. Das ist die einzige
   Störung. Es gibt keinen Zufall und keinen Seed.
 - Ein Lauf protokolliert die Sekunden 0 bis 20. Damit ist der Ablauf vollständig festgelegt.
-- Init-Prüfung vor Sekunde 0: Feld 0, Akku gleich Startakku, MC in `IDLE`, SC in `INIT`, `wd = 0`, keine Freigabe,
+- Init-Prüfung vor Sekunde 0: Feld 0, Akku gleich Startakku, MC in `IDLE`, SC in `INIT`, `watchdog_counter = 0`, keine Freigabe,
   Fahrwunsch und Befehl `STOP`.
 - Wenn nicht anders angegeben (S9, S10), beginnt jeder Lauf wie S1: Die Mission startet in Sekunde 0, die Freigabe
   kommt mit dem ersten Heartbeat in Sekunde 1. Die Tabelle nennt alle weiteren Zustandswechsel. Andere dürfen nicht
@@ -32,7 +32,7 @@ Ereignisse stehen als „Sekunde: was passiert“. Der Endzustand gilt für Seku
 | S3 | Akku niedrig genau am Ziel | 11 | keine | 6: Feld 5 und Akku 6 zugleich, genau eine Umkehr · 11: Feld 0, Mission erfüllt mit der kleinsten Reserve 1 | `COMPLETED` / `OPERATIONAL`, 0, 1 |
 | S4 | Heartbeat-Ausfall auf der Rückfahrt | 100 | 8–12 | wie S1 bis Sekunde 7 (letzter angenommener Heartbeat) · 7–9: letzte Fahrschritte · 10: Notabschaltung auf Feld 1, der Wunsch rückwärts wird nicht ausgeführt · 13–20: Heartbeats kommen wieder und werden ignoriert | `RETURNING` / `EMERGENCY_STOP`, 1, 91 |
 | S5 | Akku niedrig und Timeout gleichzeitig | 9 | 2–20 | 1: Freigabe (letzter angenommener Heartbeat) · 4: Feld 3, Akku 6; Umkehr und Notabschaltung in derselben Sekunde, Antrieb bekommt `STOP` | `RETURNING` / `EMERGENCY_STOP`, 3, 6 |
-| S6 | Timeout-Grenze: 1 s davor | 100 | 3 | 4: Heartbeat 2 s nach dem letzten (Sekunde 2) wird angenommen; Protokoll `wd = 2`, in Sekunde 5 `wd = 1` · danach wie S1 | wie S1 |
+| S6 | Timeout-Grenze: 1 s davor | 100 | 3 | 4: Heartbeat 2 s nach dem letzten (Sekunde 2) wird angenommen; Protokoll `watchdog_counter = 2`, in Sekunde 5 `watchdog_counter = 1` · danach wie S1 | wie S1 |
 | S7 | Timeout-Grenze: genau daran | 100 | 3, 4 | 5: Heartbeat genau 3 s nach Sekunde 2 kommt zu spät: Notabschaltung auf Feld 4, Heartbeat ignoriert | `EXPLORING` / `EMERGENCY_STOP`, 4, 96 |
 | S8 | Timeout-Grenze: 1 s danach | 100 | 3, 4, 5 | 5: Notabschaltung auf Feld 4 · 6: Heartbeat 4 s nach Sekunde 2 wird ignoriert; Ausgaben wie in S7 | `EXPLORING` / `EMERGENCY_STOP`, 4, 96 |
 | S9 | Kein Heartbeat nach dem Einschalten | 100 | 1–20 | 0–20: Rover will vorwärts, bewegt sich aber nie · 3: Notabschaltung, weil der Watchdog ab dem Einschalten zählt | `EXPLORING` / `EMERGENCY_STOP`, 0, 100 |

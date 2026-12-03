@@ -8,22 +8,22 @@ danach. Die Parameter stehen in [assumptions.md](assumptions.md).
 | Signal | Bedeutung | Von → Nach | Typ, Bereich | Einheit | Wert beim Einschalten |
 |---|---|---|---|---|---|
 | `position` | Position des Rovers | Umgebung → MC | ganze Zahl 0–5 | Feld | 0 |
-| `battery` | Akkustand | Umgebung → MC | ganze Zahl 0–100 | Energieeinheit | Startakku `B_INIT` |
+| `battery` | Akkustand | Umgebung → MC | ganze Zahl 0–100 | Energieeinheit | Startakku `BATTERY_INITIAL` |
 | `heartbeat` | Lebenszeichen des Sensorsystems | Umgebung → SC | Ereignis | – | keins in Sekunde 0 |
 | `mission_request` | Fahrwunsch | MC → ARB | `Command` | – | `STOP` |
 | `move_permitted` | Freigabe | SC → ARB | Boolean | – | `false` |
-| `actuator_cmd` | Befehl an den Antrieb | ARB → Antrieb | `Command` | – | `STOP` |
-| `mc_mode`, `sc_mode` | Zustände der Steuerungen | MC, SC → Protokoll | `McMode`, `ScMode` | – | `IDLE`, `INIT` |
-| `wd` | Watchdog-Zähler | SC → Protokoll | ganze Zahl 0–3 | s | 0 |
+| `actuator_command` | Befehl an den Antrieb | ARB → Antrieb | `Command` | – | `STOP` |
+| `mission_state`, `safety_state` | Zustände der Steuerungen | MC, SC → Protokoll | `MissionState`, `SafetyState` | – | `IDLE`, `INIT` |
+| `watchdog_counter` | Watchdog-Zähler | SC → Protokoll | ganze Zahl 0–3 | s | 0 |
 
 - `Command` = `STOP` | `FORWARD` (ein Feld Richtung Ziel) | `BACKWARD` (ein Feld Richtung Basis)
-- `McMode` = `IDLE` | `EXPLORING` | `RETURNING` | `COMPLETED`
-- `ScMode` = `INIT` | `OPERATIONAL` | `EMERGENCY_STOP`
+- `MissionState` = `IDLE` | `EXPLORING` | `RETURNING` | `COMPLETED`
+- `SafetyState` = `INIT` | `OPERATIONAL` | `EMERGENCY_STOP`
 
 Position und Akkustand werden einmal pro Sekunde gemessen. Sie ändern sich nur, wenn der Rover fährt. Die Ausgaben
 werden einmal pro Sekunde berechnet und gelten bis zum Ende dieser Sekunde. Ein Heartbeat existiert nur in seiner
-Sekunde. Er trägt keine Daten und wird weder gespeichert noch nachgeholt. `mc_mode`, `sc_mode` und `wd` werden nur
-protokolliert; keine Komponente liest sie. Startakku und ausfallende Heartbeats stehen vor dem Lauf fest.
+Sekunde. Er trägt keine Daten und wird weder gespeichert noch nachgeholt. `mission_state`, `safety_state` und
+`watchdog_counter` werden nur protokolliert; keine Komponente liest sie. Startakku und ausfallende Heartbeats stehen vor dem Lauf fest.
 
 ## Ablauf einer Sekunde
 
@@ -34,7 +34,7 @@ In jeder Sekunde t = 0, 1, 2, … läuft genau ein Steuerungszyklus. Er verbrauc
 3. Arbitrieren: Ohne Freigabe ist der Befehl `STOP`, sonst gleich dem Fahrwunsch.
 4. Ausführen: Die Umgebung führt den Befehl von t bis t + 1 aus. Daraus ergeben sich Position und Akkustand für
    Sekunde t + 1.
-5. Weiterzählen: `wd` um 1 erhöhen, außer in `EMERGENCY_STOP`. Dann folgt Sekunde t + 1.
+5. Weiterzählen: `watchdog_counter` um 1 erhöhen, außer in `EMERGENCY_STOP`. Dann folgt Sekunde t + 1.
 
 In Schritt 2 wechselt jede Steuerung höchstens einmal den Zustand. Sie prüft ihre Bedingungen mit den Messwerten
 dieser Sekunde. Ihre Ausgabe ergibt sich aus dem Zustand nach dem Schritt.
@@ -43,28 +43,28 @@ dieser Sekunde. Ihre Ausgabe ergibt sich aus dem Zustand nach dem Schritt.
 
 | Zustand | Wechsel nach | Bedingung |
 |---|---|---|
-| `IDLE` | `EXPLORING` | `battery > B_LOW` |
-| `EXPLORING` | `RETURNING` | `battery ≤ B_LOW` oder `position ≥ TARGET_POS` |
-| `RETURNING` | `COMPLETED` | `position ≤ BASE_POS` |
+| `IDLE` | `EXPLORING` | `battery > BATTERY_LOW` |
+| `EXPLORING` | `RETURNING` | `battery ≤ BATTERY_LOW` oder `position ≥ TARGET_POSITION` |
+| `RETURNING` | `COMPLETED` | `position ≤ BASE_POSITION` |
 | `COMPLETED` | – | – |
 
 ## Schritt der Sicherheitssteuerung
 
-`wd` zählt die Sekunden seit dem letzten angenommenen Heartbeat bzw. seit dem Einschalten. Beim Einschalten und bei
+`watchdog_counter` zählt die Sekunden seit dem letzten angenommenen Heartbeat bzw. seit dem Einschalten. Beim Einschalten und bei
 jedem angenommenen Heartbeat wird er auf 0 gesetzt. Die SC prüft in dieser Reihenfolge, und die erste zutreffende
 Regel gilt:
 
 1. Die SC ist in `EMERGENCY_STOP`: Nichts ändert sich.
-2. `wd ≥ WD_TIMEOUT`: Die SC wechselt nach `EMERGENCY_STOP`. Ein Heartbeat in derselben Sekunde wird ignoriert.
+2. `watchdog_counter ≥ WATCHDOG_TIMEOUT`: Die SC wechselt nach `EMERGENCY_STOP`. Ein Heartbeat in derselben Sekunde wird ignoriert.
    An der Grenze gewinnt also der Timeout.
-3. Ein Heartbeat ist da: Er wird angenommen. Die SC wechselt nach `OPERATIONAL` oder bleibt dort, und `wd` wird 0.
+3. Ein Heartbeat ist da: Er wird angenommen. Die SC wechselt nach `OPERATIONAL` oder bleibt dort, und `watchdog_counter` wird 0.
 4. Sonst ändert sich nichts.
 
 ## Was protokolliert und geprüft wird
 
 - Der Einschaltzustand gilt vor dem Zyklus von Sekunde 0 (Spalte „Wert beim Einschalten“). Er wird mit eigenen
   Init-Prüfungen getestet.
-- Nach Schritt 3 wird für jede Sekunde protokolliert: t, Heartbeat, Position, Akkustand, `mc_mode`, `sc_mode`, `wd`
+- Nach Schritt 3 wird für jede Sekunde protokolliert: t, Heartbeat, Position, Akkustand, `mission_state`, `safety_state`, `watchdog_counter`
   (Wert vor dem Schritt der SC), Fahrwunsch, Freigabe und Befehl. Alle anderen Akzeptanzkriterien beziehen sich auf
   diesen Eintrag.
 - Einschaltzustand und Eintrag für Sekunde 0 unterscheiden sich: Mit genug Akku ist die MC in Sekunde 0 bereits in

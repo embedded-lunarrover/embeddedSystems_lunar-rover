@@ -2,7 +2,7 @@
 
 The assignment asks to check early whether the tool chain supports the code
 export. This is NOT the Stage 04 generator. It shows that MC, SC and
-arbitrate() can be translated mechanically from models/lunar_rover.xml into a
+arbitrate() can be translated mechanically from models/uppaal/lunar_rover.xml into a
 runnable Python module, and that this module, driven second by second as in
 docs/interfaces.md, reproduces the key events and end states of all scenarios
 S1-S11 from docs/scenarios.md. This also checks the guards and actions of the
@@ -64,7 +64,7 @@ def _function(params: str, body: str, name: str) -> list[str]:
 def generate(nta) -> str:
     glob = _code(nta.find("declaration"))
     global_vars = dict(VAR_RE.findall(glob))
-    out = ["# Generated from models/lunar_rover.xml (Stage 02 feasibility check). Do not edit.", ""]
+    out = ["# Generated from models/uppaal/lunar_rover.xml (Stage 02 feasibility check). Do not edit.", ""]
     out += [f"{name} = {value.strip()}" for name, value in CONST_RE.findall(glob)]
     out += ["", "", "class Signals:", "    def __init__(self):"]
     out += [f"        self.{n} = {_py(v, (), ())}" for n, v in global_vars.items()]
@@ -110,40 +110,52 @@ def gen(tmp_path_factory):
     return module
 
 
-def run(gen, b_init: int, missing: set[int], last_second: int = 20) -> list[dict]:
+def run(gen, initial_battery: int, missing: set[int], last_second: int = 20) -> list[dict]:
     """Minimal hand-written cycle from docs/interfaces.md around the generated code."""
-    io, mc, sc = gen.Signals(), gen.MissionController(), gen.SafetyController()
-    io.battery = b_init
+    signals, mission, safety = gen.Signals(), gen.MissionController(), gen.SafetyController()
+    signals.battery = initial_battery
     log = []
-    for t in range(last_second + 1):
-        io.heartbeat = t >= 1 and t not in missing                                 # 1. measure
-        mc.step(io)                                                                 # 2. compute
-        sc.step(io)
-        io.actuator_cmd = gen.arbitrate(io.mission_request, io.move_permitted)      # 3. arbitrate
-        log.append(dict(t=t, pos=io.position, bat=io.battery, mc=mc.state, sc=sc.state, wd=sc.wd,
-                        request=io.mission_request, permitted=io.move_permitted, cmd=io.actuator_cmd))
-        if io.battery > 0:                                                          # 4. execute
-            if io.actuator_cmd == gen.FORWARD and io.position < gen.TARGET_POS:
-                io.position, io.battery = io.position + 1, io.battery - 1
-            elif io.actuator_cmd == gen.BACKWARD and io.position > gen.BASE_POS:
-                io.position, io.battery = io.position - 1, io.battery - 1
-        mc.tick(io)                                                                 # 5. count
-        sc.tick(io)
+    for second in range(last_second + 1):
+        signals.heartbeat = second >= 1 and second not in missing                             # 1. measure
+        mission.step(signals)                                                                 # 2. compute
+        safety.step(signals)
+        signals.actuator_command = gen.arbitrate(signals.mission_request, signals.move_permitted)  # 3. arbitrate
+        log.append(dict(
+            second=second,
+            position=signals.position,
+            battery=signals.battery,
+            mission_state=mission.state,
+            safety_state=safety.state,
+            watchdog_counter=safety.watchdog_counter,
+            mission_request=signals.mission_request,
+            move_permitted=signals.move_permitted,
+            actuator_command=signals.actuator_command,
+        ))
+        if signals.battery > 0:                                                               # 4. execute
+            if signals.actuator_command == gen.FORWARD and signals.position < gen.TARGET_POSITION:
+                signals.position, signals.battery = signals.position + 1, signals.battery - 1
+            elif signals.actuator_command == gen.BACKWARD and signals.position > gen.BASE_POSITION:
+                signals.position, signals.battery = signals.position - 1, signals.battery - 1
+        mission.tick(signals)                                                                 # 5. count
+        safety.tick(signals)
     return log
 
 
 def first(log, key, value) -> int:
-    return next(e["t"] for e in log if e[key] == value)
+    return next(entry["second"] for entry in log if entry[key] == value)
 
 
 def test_generated_module_has_the_model_structure(gen):
     assert gen.MissionController().state == "IDLE"
-    assert gen.SafetyController().state == "INIT" and gen.SafetyController().wd == 0
+    assert gen.SafetyController().state == "INIT" and gen.SafetyController().watchdog_counter == 0
     assert gen.arbitrate(gen.FORWARD, False) == gen.STOP
     assert gen.arbitrate(gen.BACKWARD, True) == gen.BACKWARD
 
 
-RET, DONE, ESTOP, OPER = ("mc", "RETURNING"), ("mc", "COMPLETED"), ("sc", "EMERGENCY_STOP"), ("sc", "OPERATIONAL")
+RET = ("mission_state", "RETURNING")
+DONE = ("mission_state", "COMPLETED")
+ESTOP = ("safety_state", "EMERGENCY_STOP")
+OPER = ("safety_state", "OPERATIONAL")
 
 
 # docs/scenarios.md: start battery, missing heartbeats, {event: second}, end state (MC, SC, field, battery)
@@ -162,10 +174,10 @@ SCENARIOS = [
 ]
 
 
-@pytest.mark.parametrize("scenario, b_init, missing, events, final", SCENARIOS)
-def test_generated_code_reproduces_scenario(gen, scenario, b_init, missing, events, final):
-    log = run(gen, b_init, missing)
+@pytest.mark.parametrize("scenario, initial_battery, missing, events, final", SCENARIOS)
+def test_generated_code_reproduces_scenario(gen, scenario, initial_battery, missing, events, final):
+    log = run(gen, initial_battery, missing)
     for (key, state), second in events.items():
         assert first(log, key, state) == second, scenario
     end = log[-1]
-    assert (end["mc"], end["sc"], end["pos"], end["bat"]) == final, scenario
+    assert (end["mission_state"], end["safety_state"], end["position"], end["battery"]) == final, scenario
