@@ -1,6 +1,6 @@
-# embeddedSystems_lunar-rover — commands for Stage 00 (setup) and Stage 02 (model check).
+# embeddedSystems_lunar-rover — commands for Stage 00 (setup), Stage 02 (model check) and Stage 03 (verification).
 # Override tools on the command line, e.g.  make setup PYTHON=python3.12
-#                                           make verify-smoke VERIFYTA=/path/to/verifyta
+#                                           make verify VERIFYTA=/path/to/verifyta
 
 # First Python >= 3.10 found on PATH (pytest 9 requires 3.10+).
 PYTHON ?= $(shell for p in python3.14 python3.13 python3.12 python3.11 python3.10; do command -v $$p && break; done)
@@ -9,7 +9,7 @@ VPY    := $(VENV)/bin/python
 VERIFYTA ?= $(shell command -v verifyta)
 export VERIFYTA
 
-.PHONY: help setup check test verify-smoke check-model
+.PHONY: help setup check test verify-smoke check-model verify
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-13s %s\n", $$1, $$2}'
@@ -40,3 +40,6 @@ verify-smoke: ## Run a real verifyta check on the generic smoke model
 
 check-model: ## Parse and type-check the rover model with verifyta (no properties)
 	$(VPY) verification/check_model.py
+
+verify: ## Verify all properties of the rover model and the faulty variant with verifyta
+	$(VPY) verification/verify_model.py

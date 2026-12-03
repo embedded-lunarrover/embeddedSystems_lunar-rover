@@ -190,7 +190,7 @@ UPPAAL. Mit einer Uhr könnte UPPAAL 5.0.0 die verlangte Deadlock-Freiheit nicht
 | 9 Ein fehlender Heartbeat schadet nicht | Sicherheitssteuerung: Heartbeat setzt den Watchdog auf 0. Umgebung: Heartbeat fällt aus |
 | 10 Rückkehr unter Normalbedingungen | Missionssteuerung: ganzer Ablauf. Umgebung: Normalbedingungen |
 
-Die Prüfabfragen und der Beobachterautomat für Anforderung 8 folgen in Stufe 03.
+Die Prüfabfragen und ihre Ergebnisse stehen in [verification.md](verification.md).
 
 ### Machbarkeit der Codegenerierung
 

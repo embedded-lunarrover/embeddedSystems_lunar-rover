@@ -30,7 +30,7 @@ correct V1 (MVP) that meets every mandatory requirement, extensible to V2/V3 lat
 environment and runtime integration · `tests/` pytest · `results/` verification/simulation outputs.
 
 ## Commands
-`make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify-smoke`
+`make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify` · `make verify-smoke`
 
 ## Environment notes
 - Python ≥ 3.10 in `.venv` (created by `make setup`); pytest pinned in `pyproject.toml`.
@@ -43,6 +43,9 @@ event priorities are authoritative in `docs/interfaces.md`).
 Stage 02 — Formal Modeling: completed. `models/lunar_rover.xml` is the single source
 of truth for MC and SC (code generation reads it in Stage 04); `docs/models.md` explains it, and
 `tests/test_model.py` keeps its diagrams structurally identical to the model; `tests/test_codegen_feasibility.py`
-shows MC/SC can be generated from it and reproduce S1–S11 (feasibility only, not the Stage 04 generator). Only syntax/structure checks
-so far; no property verified. Next: Stage 03 — Formal Verification, not started.
+shows MC/SC can be generated from it and reproduce S1–S11 (feasibility only, not the Stage 04 generator).
+Stage 03 — Formal Verification: completed. Queries E1–E7 (properties) and P1–P7 (reachability) in
+`verification/lunar_rover.q`; `make verify` runs them on the model (all satisfied) and on the faulty variant
+`models/lunar_rover_faulty.xml` (only E2, E5 violated; counterexamples in `results/verification-faulty.log`).
+`docs/verification.md` explains results and limits. Next: Stage 04 — Code Generation, not started.
 Generator and simulation do not exist yet.

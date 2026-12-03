@@ -45,7 +45,7 @@ Anmerkungen:
 | 5 | V: Freigabe genau im Zustand `OPERATIONAL`; vor dem ersten Heartbeat steht der Rover an der Basis. S | alle |
 | 6 | I: Die Notabschaltung wird nicht verlassen. S | S4, S5, S7, S8, S9, S11 |
 | 7 | V: Sicherheitseigenschaft 2 (gilt immer). S | alle |
-| 8 | V: zeitbeschränkte Eigenschaft. Ein Beobachterautomat meldet, wenn die Notabschaltung zu früh kommt oder zur Frist fehlt. S | S4, S5, S7, S8, S9, S11 |
+| 8 | V: zeitbeschränkte Eigenschaft. Eine Uhr der Umgebung misst die Zeit seit dem letzten Heartbeat; zur Frist muss die Notabschaltung da sein. Nicht zu früh: keine eigene Abfrage, Begründung über Anforderung 9 ([verification.md](verification.md)). S | S4, S5, S7, S8, S9, S11 |
 | 9 | V: keine Notabschaltung, wenn die Umgebung nur rechtzeitige Heartbeats sendet. I: Der Timeout wird vor dem Heartbeat geprüft. S | S1, S2, S3, S6, S7, S10 |
 | 10 | V: Fortschrittseigenschaft unter Normalbedingungen: Nach dem Einschalten kehrt der Rover irgendwann um, und nach dem Umkehren erreicht er immer die Basis. S | S1, S2, S3, S6 |
 
@@ -60,5 +60,6 @@ Zur Verifikation gehören außerdem:
   fehlender Heartbeat, eine nicht gestartete Mission und die Voraussetzung jeder Eigenschaft. Erreichbarkeit allein
   belegt kein gefordertes Verhalten.
 - Anforderung 10 darf nicht trivial erfüllt sein: Der Rover muss wirklich vorwärts und wieder zurück fahren.
-- ein Gegenbeispiel aus einer absichtlich fehlerhaften Modellvariante, z. B. einer Arbitrierung ohne
-  Sicherheitsprüfung oder einer Heartbeat-Annahme mit `≤` statt `<`.
+- ein Gegenbeispiel aus einer absichtlich fehlerhaften Modellvariante: einer Arbitrierung ohne Sicherheitsprüfung.
+
+Die durchgeführte Verifikation und ihre Ergebnisse stehen in [verification.md](verification.md).

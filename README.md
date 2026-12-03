@@ -17,9 +17,13 @@ scenarios.
 
 **Stage 02 — Formal Modeling: completed.** The UPPAAL model `models/lunar_rover.xml`
 (Mission Controller, Safety Controller, environment) is explained, with statecharts and traceability, in
-`docs/models.md` (German). Only syntax and structure have been checked so far (`make check-model`, `make test`);
-no property has been verified yet. **Next: Stage 03 — Formal Verification (not started).** No generator,
-generated code or simulation exist yet.
+`docs/models.md` (German).
+
+**Stage 03 — Formal Verification: completed.** `make verify` checks 7 properties (E1–E7: deadlock freedom, safety,
+time bound, progress) and 7 reachability checks (P1–P7) from `verification/lunar_rover.q` with `verifyta`; all are
+satisfied. The faulty variant `models/lunar_rover_faulty.xml` (arbitration without the safety check) violates E2 and
+E5, and its counterexamples are logged. Results, counterexample and limits are explained in `docs/verification.md`
+(German). **Next: Stage 04 — Code Generation (not started).** No generator, generated code or simulation exist yet.
 
 Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
 `make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
@@ -81,8 +85,9 @@ make verify-smoke
 | `make help` | List commands |
 | `make setup` | Create `.venv`, install pytest |
 | `make check` | Show versions of Python, pytest, Git, Make, verifyta and check the reference PDFs (only checks that tools are present and run; it does not test the license) |
-| `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check) |
+| `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check, consistency of the verification artifacts; no verifyta needed) |
 | `make check-model` | Let `verifyta` parse and type-check `models/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
+| `make verify` | Verify all properties of `verification/lunar_rover.q` with `verifyta` on the rover model (all must hold) and on the faulty variant (exactly E2 and E5 must fail; shortest counterexamples recorded). Output goes to `results/verification.log` and `results/verification-faulty.log`. Fails on any deviation. |
 | `make verify-smoke` | Run real `verifyta` on a generic smoke model (`verification/smoke/`) and compare query outcomes to the expected ones; output goes to `results/verification-smoke.log`. Fails if verifyta is unlicensed or any result differs. |
 
 ## Known limitations

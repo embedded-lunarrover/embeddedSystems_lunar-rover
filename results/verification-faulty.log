@@ -1,0 +1,238 @@
+# verifyta verification of models/lunar_rover_faulty.xml: PASS (PASS = every result below is as expected)
+timestamp: 2026-12-03T21:53:38+01:00
+model: models/lunar_rover_faulty.xml
+model sha256: 28afe6ad0d172b6d54a85a514be89c7fc436aa137a50ffcf1bdc2d348f2b7d52
+queries: verification/lunar_rover.q
+queries sha256: fb8e3837f92961d075187964e809bad55739e5fd457fde4df8d562329c4aab8b
+command: verifyta -q -s models/lunar_rover_faulty.xml verification/lunar_rover.q
+exit code: 0
+--- verifyta version ---
+UPPAAL 5.0.0 (rev. 714BA9DB36F49691), June 2023
+--- results ---
+E1: expected satisfied, observed satisfied
+E2: expected NOT satisfied, observed NOT satisfied
+E3: expected satisfied, observed satisfied
+E4: expected satisfied, observed satisfied
+E5: expected NOT satisfied, observed NOT satisfied
+E6: expected satisfied, observed satisfied
+E7: expected satisfied, observed satisfied
+P1: expected satisfied, observed satisfied
+P2: expected satisfied, observed satisfied
+P3: expected satisfied, observed satisfied
+P4: expected satisfied, observed satisfied
+P5: expected satisfied, observed satisfied
+P6: expected satisfied, observed satisfied
+P7: expected satisfied, observed satisfied
+shortest counterexample for E2: generated
+shortest counterexample for E5: generated
+--- verifyta output ---
+Verifying formula 1 at verification/lunar_rover.q:18
+ -- Formula is satisfied.
+
+Verifying formula 2 at verification/lunar_rover.q:24
+ -- Formula is NOT satisfied.
+
+Verifying formula 3 at verification/lunar_rover.q:28
+ -- Formula is satisfied.
+
+Verifying formula 4 at verification/lunar_rover.q:34
+ -- Formula is satisfied.
+
+Verifying formula 5 at verification/lunar_rover.q:40
+ -- Formula is NOT satisfied.
+
+Verifying formula 6 at verification/lunar_rover.q:46
+ -- Formula is satisfied.
+
+Verifying formula 7 at verification/lunar_rover.q:52
+ -- Formula is satisfied.
+
+Verifying formula 8 at verification/lunar_rover.q:55
+ -- Formula is satisfied.
+
+Verifying formula 9 at verification/lunar_rover.q:58
+ -- Formula is satisfied.
+
+Verifying formula 10 at verification/lunar_rover.q:61
+ -- Formula is satisfied.
+
+Verifying formula 11 at verification/lunar_rover.q:64
+ -- Formula is satisfied.
+
+Verifying formula 12 at verification/lunar_rover.q:67
+ -- Formula is satisfied.
+
+Verifying formula 13 at verification/lunar_rover.q:70
+ -- Formula is satisfied.
+
+Verifying formula 14 at verification/lunar_rover.q:74
+ -- Formula is satisfied.
+--- shortest counterexample for E2 ---
+command: verifyta -q -s -t 1 --query-index 1 models/lunar_rover_faulty.xml verification/lunar_rover.q
+Verifying formula 2 at verification/lunar_rover.q:24
+ -- Formula is NOT satisfied.
+ -- Showing witness trace:
+
+State:
+( Env.POWER_ON MC.IDLE SC.INIT )
+position=0 battery=100 heartbeat=0 mission_request=0 move_permitted=0 actuator_cmd=0 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Transition:
+  Env.POWER_ON->Env.COMPUTE { 1, tau, battery := 7, hb_timely := 0 == 1 }
+
+State:
+( Env.COMPUTE MC.IDLE SC.INIT )
+position=0 battery=7 heartbeat=0 mission_request=0 move_permitted=0 actuator_cmd=0 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Transition:
+  Env.COMPUTE->Env.ARBITRATE { 1, step!, 1 }
+  MC.IDLE->MC.EXPLORING { battery > B_LOW, step?, mission_request := FORWARD }
+
+State:
+( Env.ARBITRATE MC.EXPLORING SC.INIT )
+position=0 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=0 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Transition:
+  Env.ARBITRATE->Env.EXECUTE { 1, tau, actuator_cmd := arbitrate(mission_request, move_permitted) }
+
+State:
+( Env.EXECUTE MC.EXPLORING SC.INIT )
+position=0 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+--- shortest counterexample for E5 ---
+command: verifyta -q -s -t 1 --query-index 4 models/lunar_rover_faulty.xml verification/lunar_rover.q
+Verifying formula 5 at verification/lunar_rover.q:40
+ -- Formula is NOT satisfied.
+ -- Showing witness trace:
+
+State:
+( Env.POWER_ON MC.IDLE SC.INIT )
+position=0 battery=100 heartbeat=0 mission_request=0 move_permitted=0 actuator_cmd=0 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Transition:
+  Env.POWER_ON->Env.COMPUTE { 1, tau, battery := 8, hb_timely := 0 == 1 }
+
+State:
+( Env.COMPUTE MC.IDLE SC.INIT )
+position=0 battery=8 heartbeat=0 mission_request=0 move_permitted=0 actuator_cmd=0 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Transition:
+  Env.COMPUTE->Env.ARBITRATE { 1, step!, 1 }
+  MC.IDLE->MC.EXPLORING { battery > B_LOW, step?, mission_request := FORWARD }
+
+State:
+( Env.ARBITRATE MC.EXPLORING SC.INIT )
+position=0 battery=8 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=0 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Transition:
+  Env.ARBITRATE->Env.EXECUTE { 1, tau, actuator_cmd := arbitrate(mission_request, move_permitted) }
+
+State:
+( Env.EXECUTE MC.EXPLORING SC.INIT )
+position=0 battery=8 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=0 Env.x=0 Env.h=0
+
+Delay: 1
+
+State:
+( Env.EXECUTE MC.EXPLORING SC.INIT )
+position=0 battery=8 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=0 Env.x=1 Env.h=1
+
+Transition:
+  Env.EXECUTE->Env.SENSE { x == 1, tick!, drive(), x := 0 }
+  SC.INIT->SC.INIT { 1, tick?, wd := wd + 1 }
+
+State:
+( Env.SENSE MC.EXPLORING SC.INIT )
+position=1 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=1 Env.x=0 Env.h=1
+
+Transition:
+  Env.SENSE->Env.COMPUTE { !hb_timely || h < WD_TIMEOUT - 1, tau, heartbeat := false }
+
+State:
+( Env.COMPUTE MC.EXPLORING SC.INIT )
+position=1 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=1 Env.x=0 Env.h=1
+
+Transition:
+  Env.COMPUTE->Env.ARBITRATE { 1, step!, 1 }
+
+State:
+( Env.ARBITRATE MC.EXPLORING SC.INIT )
+position=1 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=1 Env.x=0 Env.h=1
+
+Transition:
+  Env.ARBITRATE->Env.EXECUTE { 1, tau, actuator_cmd := arbitrate(mission_request, move_permitted) }
+
+State:
+( Env.EXECUTE MC.EXPLORING SC.INIT )
+position=1 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=1 Env.x=0 Env.h=1
+
+Delay: 1
+
+State:
+( Env.EXECUTE MC.EXPLORING SC.INIT )
+position=1 battery=7 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=1 Env.x=1 Env.h=2
+
+Transition:
+  Env.EXECUTE->Env.SENSE { x == 1, tick!, drive(), x := 0 }
+  SC.INIT->SC.INIT { 1, tick?, wd := wd + 1 }
+
+State:
+( Env.SENSE MC.EXPLORING SC.INIT )
+position=2 battery=6 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=2 Env.x=0 Env.h=2
+
+Transition:
+  Env.SENSE->Env.COMPUTE { !hb_timely || h < WD_TIMEOUT - 1, tau, heartbeat := false }
+
+State:
+( Env.COMPUTE MC.EXPLORING SC.INIT )
+position=2 battery=6 heartbeat=0 mission_request=1 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=2 Env.x=0 Env.h=2
+
+Transition:
+  Env.COMPUTE->Env.ARBITRATE { 1, step!, 1 }
+  MC.EXPLORING->MC.RETURNING { battery <= B_LOW || position >= TARGET_POS, step?, mission_request := BACKWARD }
+
+State:
+( Env.ARBITRATE MC.RETURNING SC.INIT )
+position=2 battery=6 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=1 Env.hb_timely=0 SC.wd=2 Env.x=0 Env.h=2
+
+Transition:
+  Env.ARBITRATE->Env.EXECUTE { 1, tau, actuator_cmd := arbitrate(mission_request, move_permitted) }
+
+State:
+( Env.EXECUTE MC.RETURNING SC.INIT )
+position=2 battery=6 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=2 Env.hb_timely=0 SC.wd=2 Env.x=0 Env.h=2
+
+Delay: 1
+
+State:
+( Env.EXECUTE MC.RETURNING SC.INIT )
+position=2 battery=6 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=2 Env.hb_timely=0 SC.wd=2 Env.x=1 Env.h=3
+
+Transition:
+  Env.EXECUTE->Env.SENSE { x == 1, tick!, drive(), x := 0 }
+  SC.INIT->SC.INIT { 1, tick?, wd := wd + 1 }
+
+State:
+( Env.SENSE MC.RETURNING SC.INIT )
+position=1 battery=5 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=2 Env.hb_timely=0 SC.wd=3 Env.x=0 Env.h=3
+
+Transition:
+  Env.SENSE->Env.COMPUTE { !hb_timely || h < WD_TIMEOUT - 1, tau, heartbeat := false }
+
+State:
+( Env.COMPUTE MC.RETURNING SC.INIT )
+position=1 battery=5 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=2 Env.hb_timely=0 SC.wd=3 Env.x=0 Env.h=3
+
+Transition:
+  Env.COMPUTE->Env.ARBITRATE { 1, step!, 1 }
+  SC.INIT->SC.EMERGENCY_STOP { wd >= WD_TIMEOUT, step?, move_permitted := false }
+
+State:
+( Env.ARBITRATE MC.RETURNING SC.EMERGENCY_STOP )
+position=1 battery=5 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=2 Env.hb_timely=0 SC.wd=3 Env.x=0 Env.h=3
+
+Transition:
+  Env.ARBITRATE->Env.EXECUTE { 1, tau, actuator_cmd := arbitrate(mission_request, move_permitted) }
+
+State:
+( Env.EXECUTE MC.RETURNING SC.EMERGENCY_STOP )
+position=1 battery=5 heartbeat=0 mission_request=2 move_permitted=0 actuator_cmd=2 Env.hb_timely=0 SC.wd=3 Env.x=0 Env.h=3
