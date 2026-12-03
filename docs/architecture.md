@@ -22,32 +22,17 @@ flowchart LR
 ```
 
 **Principles.**
-- **Exactly two controllers.** The MC reads only `position` and `battery`, and the SC only `heartbeat`. Neither reads the other's state or output, so their steps commute (EP-01).
-- **Safety by masking.** A request reaches the actuator only while the SC permits movement, so safety does not depend on the MC being correct. The MC does not enforce safety, and the SC never recovers.
-- **ARB is a pure function** with no memory, timer or mode. It can only pass a request through or replace it with `STOP`, and it is not a third controller.
+- **Exactly two controllers.** The MC reads only `position` and `battery`, the SC only `heartbeat`; their steps commute (EP-01).
+- **Safety by masking.** A request reaches the actuator only while the SC permits movement (REQ-S-01, REQ-S-02), so safety does not depend on the MC being correct. The MC does not enforce safety, and the SC never recovers (REQ-S-03).
+- **ARB is a pure function** without memory, timer or mode, not a third controller. It applies REQ-S-01 and is the only path from the MC to the actuator.
 - **Passive environment.** It applies commands, produces sensor values and makes no decisions.
-- **One synchronous cycle per tick** ([interfaces.md](interfaces.md)).
+- **One synchronous cycle per tick** ([interfaces.md](interfaces.md)); at most one mode change per controller per cycle (EP-09).
 
-**Modes.** Each controller makes at most one mode change per cycle. Its output depends on the mode
-*after* the step (EP-09).
+**Modes and transitions.** Guards and outputs are defined only in the cited requirements.
+- MC: `IDLE` (initial) → `EXPLORING` (REQ-F-01) → `RETURNING` (REQ-F-02) → `COMPLETED` (terminal, REQ-F-04).
+- SC: `INIT` (initial) → `OPERATIONAL` on an accepted heartbeat, which `OPERATIONAL` repeats (REQ-T-02); `INIT` or
+  `OPERATIONAL` → `EMERGENCY_STOP` on watchdog expiry (REQ-T-01; terminal and latched, REQ-S-03). Guard order: EP-03.
+  Permission: REQ-S-02.
 
-| MC mode | `mission_request` | Entered |
-|---|---|---|
-| `IDLE` (initial) | `STOP` | at power-on; it stays while `battery ≤ B_LOW` |
-| `EXPLORING` | `FORWARD` | from `IDLE` when `battery > B_LOW` |
-| `RETURNING` | `BACKWARD` | from `EXPLORING` when `battery ≤ B_LOW` (checked first) or `position ≥ TARGET_POS` |
-| `COMPLETED` (terminal) | `STOP` | from `RETURNING` when `position ≤ BASE_POS` |
-
-| SC mode | `move_permitted` | Entered |
-|---|---|---|
-| `INIT` (initial) | `false` | at power-on, with `wd = 0` |
-| `OPERATIONAL` | `true` | from `INIT` or `OPERATIONAL` on an accepted heartbeat (`wd < WD_TIMEOUT`, then `wd := 0`) |
-| `EMERGENCY_STOP` (terminal, latched) | `false` | from `INIT` or `OPERATIONAL` when `wd ≥ WD_TIMEOUT` |
-
-**Arbitration:** `actuator_cmd = mission_request if move_permitted else STOP`. This rule is complete over all
-2 × 3 inputs and is the only path from the MC to the actuator.
-
-**Interaction.** The controllers interact in two ways. On the command, ARB settles every conflict in favour
-of safety (SCN-D). Through physical feedback, a revoked permission stops the rover, and the MC sees a
-position that no longer changes. During an emergency stop the MC keeps its mode and keeps requesting
-movement, and ARB masks the request.
+**Interaction.** On the command, ARB settles every conflict in favour of safety (SCN-D). Through physical
+feedback, a stopped rover shows the MC an unchanging position, while the MC keeps its mode and request (SEM-1).
