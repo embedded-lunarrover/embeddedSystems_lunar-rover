@@ -1,0 +1,33 @@
+// Python code generation for MC and SC with the official itemis CREATE generator.
+// Output: the project folder "generated", linked to <repository>/generated (see .project).
+// GUI: right-click this file > Generate Code Artifacts. Headless: make generate.
+GeneratorModel for create::python {
+
+	statechart MissionController {
+
+		feature Outlet {
+			targetProject = "lunar_rover"
+			targetFolder = "generated"
+			libraryTargetFolder = "generated"
+		}
+
+		feature GeneralFeatures {
+			DefaultTimer = false
+			RuntimeTemplate = false
+		}
+	}
+
+	statechart SafetyController {
+
+		feature Outlet {
+			targetProject = "lunar_rover"
+			targetFolder = "generated"
+			libraryTargetFolder = "generated"
+		}
+
+		feature GeneralFeatures {
+			DefaultTimer = false
+			RuntimeTemplate = false
+		}
+	}
+}

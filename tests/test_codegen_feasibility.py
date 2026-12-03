@@ -120,7 +120,8 @@ def run(gen, b_init: int, missing: set[int], last_second: int = 20) -> list[dict
         mc.step(io)                                                                 # 2. compute
         sc.step(io)
         io.actuator_cmd = gen.arbitrate(io.mission_request, io.move_permitted)      # 3. arbitrate
-        log.append(dict(t=t, pos=io.position, bat=io.battery, mc=mc.state, sc=sc.state))
+        log.append(dict(t=t, pos=io.position, bat=io.battery, mc=mc.state, sc=sc.state, wd=sc.wd,
+                        request=io.mission_request, permitted=io.move_permitted, cmd=io.actuator_cmd))
         if io.battery > 0:                                                          # 4. execute
             if io.actuator_cmd == gen.FORWARD and io.position < gen.TARGET_POS:
                 io.position, io.battery = io.position + 1, io.battery - 1
@@ -146,22 +147,22 @@ RET, DONE, ESTOP, OPER = ("mc", "RETURNING"), ("mc", "COMPLETED"), ("sc", "EMERG
 
 
 # docs/scenarios.md: start battery, missing heartbeats, {event: second}, end state (MC, SC, field, battery)
-@pytest.mark.parametrize(
-    "scenario, b_init, missing, events, final",
-    [
-        ("S1", 100, set(), {OPER: 1, RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 90)),
-        ("S2", 9, set(), {RET: 4, DONE: 7}, ("COMPLETED", "OPERATIONAL", 0, 3)),
-        ("S3", 11, set(), {RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 1)),
-        ("S4", 100, set(range(8, 13)), {ESTOP: 10}, ("RETURNING", "EMERGENCY_STOP", 1, 91)),
-        ("S5", 9, set(range(2, 21)), {RET: 4, ESTOP: 4}, ("RETURNING", "EMERGENCY_STOP", 3, 6)),
-        ("S6", 100, {3}, {RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 90)),
-        ("S7", 100, {3, 4}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 4, 96)),
-        ("S8", 100, {3, 4, 5}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 4, 96)),
-        ("S9", 100, set(range(1, 21)), {ESTOP: 3}, ("EXPLORING", "EMERGENCY_STOP", 0, 100)),
-        ("S10", 6, set(), {OPER: 1}, ("IDLE", "OPERATIONAL", 0, 6)),
-        ("S11", 100, set(range(9, 21)), {DONE: 11, ESTOP: 11}, ("COMPLETED", "EMERGENCY_STOP", 0, 90)),
-    ],
-)
+SCENARIOS = [
+    ("S1", 100, set(), {OPER: 1, RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 90)),
+    ("S2", 9, set(), {RET: 4, DONE: 7}, ("COMPLETED", "OPERATIONAL", 0, 3)),
+    ("S3", 11, set(), {RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 1)),
+    ("S4", 100, set(range(8, 13)), {ESTOP: 10}, ("RETURNING", "EMERGENCY_STOP", 1, 91)),
+    ("S5", 9, set(range(2, 21)), {RET: 4, ESTOP: 4}, ("RETURNING", "EMERGENCY_STOP", 3, 6)),
+    ("S6", 100, {3}, {RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 90)),
+    ("S7", 100, {3, 4}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 4, 96)),
+    ("S8", 100, {3, 4, 5}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 4, 96)),
+    ("S9", 100, set(range(1, 21)), {ESTOP: 3}, ("EXPLORING", "EMERGENCY_STOP", 0, 100)),
+    ("S10", 6, set(), {OPER: 1}, ("IDLE", "OPERATIONAL", 0, 6)),
+    ("S11", 100, set(range(9, 21)), {DONE: 11, ESTOP: 11}, ("COMPLETED", "EMERGENCY_STOP", 0, 90)),
+]
+
+
+@pytest.mark.parametrize("scenario, b_init, missing, events, final", SCENARIOS)
 def test_generated_code_reproduces_scenario(gen, scenario, b_init, missing, events, final):
     log = run(gen, b_init, missing)
     for (key, state), second in events.items():

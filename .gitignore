@@ -14,6 +14,9 @@ __pycache__/
 .idea/
 .vscode/
 
+# Eclipse / itemis CREATE workspace metadata (the workspace lives outside the repository)
+.metadata/
+
 # OS artifacts
 .DS_Store
 Thumbs.db

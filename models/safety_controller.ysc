@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.2/notation" xmlns:sgraph="http://www.yakindu.org/sct/sgraph/2.0.0">
+  <sgraph:Statechart xmi:id="_SC_chart" specification="// Safety Controller (SC) with watchdog counter wd.&#10;// Translation of the template SafetyController in&#10;// models/lunar_rover.xml (UPPAAL).&#10;// 'step' = control cycle (UPPAAL channel step),&#10;// 'tick' = one second has passed (UPPAAL channel tick).&#10;@EventDriven&#10;@SuperSteps(no)&#10;&#10;interface:&#10;&#9;// Parameter (docs/assumptions.md)&#10;&#9;const WD_TIMEOUT: integer = 3&#10;&#10;&#9;in event step&#10;&#9;in event tick&#10;&#9;// input (heartbeat of the current second)&#10;&#9;var heartbeat: boolean&#10;&#9;// output to the arbitration&#10;&#9;var move_permitted: boolean = false&#10;&#9;// watchdog: seconds since the last accepted heartbeat&#10;&#9;var wd: integer = 0" name="SafetyController">
+    <regions xmi:id="_SC_region" name="main region">
+      <vertices xsi:type="sgraph:Entry" xmi:id="_SC_entry">
+        <outgoingTransitions xmi:id="_SC_t_init" target="_SC_INIT"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_SC_INIT" name="INIT" incomingTransitions="_SC_t_init _SC_t_sc_t5">
+        <outgoingTransitions xmi:id="_SC_t_sc_t1" specification="step [heartbeat &amp;&amp; wd &lt; WD_TIMEOUT]&#10;/ wd = 0; move_permitted = true" target="_SC_OPERATIONAL"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t3" specification="step [wd &gt;= WD_TIMEOUT]&#10;/ move_permitted = false" target="_SC_EMERGENCY_STOP"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t5" specification="tick / wd = wd + 1" target="_SC_INIT"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_SC_OPERATIONAL" name="OPERATIONAL" incomingTransitions="_SC_t_sc_t1 _SC_t_sc_t2 _SC_t_sc_t6">
+        <outgoingTransitions xmi:id="_SC_t_sc_t2" specification="step [heartbeat &amp;&amp; wd &lt; WD_TIMEOUT]&#10;/ wd = 0" target="_SC_OPERATIONAL"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t4" specification="step [wd &gt;= WD_TIMEOUT]&#10;/ move_permitted = false" target="_SC_EMERGENCY_STOP"/>
+        <outgoingTransitions xmi:id="_SC_t_sc_t6" specification="tick / wd = wd + 1" target="_SC_OPERATIONAL"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_SC_EMERGENCY_STOP" name="EMERGENCY_STOP" incomingTransitions="_SC_t_sc_t3 _SC_t_sc_t4"/>
+    </regions>
+  </sgraph:Statechart>
+  <notation:Diagram xmi:id="_SC_diagram" type="org.yakindu.sct.ui.editor.editor.StatechartDiagramEditor" element="_SC_chart" measurementUnit="Pixel">
+    <children xmi:id="_SC_v_region" type="Region" element="_SC_region">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_v_region_name" type="RegionName">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_region_name_s"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_v_region_name_l"/>
+      </children>
+      <children xsi:type="notation:Shape" xmi:id="_SC_v_region_c" type="RegionCompartment" fontName="Verdana" lineColor="4210752">
+        <children xmi:id="_SC_v_entry" type="Entry" element="_SC_entry">
+          <children xmi:id="_SC_v_entry_lc" type="BorderItemLabelContainer">
+            <children xsi:type="notation:DecorationNode" xmi:id="_SC_v_entry_l" type="BorderItemLabel">
+              <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_entry_ls"/>
+              <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_v_entry_ll"/>
+            </children>
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_entry_lcs" fontName="Verdana" lineColor="4210752"/>
+            <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_entry_lcb"/>
+          </children>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_entry_s" fontName="Verdana" fillColor="0" lineColor="16777215"/>
+          <styles xsi:type="notation:NamedStyle" xmi:id="_SC_v_entry_n" name="allowColors"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_entry_b" x="20" y="171" width="15" height="15"/>
+        </children>
+        <children xmi:id="_SC_v_INIT" type="State" element="_SC_INIT">
+          <children xsi:type="notation:DecorationNode" xmi:id="_SC_v_INIT_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_INIT_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_v_INIT_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_SC_v_INIT_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_SC_v_INIT_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_INIT_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_SC_v_INIT_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_INIT_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_SC_v_INIT_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_SC_v_INIT_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_INIT_b" x="70" y="150" width="150" height="56"/>
+        </children>
+        <children xmi:id="_SC_v_OPERATIONAL" type="State" element="_SC_OPERATIONAL">
+          <children xsi:type="notation:DecorationNode" xmi:id="_SC_v_OPERATIONAL_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_OPERATIONAL_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_v_OPERATIONAL_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_SC_v_OPERATIONAL_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_SC_v_OPERATIONAL_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_OPERATIONAL_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_SC_v_OPERATIONAL_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_OPERATIONAL_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_SC_v_OPERATIONAL_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_SC_v_OPERATIONAL_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_OPERATIONAL_b" x="560" y="150" width="170" height="56"/>
+        </children>
+        <children xmi:id="_SC_v_EMERGENCY_STOP" type="State" element="_SC_EMERGENCY_STOP">
+          <children xsi:type="notation:DecorationNode" xmi:id="_SC_v_EMERGENCY_STOP_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_EMERGENCY_STOP_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_v_EMERGENCY_STOP_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_SC_v_EMERGENCY_STOP_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_SC_v_EMERGENCY_STOP_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_EMERGENCY_STOP_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_SC_v_EMERGENCY_STOP_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_EMERGENCY_STOP_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_SC_v_EMERGENCY_STOP_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_SC_v_EMERGENCY_STOP_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_EMERGENCY_STOP_b" x="305" y="360" width="190" height="56"/>
+        </children>
+        <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_region_cb"/>
+      </children>
+      <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_region_s" fontName="Verdana" fillColor="16448250" lineColor="12632256"/>
+      <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_region_b" x="330" y="10" width="900" height="480"/>
+    </children>
+    <children xsi:type="notation:Shape" xmi:id="_SC_v_text" type="StatechartText" fontName="Verdana" lineColor="4210752">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_v_text_name" type="StatechartName">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_v_text_name_s"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_v_text_name_l"/>
+      </children>
+      <children xsi:type="notation:Shape" xmi:id="_SC_v_text_e" type="StatechartTextExpression" fontName="Verdana" lineColor="4210752">
+        <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_text_eb"/>
+      </children>
+      <layoutConstraint xsi:type="notation:Bounds" xmi:id="_SC_v_text_b" x="10" y="10" width="315" height="420"/>
+    </children>
+    <styles xsi:type="notation:BooleanValueStyle" xmi:id="_SC_d_inline" name="inlineDefinitionSection"/>
+    <styles xsi:type="notation:DiagramStyle" xmi:id="_SC_d_style"/>
+    <edges xmi:id="_SC_e_init" type="Transition" element="_SC_t_init" source="_SC_v_entry" target="_SC_v_INIT">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_init_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_init_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_init_xl" x="0" y="0"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_init_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_init_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_init_b" points="[0, 0, -118, 0]$[118, 0, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_SC_e_sc_t1" type="Transition" element="_SC_t_sc_t1" source="_SC_v_INIT" target="_SC_v_OPERATIONAL">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_sc_t1_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_sc_t1_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_sc_t1_xl" x="0" y="-26"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_sc_t1_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_sc_t1_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_sc_t1_b" points="[0, 0, -500, 0]$[500, 0, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_SC_e_sc_t2" type="Transition" element="_SC_t_sc_t2" source="_SC_v_OPERATIONAL" target="_SC_v_OPERATIONAL">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_sc_t2_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_sc_t2_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_sc_t2_xl" x="0" y="-26"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_sc_t2_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_sc_t2_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_sc_t2_b" points="[0, 0, -68, 0]$[0, -45, -68, -45]$[68, -45, 0, -45]$[68, 0, 0, 0]"/>
+      <sourceAnchor xsi:type="notation:IdentityAnchor" xmi:id="_SC_e_sc_t2_sa" id="(0.3,0)"/>
+      <targetAnchor xsi:type="notation:IdentityAnchor" xmi:id="_SC_e_sc_t2_ta" id="(0.7,0)"/>
+    </edges>
+    <edges xmi:id="_SC_e_sc_t3" type="Transition" element="_SC_t_sc_t3" source="_SC_v_INIT" target="_SC_v_EMERGENCY_STOP">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_sc_t3_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_sc_t3_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_sc_t3_xl" x="-80" y="75"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_sc_t3_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_sc_t3_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_sc_t3_b" points="[0, 0, -255, -210]$[0, 210, -255, 0]$[255, 210, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_SC_e_sc_t4" type="Transition" element="_SC_t_sc_t4" source="_SC_v_OPERATIONAL" target="_SC_v_EMERGENCY_STOP">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_sc_t4_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_sc_t4_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_sc_t4_xl" x="-80" y="-80"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_sc_t4_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_sc_t4_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_sc_t4_b" points="[0, 0, 245, -210]$[0, 210, 245, 0]$[-245, 210, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_SC_e_sc_t5" type="Transition" element="_SC_t_sc_t5" source="_SC_v_INIT" target="_SC_v_INIT">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_sc_t5_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_sc_t5_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_sc_t5_xl" x="0" y="-14"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_sc_t5_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_sc_t5_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_sc_t5_b" points="[0, 0, -60, 0]$[0, -45, -60, -45]$[60, -45, 0, -45]$[60, 0, 0, 0]"/>
+      <sourceAnchor xsi:type="notation:IdentityAnchor" xmi:id="_SC_e_sc_t5_sa" id="(0.3,0)"/>
+      <targetAnchor xsi:type="notation:IdentityAnchor" xmi:id="_SC_e_sc_t5_ta" id="(0.7,0)"/>
+    </edges>
+    <edges xmi:id="_SC_e_sc_t6" type="Transition" element="_SC_t_sc_t6" source="_SC_v_OPERATIONAL" target="_SC_v_OPERATIONAL">
+      <children xsi:type="notation:DecorationNode" xmi:id="_SC_e_sc_t6_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_SC_e_sc_t6_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_SC_e_sc_t6_xl" x="0" y="-50"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_SC_e_sc_t6_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_SC_e_sc_t6_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_SC_e_sc_t6_b" points="[0, 0, 0, -22]$[45, 0, 45, -22]$[45, 22, 45, 0]$[0, 22, 0, 0]"/>
+      <sourceAnchor xsi:type="notation:IdentityAnchor" xmi:id="_SC_e_sc_t6_sa" id="(1,0.3)"/>
+      <targetAnchor xsi:type="notation:IdentityAnchor" xmi:id="_SC_e_sc_t6_ta" id="(1,0.7)"/>
+    </edges>
+  </notation:Diagram>
+</xmi:XMI>

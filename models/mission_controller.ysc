@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.2/notation" xmlns:sgraph="http://www.yakindu.org/sct/sgraph/2.0.0">
+  <sgraph:Statechart xmi:id="_MC_chart" specification="// Mission Controller (MC). Translation of the template&#10;// MissionController in models/lunar_rover.xml (UPPAAL).&#10;// One 'step' = one control cycle (UPPAAL channel step).&#10;@EventDriven&#10;@SuperSteps(no)&#10;&#10;interface:&#10;&#9;// Parameters (docs/assumptions.md)&#10;&#9;const BASE_POS: integer = 0&#10;&#9;const TARGET_POS: integer = 5&#10;&#9;const B_LOW: integer = 6&#10;&#9;// Command values (docs/interfaces.md)&#10;&#9;const STOP: integer = 0&#10;&#9;const FORWARD: integer = 1&#10;&#9;const BACKWARD: integer = 2&#10;&#10;&#9;in event step&#10;&#9;// inputs (measured by the environment)&#10;&#9;var position: integer&#10;&#9;var battery: integer&#10;&#9;// output to the arbitration&#10;&#9;var mission_request: integer = STOP" name="MissionController">
+    <regions xmi:id="_MC_region" name="main region">
+      <vertices xsi:type="sgraph:Entry" xmi:id="_MC_entry">
+        <outgoingTransitions xmi:id="_MC_t_init" target="_MC_IDLE"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_MC_IDLE" name="IDLE" incomingTransitions="_MC_t_init">
+        <outgoingTransitions xmi:id="_MC_t_mc_t1" specification="step [battery &gt; B_LOW]&#10;/ mission_request = FORWARD" target="_MC_EXPLORING"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_MC_EXPLORING" name="EXPLORING" incomingTransitions="_MC_t_mc_t1">
+        <outgoingTransitions xmi:id="_MC_t_mc_t2" specification="step [battery &lt;= B_LOW&#10;|| position &gt;= TARGET_POS]&#10;/ mission_request = BACKWARD" target="_MC_RETURNING"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_MC_RETURNING" name="RETURNING" incomingTransitions="_MC_t_mc_t2">
+        <outgoingTransitions xmi:id="_MC_t_mc_t3" specification="step [position &lt;= BASE_POS]&#10;/ mission_request = STOP" target="_MC_COMPLETED"/>
+      </vertices>
+      <vertices xsi:type="sgraph:State" xmi:id="_MC_COMPLETED" name="COMPLETED" incomingTransitions="_MC_t_mc_t3"/>
+    </regions>
+  </sgraph:Statechart>
+  <notation:Diagram xmi:id="_MC_diagram" type="org.yakindu.sct.ui.editor.editor.StatechartDiagramEditor" element="_MC_chart" measurementUnit="Pixel">
+    <children xmi:id="_MC_v_region" type="Region" element="_MC_region">
+      <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_region_name" type="RegionName">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_region_name_s"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_region_name_l"/>
+      </children>
+      <children xsi:type="notation:Shape" xmi:id="_MC_v_region_c" type="RegionCompartment" fontName="Verdana" lineColor="4210752">
+        <children xmi:id="_MC_v_entry" type="Entry" element="_MC_entry">
+          <children xmi:id="_MC_v_entry_lc" type="BorderItemLabelContainer">
+            <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_entry_l" type="BorderItemLabel">
+              <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_entry_ls"/>
+              <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_entry_ll"/>
+            </children>
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_entry_lcs" fontName="Verdana" lineColor="4210752"/>
+            <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_entry_lcb"/>
+          </children>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_entry_s" fontName="Verdana" fillColor="0" lineColor="16777215"/>
+          <styles xsi:type="notation:NamedStyle" xmi:id="_MC_v_entry_n" name="allowColors"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_entry_b" x="20" y="91" width="15" height="15"/>
+        </children>
+        <children xmi:id="_MC_v_IDLE" type="State" element="_MC_IDLE">
+          <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_IDLE_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_IDLE_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_IDLE_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_IDLE_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_MC_v_IDLE_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_IDLE_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_IDLE_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_IDLE_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_MC_v_IDLE_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_MC_v_IDLE_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_IDLE_b" x="70" y="70" width="130" height="56"/>
+        </children>
+        <children xmi:id="_MC_v_EXPLORING" type="State" element="_MC_EXPLORING">
+          <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_EXPLORING_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_EXPLORING_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_EXPLORING_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_EXPLORING_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_MC_v_EXPLORING_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_EXPLORING_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_EXPLORING_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_EXPLORING_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_MC_v_EXPLORING_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_MC_v_EXPLORING_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_EXPLORING_b" x="400" y="70" width="130" height="56"/>
+        </children>
+        <children xmi:id="_MC_v_RETURNING" type="State" element="_MC_RETURNING">
+          <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_RETURNING_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_RETURNING_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_RETURNING_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_RETURNING_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_MC_v_RETURNING_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_RETURNING_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_RETURNING_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_RETURNING_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_MC_v_RETURNING_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_MC_v_RETURNING_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_RETURNING_b" x="730" y="70" width="130" height="56"/>
+        </children>
+        <children xmi:id="_MC_v_COMPLETED" type="State" element="_MC_COMPLETED">
+          <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_COMPLETED_name" type="StateName">
+            <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_COMPLETED_name_s"/>
+            <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_COMPLETED_name_l"/>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_COMPLETED_tc" type="StateTextCompartment">
+            <children xsi:type="notation:Shape" xmi:id="_MC_v_COMPLETED_tce" type="StateTextCompartmentExpression" fontName="Verdana" lineColor="4210752">
+              <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_COMPLETED_tceb"/>
+            </children>
+          </children>
+          <children xsi:type="notation:Compartment" xmi:id="_MC_v_COMPLETED_fc" type="StateFigureCompartment"/>
+          <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_COMPLETED_s" fontName="Verdana" fillColor="15720400" lineColor="12632256"/>
+          <styles xsi:type="notation:FontStyle" xmi:id="_MC_v_COMPLETED_f"/>
+          <styles xsi:type="notation:BooleanValueStyle" xmi:id="_MC_v_COMPLETED_h" name="isHorizontal" booleanValue="true"/>
+          <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_COMPLETED_b" x="1060" y="70" width="130" height="56"/>
+        </children>
+        <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_region_cb"/>
+      </children>
+      <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_region_s" fontName="Verdana" fillColor="16448250" lineColor="12632256"/>
+      <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_region_b" x="330" y="10" width="1240" height="220"/>
+    </children>
+    <children xsi:type="notation:Shape" xmi:id="_MC_v_text" type="StatechartText" fontName="Verdana" lineColor="4210752">
+      <children xsi:type="notation:DecorationNode" xmi:id="_MC_v_text_name" type="StatechartName">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_v_text_name_s"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_v_text_name_l"/>
+      </children>
+      <children xsi:type="notation:Shape" xmi:id="_MC_v_text_e" type="StatechartTextExpression" fontName="Verdana" lineColor="4210752">
+        <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_text_eb"/>
+      </children>
+      <layoutConstraint xsi:type="notation:Bounds" xmi:id="_MC_v_text_b" x="10" y="10" width="315" height="420"/>
+    </children>
+    <styles xsi:type="notation:BooleanValueStyle" xmi:id="_MC_d_inline" name="inlineDefinitionSection"/>
+    <styles xsi:type="notation:DiagramStyle" xmi:id="_MC_d_style"/>
+    <edges xmi:id="_MC_e_init" type="Transition" element="_MC_t_init" source="_MC_v_entry" target="_MC_v_IDLE">
+      <children xsi:type="notation:DecorationNode" xmi:id="_MC_e_init_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_e_init_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_e_init_xl" x="0" y="0"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_MC_e_init_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_MC_e_init_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_MC_e_init_b" points="[0, 0, -108, 0]$[108, 0, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_MC_e_mc_t1" type="Transition" element="_MC_t_mc_t1" source="_MC_v_IDLE" target="_MC_v_EXPLORING">
+      <children xsi:type="notation:DecorationNode" xmi:id="_MC_e_mc_t1_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_e_mc_t1_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_e_mc_t1_xl" x="0" y="-26"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_MC_e_mc_t1_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_MC_e_mc_t1_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_MC_e_mc_t1_b" points="[0, 0, -330, 0]$[330, 0, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_MC_e_mc_t2" type="Transition" element="_MC_t_mc_t2" source="_MC_v_EXPLORING" target="_MC_v_RETURNING">
+      <children xsi:type="notation:DecorationNode" xmi:id="_MC_e_mc_t2_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_e_mc_t2_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_e_mc_t2_xl" x="0" y="-34"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_MC_e_mc_t2_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_MC_e_mc_t2_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_MC_e_mc_t2_b" points="[0, 0, -330, 0]$[330, 0, 0, 0]"/>
+    </edges>
+    <edges xmi:id="_MC_e_mc_t3" type="Transition" element="_MC_t_mc_t3" source="_MC_v_RETURNING" target="_MC_v_COMPLETED">
+      <children xsi:type="notation:DecorationNode" xmi:id="_MC_e_mc_t3_x" type="TransitionExpression">
+        <styles xsi:type="notation:ShapeStyle" xmi:id="_MC_e_mc_t3_xs"/>
+        <layoutConstraint xsi:type="notation:Location" xmi:id="_MC_e_mc_t3_xl" x="0" y="-26"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle" xmi:id="_MC_e_mc_t3_s" routing="Rectilinear" lineColor="4210752"/>
+      <styles xsi:type="notation:FontStyle" xmi:id="_MC_e_mc_t3_f" fontName="Verdana"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" xmi:id="_MC_e_mc_t3_b" points="[0, 0, -330, 0]$[330, 0, 0, 0]"/>
+    </edges>
+  </notation:Diagram>
+</xmi:XMI>

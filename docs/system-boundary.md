@@ -2,7 +2,8 @@
 
 | Bestandteil | Gehört zu | Umsetzung |
 |---|---|---|
-| Missionssteuerung, Sicherheitssteuerung, Arbitrierung | Steuerung | wird modelliert, verifiziert und als Code generiert |
+| Missionssteuerung, Sicherheitssteuerung | Steuerung | wird modelliert, mit UPPAAL verifiziert und mit itemis CREATE als Code generiert ([codegen.md](codegen.md)) |
+| Arbitrierung | Steuerung | zustandslose Funktion: wird modelliert und mit UPPAAL verifiziert, im Code von Hand geschrieben (Laufzeitintegration) |
 | Antrieb, Fahrdynamik, Akku, Positions- und Akkusensor, Heartbeat-Quelle, Störungen | Umgebung | wird simuliert ([assumptions.md](assumptions.md)) |
 | Taktgeber, Protokoll | Laufzeitintegration | handgeschrieben ([interfaces.md](interfaces.md)) |
 | Startakku und ausfallende Heartbeats je Lauf | Testaufbau | [scenarios.md](scenarios.md) |

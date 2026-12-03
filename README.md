@@ -23,7 +23,15 @@ scenarios.
 time bound, progress) and 7 reachability checks (P1–P7) from `verification/lunar_rover.q` with `verifyta`; all are
 satisfied. The faulty variant `models/lunar_rover_faulty.xml` (arbitration without the safety check) violates E2 and
 E5, and its counterexamples are logged. Results, counterexample and limits are explained in `docs/verification.md`
-(German). **Next: Stage 04 — Code Generation (not started).** No generator, generated code or simulation exist yet.
+(German).
+
+**Stage 04 — Code Generation: completed (approved 2026-12-03).** The two controllers are itemis CREATE statecharts
+(`models/mission_controller.ysc`, `models/safety_controller.ysc`), transferred one-to-one from the UPPAAL model. The
+official itemis CREATE Python generator turns them into `generated/` (`make generate`, or one click in the itemis
+CREATE GUI). `tests/test_itemis_codegen.py` checks that the statecharts equal the UPPAAL templates, that the generated
+code reproduces S1–S11 and matches the UPPAAL controllers second by second, and that regeneration gives identical
+code. Generation was checked headless and with one click in the itemis CREATE GUI; both give identical code.
+Details in `docs/codegen.md` (German). **Next: Stage 05 — Simulation (not started).**
 
 Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
 `make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
@@ -31,16 +39,17 @@ Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with
 
 ## Technology stack
 
-Python 3 (standard library), UPPAAL / `verifyta`, JSON, pytest, Mermaid, Make, Git.
+Python 3 (standard library), UPPAAL / `verifyta`, itemis CREATE (statecharts, Python code generation), JSON, pytest,
+Mermaid, Make, Git.
 
 ## Directory structure
 
 ```
 reference/      official assignment + reference presentation (PDF)
 docs/           project documentation
-models/         behavioral / timed-automata models (source of truth)
+models/         UPPAAL model (verified source of truth) + itemis CREATE project lunar_rover (.ysc, .sgen)
 verification/   verification queries and scripts (smoke/ = infrastructure check only)
-generator/      model → controller code generator
+generator/      headless start of the itemis CREATE code generator (run_scc.py)
 generated/      generated controller code — never edit by hand
 simulation/     hand-written environment simulation and runtime integration
 tests/          pytest test suite
@@ -52,6 +61,7 @@ results/        verification and simulation outputs
 - macOS or Linux with Git and GNU Make
 - Python ≥ 3.10 (pytest 9 requires it; on macOS the system `python3` 3.9 is too old, e.g. use Homebrew Python)
 - UPPAAL 5.0.0 with a valid **academic license** (see below)
+- itemis CREATE 5.6.3 with a license (only to regenerate `generated/`; the generated code itself needs only Python)
 
 ## Setup
 
@@ -85,9 +95,10 @@ make verify-smoke
 | `make help` | List commands |
 | `make setup` | Create `.venv`, install pytest |
 | `make check` | Show versions of Python, pytest, Git, Make, verifyta and check the reference PDFs (only checks that tools are present and run; it does not test the license) |
-| `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check, consistency of the verification artifacts; no verifyta needed) |
+| `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check, consistency of the verification artifacts, itemis statecharts and generated code; no verifyta needed; the regeneration check is skipped without itemis CREATE) |
 | `make check-model` | Let `verifyta` parse and type-check `models/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
 | `make verify` | Verify all properties of `verification/lunar_rover.q` with `verifyta` on the rover model (all must hold) and on the faulty variant (exactly E2 and E5 must fail; shortest counterexamples recorded). Output goes to `results/verification.log` and `results/verification-faulty.log`. Fails on any deviation. |
+| `make generate` | Regenerate `generated/` from `models/*.ysc` with the official itemis CREATE Python generator, without GUI (`generator/run_scc.py`; set `ITEMIS_CREATE_APP` if the app is not in `/Applications`). Fails if generation fails. |
 | `make verify-smoke` | Run real `verifyta` on a generic smoke model (`verification/smoke/`) and compare query outcomes to the expected ones; output goes to `results/verification-smoke.log`. Fails if verifyta is unlicensed or any result differs. |
 
 ## Known limitations
@@ -97,3 +108,7 @@ make verify-smoke
   The license is bound to the computer for the lease period (`--lease` hours, default 48) and then renewed
   over the Internet. If verification fails after the lease ends, check the Internet connection first.
 - The smoke model is for checking the toolchain only and has nothing to do with rover behavior.
+- The `scc` launcher shipped with itemis CREATE 5.6.3 for macOS crashes (it references an Equinox launcher and an
+  x86_64 JRE missing from the arm64 bundle); `generator/run_scc.py` starts the same official generator with a
+  working launcher configuration.
+- itemis CREATE currently runs with a trial license that expires on 2027-01-02.

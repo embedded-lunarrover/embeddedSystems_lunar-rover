@@ -2,6 +2,8 @@
 
 Hier steht, wie der Rover im Modell funktioniert. Das Modell selbst ist die Datei
 [`models/lunar_rover.xml`](../models/lunar_rover.xml) für das Werkzeug UPPAAL. Dieses Dokument erklärt es in Bildern.
+Für die Codegenerierung sind die beiden Steuerungen zusätzlich als itemis-CREATE-Statecharts abgebildet
+([codegen.md](codegen.md)).
 
 ## Systemübersicht
 
@@ -154,15 +156,27 @@ ist einer dieser Abläufe. Für Anforderung 10 lässt sich die Umgebung auf die 
 
 ```mermaid
 flowchart LR
-  XML["Modell<br/>lunar_rover.xml"] --> V["Verifikation mit UPPAAL<br/>alle Abläufe<br/>(Stufe 03)"]
-  XML --> G["Generator<br/>(Stufe 04)"]
+  XML["Verifikationsmodell<br/>lunar_rover.xml"] --> V["Verifikation mit UPPAAL<br/>alle Abläufe<br/>(Stufe 03)"]
+  XML -- "1:1 übertragen,<br/>per Test verglichen" --> YSC["Statecharts<br/>itemis CREATE"]
+  YSC --> G["Python-Generator<br/>itemis CREATE<br/>(Stufe 04)"]
   G --> CODE["Code der<br/>beiden Steuerungen"]
   CODE --> SIM["Simulation<br/>11 Szenarien<br/>(Stufe 05)"]
 ```
 
-Es gibt nur ein Modell. Die Statecharts der beiden Steuerungen sind die Automaten oben. UPPAAL prüft sie zusammen mit
-der Umgebung. Der Generator macht aus denselben Automaten und der Arbitrierung den Code. Die Umgebung wird nicht
-erzeugt: In der Simulation ersetzt sie handgeschriebener Code ([system-boundary.md](system-boundary.md)).
+Es gibt zwei Darstellungen derselben Steuerungen:
+
+- **Verifikationsmodell:** die Automaten oben in UPPAAL. UPPAAL prüft sie zusammen mit der Umgebung.
+- **Ausführungsmodell:** je ein Statechart in itemis CREATE für MC und SC. Daraus erzeugt der offizielle
+  Python-Generator den Code. Zustände, Ereignisse (`step`, `tick`), Bedingungen und Aktionen sind dieselben wie in
+  UPPAAL.
+
+Dass beide übereinstimmen, ist nicht formal bewiesen. Es wird geprüft: Ein Test vergleicht die Struktur der
+Statecharts mit den UPPAAL-Automaten, und der erzeugte Code muss Sekunde für Sekunde dasselbe tun wie die
+UPPAAL-Steuerungen ([codegen.md](codegen.md)).
+
+Die Arbitrierung ist eine zustandslose Funktion und keine dritte Steuerung. Sie wird nicht generiert, sondern in der
+Laufzeitintegration (Stufe 05) von Hand geschrieben. Ebenso wird die Umgebung nicht erzeugt: In der Simulation
+ersetzt sie handgeschriebener Code ([system-boundary.md](system-boundary.md)).
 
 Was das Modell vereinfacht:
 
@@ -200,6 +214,6 @@ Python-Code. Das geht ohne Handarbeit, weil das Modell nur einfache Vergleiche u
 Code läuft dann Sekunde für Sekunde durch alle 11 Szenarien. Wichtige Ereignisse und Endzustand stimmen jedes Mal mit
 [scenarios.md](scenarios.md) überein. Ist die Bedingung für einen Heartbeat im Modell falsch, schlägt der Test fehl.
 
-Das ist nur ein Machbarkeitstest. Der eigentliche Generator folgt in Stufe 04, die Simulation mit Protokollen in Stufe
-05. Mit `make check-model` prüft UPPAAL, dass sich das Modell fehlerfrei einlesen lässt. Alle Befehle stehen in der
+Das ist nur ein Machbarkeitstest. Den eigentlichen Code erzeugt seit Stufe 04 itemis CREATE
+([codegen.md](codegen.md)); die Simulation mit Protokollen folgt in Stufe 05. Mit `make check-model` prüft UPPAAL, dass sich das Modell fehlerfrei einlesen lässt. Alle Befehle stehen in der
 [README](../README.md).

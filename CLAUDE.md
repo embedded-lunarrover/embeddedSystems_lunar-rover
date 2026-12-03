@@ -30,22 +30,33 @@ correct V1 (MVP) that meets every mandatory requirement, extensible to V2/V3 lat
 environment and runtime integration · `tests/` pytest · `results/` verification/simulation outputs.
 
 ## Commands
-`make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify` · `make verify-smoke`
+`make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify` · `make verify-smoke` · `make generate`
 
 ## Environment notes
 - Python ≥ 3.10 in `.venv` (created by `make setup`); pytest pinned in `pyproject.toml`.
 - `verifyta` is located via `$VERIFYTA` or `PATH`; never hardcode machine-specific paths in tracked files.
 - UPPAAL 5.0.0 macOS `verifyta` is an x86_64 binary (runs via Rosetta 2 on Apple Silicon) and needs an academic license.
+- itemis CREATE 5.6.3 is located via `$ITEMIS_CREATE_APP` or `/Applications/itemis CREATE.app`; its shipped macOS `scc`
+  crashes, so headless generation goes through `generator/run_scc.py` (`make generate`).
 
 ## Current stage
 Stage 01 — Requirements Engineering: completed (documentation in `docs/`; the execution semantics and
 event priorities are authoritative in `docs/interfaces.md`).
 Stage 02 — Formal Modeling: completed. `models/lunar_rover.xml` is the single source
-of truth for MC and SC (code generation reads it in Stage 04); `docs/models.md` explains it, and
+of truth for MC and SC (Stage 04 transfers it one-to-one into itemis CREATE statecharts); `docs/models.md` explains it, and
 `tests/test_model.py` keeps its diagrams structurally identical to the model; `tests/test_codegen_feasibility.py`
 shows MC/SC can be generated from it and reproduce S1–S11 (feasibility only, not the Stage 04 generator).
 Stage 03 — Formal Verification: completed. Queries E1–E7 (properties) and P1–P7 (reachability) in
 `verification/lunar_rover.q`; `make verify` runs them on the model (all satisfied) and on the faulty variant
 `models/lunar_rover_faulty.xml` (only E2, E5 violated; counterexamples in `results/verification-faulty.log`).
-`docs/verification.md` explains results and limits. Next: Stage 04 — Code Generation, not started.
-Generator and simulation do not exist yet.
+`docs/verification.md` explains results and limits.
+Stage 04 — Code Generation: completed, approved 2026-12-03 (headless and GUI generation verified).
+Eclipse/itemis CREATE project `lunar_rover` in `models/` (`.project` links its folder `generated` to
+`<repo>/generated`): statecharts `mission_controller.ysc` (4 states) and `safety_controller.ysc` (3 states),
+one-to-one transfers of the UPPAAL templates; `lunar_rover.sgen` drives the official `create::python` generator (GUI:
+Generate Code Artifacts; headless: `make generate`). The UPPAAL model stays the verified source of truth;
+`tests/test_itemis_codegen.py` checks statecharts == UPPAAL templates, S1–S11, per-second equality with the UPPAAL
+controllers, and byte-identical regeneration. Arbitration stays a stateless function (not a statechart; not generated
+by itemis), to be implemented in the runtime integration. After a headless (CDT) import into a workspace, run Project
+→ Clean once so the Xtext index resolves the .sgen references. `docs/codegen.md` explains it. Next: Stage 05 —
+Simulation, not started.
