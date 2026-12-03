@@ -10,6 +10,7 @@ entscheidet, welcher Befehl an den Antrieb geht.
 | Arbitrierung (ARB) | gibt den Fahrwunsch nur mit Freigabe weiter, sonst STOP | Fahrwunsch, Freigabe | Befehl an den Antrieb |
 
 Die Arbitrierung hat keinen Zustand und keinen Timer. Sie ist eine einfache Funktion und keine dritte Steuerung.
+Die formalen Modelle mit allen Bedingungen und Aktionen stehen in [models.md](models.md).
 
 ```mermaid
 flowchart LR
@@ -70,7 +71,7 @@ stateDiagram-v2
 | Zustand | Bedeutung | Freigabe | Wechsel |
 |---|---|---|---|
 | `INIT` | wartet auf den ersten Heartbeat | nein | in den Fahrbetrieb, sobald ein Heartbeat angenommen wird; in die Notabschaltung nach 3 s ohne Heartbeat |
-| `OPERATIONAL` | Fahrbetrieb, Heartbeats kommen rechtzeitig | ja | bleibt bei jedem angenommenen Heartbeat; in die Notabschaltung nach 3 s ohne Heartbeat |
+| `OPERATIONAL` | Fahrbetrieb; einzelne Heartbeats dürfen fehlen, solange keine 3 s ohne Heartbeat vergehen | ja | bleibt bei jedem angenommenen Heartbeat; in die Notabschaltung nach 3 s ohne Heartbeat |
 | `EMERGENCY_STOP` | Notabschaltung, Endzustand | nein | keiner |
 
 Der Watchdog-Zähler zählt die Sekunden seit dem letzten angenommenen Heartbeat. Jeder angenommene Heartbeat setzt

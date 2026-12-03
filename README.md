@@ -13,8 +13,13 @@ The mandatory requirements come from the official assignment (`reference/assignm
 
 **Stage 01 — Requirements Engineering: completed.** The V1 requirements documentation is in `docs/`:
 use case, system boundary, architecture, requirements, assumptions, interfaces and execution semantics, and
-scenarios. **Next: Stage 02 — Modeling (not started).** No models, generator, generated code or simulation
-exist yet.
+scenarios.
+
+**Stage 02 — Formal Modeling: completed.** The UPPAAL model `models/lunar_rover.xml`
+(Mission Controller, Safety Controller, environment) is explained, with statecharts and traceability, in
+`docs/models.md` (German). Only syntax and structure have been checked so far (`make check-model`, `make test`);
+no property has been verified yet. **Next: Stage 03 — Formal Verification (not started).** No generator,
+generated code or simulation exist yet.
 
 Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
 `make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
@@ -76,7 +81,8 @@ make verify-smoke
 | `make help` | List commands |
 | `make setup` | Create `.venv`, install pytest |
 | `make check` | Show versions of Python, pytest, Git, Make, verifyta and check the reference PDFs (only checks that tools are present and run; it does not test the license) |
-| `make test` | Run the pytest infrastructure tests |
+| `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check) |
+| `make check-model` | Let `verifyta` parse and type-check `models/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
 | `make verify-smoke` | Run real `verifyta` on a generic smoke model (`verification/smoke/`) and compare query outcomes to the expected ones; output goes to `results/verification-smoke.log`. Fails if verifyta is unlicensed or any result differs. |
 
 ## Known limitations
