@@ -8,7 +8,7 @@ danach. Die Parameter stehen in [assumptions.md](assumptions.md).
 | Signal | Bedeutung | Von → Nach | Typ, Bereich | Einheit | Wert beim Einschalten |
 |---|---|---|---|---|---|
 | `position` | Position des Rovers | Umgebung → MC | ganze Zahl 0–5 | Feld | 0 |
-| `battery` | Akkustand | Umgebung → MC | ganze Zahl 0–20 | Energieeinheit | Startakku `B_INIT` |
+| `battery` | Akkustand | Umgebung → MC | ganze Zahl 0–100 | Energieeinheit | Startakku `B_INIT` |
 | `heartbeat` | Lebenszeichen des Sensorsystems | Umgebung → SC | Ereignis | – | keins in Sekunde 0 |
 | `mission_request` | Fahrwunsch | MC → ARB | `Command` | – | `STOP` |
 | `move_permitted` | Freigabe | SC → ARB | Boolean | – | `false` |

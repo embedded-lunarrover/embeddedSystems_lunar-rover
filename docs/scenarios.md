@@ -27,17 +27,17 @@ Ereignisse stehen als „Sekunde: was passiert“. Der Endzustand gilt für Seku
 
 | ID | Szenario | Startakku | Ausgelassene Heartbeats | Erwartete Ereignisse | Endzustand |
 |---|---|---|---|---|---|
-| S1 | Normalbetrieb | 20 | keine | 0: Mission startet, Rover will vorwärts, Antrieb bekommt noch `STOP` · 1: erster Heartbeat, Freigabe, Rover fährt · 6: Feld 5, Umkehr · 11: Feld 0, Mission erfüllt | `COMPLETED` / `OPERATIONAL`, 0, 10 |
+| S1 | Normalbetrieb | 100 | keine | 0: Mission startet, Rover will vorwärts, Antrieb bekommt noch `STOP` · 1: erster Heartbeat, Freigabe, Rover fährt · 6: Feld 5, Umkehr · 11: Feld 0, Mission erfüllt | `COMPLETED` / `OPERATIONAL`, 0, 90 |
 | S2 | Akku niedrig | 9 | keine | 4: Feld 3, Akku 6, Umkehr · 7: Feld 0, Mission erfüllt | `COMPLETED` / `OPERATIONAL`, 0, 3 |
 | S3 | Akku niedrig genau am Ziel | 11 | keine | 6: Feld 5 und Akku 6 zugleich, genau eine Umkehr · 11: Feld 0, Mission erfüllt mit der kleinsten Reserve 1 | `COMPLETED` / `OPERATIONAL`, 0, 1 |
-| S4 | Heartbeat-Ausfall auf der Rückfahrt | 20 | 8–12 | wie S1 bis Sekunde 7 (letzter angenommener Heartbeat) · 7–9: letzte Fahrschritte · 10: Notabschaltung auf Feld 1, der Wunsch rückwärts wird nicht ausgeführt · 13–20: Heartbeats kommen wieder und werden ignoriert | `RETURNING` / `EMERGENCY_STOP`, 1, 11 |
+| S4 | Heartbeat-Ausfall auf der Rückfahrt | 100 | 8–12 | wie S1 bis Sekunde 7 (letzter angenommener Heartbeat) · 7–9: letzte Fahrschritte · 10: Notabschaltung auf Feld 1, der Wunsch rückwärts wird nicht ausgeführt · 13–20: Heartbeats kommen wieder und werden ignoriert | `RETURNING` / `EMERGENCY_STOP`, 1, 91 |
 | S5 | Akku niedrig und Timeout gleichzeitig | 9 | 2–20 | 1: Freigabe (letzter angenommener Heartbeat) · 4: Feld 3, Akku 6; Umkehr und Notabschaltung in derselben Sekunde, Antrieb bekommt `STOP` | `RETURNING` / `EMERGENCY_STOP`, 3, 6 |
-| S6 | Timeout-Grenze: 1 s davor | 20 | 3 | 4: Heartbeat 2 s nach dem letzten (Sekunde 2) wird angenommen; Protokoll `wd = 2`, in Sekunde 5 `wd = 1` · danach wie S1 | wie S1 |
-| S7 | Timeout-Grenze: genau daran | 20 | 3, 4 | 5: Heartbeat genau 3 s nach Sekunde 2 kommt zu spät: Notabschaltung auf Feld 4, Heartbeat ignoriert | `EXPLORING` / `EMERGENCY_STOP`, 4, 16 |
-| S8 | Timeout-Grenze: 1 s danach | 20 | 3, 4, 5 | 5: Notabschaltung auf Feld 4 · 6: Heartbeat 4 s nach Sekunde 2 wird ignoriert; Ausgaben wie in S7 | `EXPLORING` / `EMERGENCY_STOP`, 4, 16 |
-| S9 | Kein Heartbeat nach dem Einschalten | 20 | 1–20 | 0–20: Rover will vorwärts, bewegt sich aber nie · 3: Notabschaltung, weil der Watchdog ab dem Einschalten zählt | `EXPLORING` / `EMERGENCY_STOP`, 0, 20 |
+| S6 | Timeout-Grenze: 1 s davor | 100 | 3 | 4: Heartbeat 2 s nach dem letzten (Sekunde 2) wird angenommen; Protokoll `wd = 2`, in Sekunde 5 `wd = 1` · danach wie S1 | wie S1 |
+| S7 | Timeout-Grenze: genau daran | 100 | 3, 4 | 5: Heartbeat genau 3 s nach Sekunde 2 kommt zu spät: Notabschaltung auf Feld 4, Heartbeat ignoriert | `EXPLORING` / `EMERGENCY_STOP`, 4, 96 |
+| S8 | Timeout-Grenze: 1 s danach | 100 | 3, 4, 5 | 5: Notabschaltung auf Feld 4 · 6: Heartbeat 4 s nach Sekunde 2 wird ignoriert; Ausgaben wie in S7 | `EXPLORING` / `EMERGENCY_STOP`, 4, 96 |
+| S9 | Kein Heartbeat nach dem Einschalten | 100 | 1–20 | 0–20: Rover will vorwärts, bewegt sich aber nie · 3: Notabschaltung, weil der Watchdog ab dem Einschalten zählt | `EXPLORING` / `EMERGENCY_STOP`, 0, 100 |
 | S10 | Akku beim Start zu niedrig | 6 | keine | 0–20: Mission startet nicht, Rover will nicht fahren · ab 1: Freigabe vorhanden, Antrieb bekommt trotzdem `STOP` | `IDLE` / `OPERATIONAL`, 0, 6 |
-| S11 | Ankunft und Timeout gleichzeitig | 20 | 9–20 | wie S1 bis Sekunde 8 (letzter angenommener Heartbeat) · 11: Feld 0; Mission erfüllt und Notabschaltung in derselben Sekunde, beide Ergebnisse werden gemeldet | `COMPLETED` / `EMERGENCY_STOP`, 0, 10 |
+| S11 | Ankunft und Timeout gleichzeitig | 100 | 9–20 | wie S1 bis Sekunde 8 (letzter angenommener Heartbeat) · 11: Feld 0; Mission erfüllt und Notabschaltung in derselben Sekunde, beide Ergebnisse werden gemeldet | `COMPLETED` / `EMERGENCY_STOP`, 0, 90 |
 
 ## Timeout-Grenze (S6 bis S8)
 

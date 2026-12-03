@@ -1,7 +1,7 @@
 # Anforderungen (V1)
 
 Die Zeit zählt in Sekunden ab dem Einschalten (Sekunde 0). Die Steuerung rechnet einmal pro Sekunde. Die Strecke
-besteht aus den Feldern 0 bis 5: Die Basis ist Feld 0, das Ziel Feld 5. Der Akku hat höchstens 20 Energieeinheiten.
+besteht aus den Feldern 0 bis 5: Die Basis ist Feld 0, das Ziel Feld 5. Der Akku hat höchstens 100 Energieeinheiten.
 
 Alle Anforderungen gelten in jedem Lauf, egal mit welchem Akkustand der Rover startet und welche Heartbeats
 ausfallen. Nur Anforderung 10 gilt ausschließlich unter Normalbedingungen ([assumptions.md](assumptions.md)). Geprüft

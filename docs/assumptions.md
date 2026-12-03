@@ -9,8 +9,8 @@ Hier steht, was wir über die Umgebung annehmen. Die Anforderungen an die Steuer
 |---|---|---|
 | `BASE_POS` | Feld 0 | Basis |
 | `TARGET_POS` | Feld 5 | Ziel; kürzeste Strecke, auf der Ausfälle an verschiedenen Stellen auftreten können |
-| `B_MAX` | 20 Energieeinheiten | volle Ladung, doppelt so viel wie eine Hin- und Rückfahrt |
-| `B_INIT` | 0 bis 20, nominal 20 | Akkustand beim Einschalten, je Szenario |
+| `B_MAX` | 100 Energieeinheiten | volle Ladung |
+| `B_INIT` | 0 bis 100, nominal 100 | Akkustand beim Einschalten, je Szenario |
 | `B_LOW` | 6 Energieeinheiten | „Akku niedrig“ heißt: Akkustand ≤ 6. Reicht für die längste Rückfahrt (5) plus 1 Reserve. |
 | Verbrauch | 1 Energieeinheit pro Feld | |
 | `HB_PERIOD` | 1 s | Abstand der Heartbeats im Normalbetrieb |
@@ -43,7 +43,7 @@ Normalbetrieb nie ein Timeout auftritt und ein einzelner fehlender Heartbeat tol
 ### Akku
 
 - Pro Fahrschritt sinkt der Akkustand um 1. Sonst wird keine Energie verbraucht. Geladen wird nicht.
-- Der Akkustand beim Einschalten (0 bis 20) wird je Szenario festgelegt.
+- Der Akkustand beim Einschalten (0 bis 100) wird je Szenario festgelegt.
 
 ### Sensoren und Heartbeat
 
@@ -83,10 +83,10 @@ Sekunde um höchstens 1 sinkt, hat er beim Umkehren noch mindestens 6. Der Rück
 Unter Normalbedingungen kehrt der Rover auf Feld min(5, `B_INIT` − 6) um und erreicht die Basis mit
 `B_INIT` − 2 · Umkehrfeld:
 
-| Akku beim Start | 7 | 8 | 9 | 10 | 11 | 12 | 20 |
+| Akku beim Start | 7 | 8 | 9 | 10 | 11 | 12 | 100 |
 |---|---|---|---|---|---|---|---|
 | Umkehrfeld | 1 | 2 | 3 | 4 | 5 | 5 | 5 |
-| Akku bei Ankunft | 5 | 4 | 3 | 2 | 1 (Minimum, S3) | 2 | 10 |
+| Akku bei Ankunft | 5 | 4 | 3 | 2 | 1 (Minimum, S3) | 2 | 90 |
 
 ## Grenzen des Modells
 
