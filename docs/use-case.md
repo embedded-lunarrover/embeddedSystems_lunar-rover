@@ -1,28 +1,50 @@
-# Use Case — Autonomous Lunar Rover (V1)
+# Use Case: Autonomer Mondrover (V1)
 
-**Problem and benefit.** A lunar rover must explore without a human in the loop and must not move while its
-sensor subsystem is not known to be alive. V1 drives autonomously from its base to an exploration target on a
-straight track and back, returning early on low battery. It may move only after the first heartbeat of the sensor
-subsystem has been accepted, and stops for good once heartbeats fail to arrive within the watchdog timeout. The
-heartbeat attests liveness only; sensor values are not validated.
+## Problem und Nutzen
 
-**Actors.** Simulation environment (drive, position and battery sensors, battery, heartbeat source, fault
-injection) · scenario operator (sets parameters and the fault schedule before a run; no interaction during a
-run) · base (passive location, no charging). System under development: Mission Controller (MC), Safety
-Controller (SC), Command Arbitration (ARB).
+Ein Rover soll auf dem Mond ohne Fernsteuerung ein Ziel erkunden. Er fährt selbstständig von seiner Basis zum Ziel
+und wieder zurück. Wird der Akku knapp, kehrt er früher um.
 
-**Precondition.** Power-on at tick 0 in the initial state of [interfaces.md](interfaces.md): rover at the base, MC `IDLE`, SC `INIT`, command `STOP`.
+Das Sensorsystem des Rovers sendet jede Sekunde ein Lebenszeichen, den Heartbeat. Der Rover fährt nur, solange
+Heartbeats ankommen. Fehlen sie zu lange, hält er an und bleibt bis zum Ende des Laufs stehen. Der Heartbeat zeigt
+nur, dass das Sensorsystem lebt. Die Messwerte selbst werden nicht geprüft.
 
-**Typical flow (SCN-A).**
-1. Power-on: the battery is above `B_LOW`, so the MC starts exploring and requests `FORWARD`. The command stays `STOP` because no heartbeat has been accepted yet.
-2. First heartbeat accepted: the SC permits movement, and the rover advances one cell per tick.
-3. Target reached: the MC starts returning and requests `BACKWARD`.
-4. Base reached: the MC completes and requests `STOP` for the rest of the run.
+## Beteiligte
 
-**Alternative flows.** Low battery while exploring → early return (SCN-B1, B2) · heartbeat timeout → latched
-emergency stop wherever the rover is (SCN-C, D, E2, E3, F1, G) · one late heartbeat within the timeout → no
-effect (SCN-E1) · battery not above `B_LOW` at power-on → mission not started (SCN-F2).
+- Simulierte Umgebung: bewegt den Rover, liefert Position, Akkustand und Heartbeats und lässt Heartbeats gezielt
+  ausfallen.
+- Bediener: legt vor einem Lauf den Akkustand und die ausfallenden Heartbeats fest. Während des Laufs greift er
+  nicht ein.
+- Basis: Start- und Endpunkt. Dort wird nicht geladen.
+- Steuerung (wird entwickelt): Missionssteuerung und Sicherheitssteuerung ([architecture.md](architecture.md)).
 
-**Outcome.** Every run reports *objective achieved* (MC `COMPLETED`, rover at the base) and *fault latched* (SC
-`EMERGENCY_STOP`) independently; both can hold (SEM-2). The final command is always `STOP`; there is no recovery
-within a run.
+## Ausgangslage
+
+Beim Einschalten (Sekunde 0) steht der Rover an der Basis. Er bewegt sich noch nicht.
+
+## Normalablauf (S1)
+
+1. Der Akku hat mehr als 6 Energieeinheiten. Die Missionssteuerung startet die Mission und will vorwärts fahren.
+2. Noch ist kein Heartbeat angekommen. Der Rover bleibt stehen.
+3. In Sekunde 1 kommt der erste Heartbeat. Die Sicherheitssteuerung gibt die Fahrt frei.
+4. Der Rover fährt jede Sekunde ein Feld weiter, bis er das Ziel erreicht.
+5. Am Ziel kehrt er um und fährt zurück.
+6. An der Basis hält er an. Die Mission ist beendet.
+
+## Andere Abläufe
+
+| Situation | Reaktion | Szenarien |
+|---|---|---|
+| Akku sinkt auf 6 Energieeinheiten | Rover kehrt sofort um | S2, S3 |
+| 3 Sekunden lang kein Heartbeat | Notabschaltung, Rover bleibt stehen | S4, S5, S7, S8, S9, S11 |
+| ein einzelner Heartbeat fehlt | keine Auswirkung | S6 |
+| Akku beim Start nicht über 6 Energieeinheiten | Mission startet nicht | S10 |
+
+## Ergebnis eines Laufs
+
+Am Ende jedes Laufs steht der Rover. Zwei Ergebnisse werden getrennt gemeldet:
+
+- Mission erfüllt: Der Rover ist wieder an der Basis und hat angehalten.
+- Fehler erkannt: Die Notabschaltung wurde ausgelöst.
+
+Beides kann zusammen auftreten (S11). Einen Neustart innerhalb eines Laufs gibt es nicht.

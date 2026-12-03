@@ -1,65 +1,101 @@
-# Interfaces and Execution Semantics — V1
+# Schnittstellen und Ausführungssemantik (V1)
 
-Authoritative definition of the execution semantics and event priorities. Parameters: [assumptions.md](assumptions.md);
-mode guards and outputs: [requirements.md](requirements.md).
+Hier steht, welche Signale es gibt und wie die Steuerung sie jede Sekunde verarbeitet. Modell und Code richten sich
+danach. Die Parameter stehen in [assumptions.md](assumptions.md).
 
-| Signal | Source → destination | Type / range | Unit | Power-on value | Update |
+## Signale
+
+| Signal | Bedeutung | Von → Nach | Typ, Bereich | Einheit | Wert beim Einschalten |
 |---|---|---|---|---|---|
-| `position` | Env → MC | int `0..5` | cell | `BASE_POS` | sampled in step 1; changes only by a movement step (AS-04) |
-| `battery` | Env → MC | int `0..20` | BU | `B_INIT` | sampled in step 1; changes only by a movement step (AS-05) |
-| `heartbeat` | Env → SC | event (present / absent) | — | absent at tick 0 | nominal schedule (AS-08) minus the scenario's omissions (AS-09) |
-| `mission_request` | MC → ARB | `Command` | — | `STOP` | every cycle, from the MC mode after its step (REQ-F-01, F-02, F-04) |
-| `move_permitted` | SC → ARB | Boolean | — | `false` | every cycle, from the SC mode after its step (REQ-S-02) |
-| `actuator_cmd` | ARB → Env | `Command` | — | `STOP` | every cycle (REQ-S-01); held and applied for the whole tick `[k, k+1)` |
-| `mc_mode`, `sc_mode`, `wd` | MC / SC → logger | `McMode`, `ScMode`, int | —, —, tick | `IDLE`, `INIT`, 0 | logged only; no component uses them as inputs |
+| `position` | Position des Rovers | Umgebung → MC | ganze Zahl 0–5 | Feld | 0 |
+| `battery` | Akkustand | Umgebung → MC | ganze Zahl 0–20 | Energieeinheit | Startakku `B_INIT` |
+| `heartbeat` | Lebenszeichen des Sensorsystems | Umgebung → SC | Ereignis | – | keins in Sekunde 0 |
+| `mission_request` | Fahrwunsch | MC → ARB | `Command` | – | `STOP` |
+| `move_permitted` | Freigabe | SC → ARB | Boolean | – | `false` |
+| `actuator_cmd` | Befehl an den Antrieb | ARB → Antrieb | `Command` | – | `STOP` |
+| `mc_mode`, `sc_mode` | Zustände der Steuerungen | MC, SC → Protokoll | `McMode`, `ScMode` | – | `IDLE`, `INIT` |
+| `wd` | Watchdog-Zähler | SC → Protokoll | ganze Zahl 0–3 | s | 0 |
 
-**Types.**
-- `Command` = `STOP` | `FORWARD` (+1 cell, towards the target) | `BACKWARD` (−1 cell, towards the base); shared by requests and commands.
-- `McMode` = `IDLE` | `EXPLORING` | `RETURNING` | `COMPLETED`.
-- `ScMode` = `INIT` | `OPERATIONAL` | `EMERGENCY_STOP`.
+- `Command` = `STOP` | `FORWARD` (ein Feld Richtung Ziel) | `BACKWARD` (ein Feld Richtung Basis)
+- `McMode` = `IDLE` | `EXPLORING` | `RETURNING` | `COMPLETED`
+- `ScMode` = `INIT` | `OPERATIONAL` | `EMERGENCY_STOP`
 
-**Signal kinds.**
-- Persistent values are sampled or recomputed once per cycle and held for the rest of the tick.
-- An event exists only in the cycle of its tick; it carries no data, is not stored or queued, and occurs at most once per tick.
-- Configuration (`B_INIT`, the heartbeat schedule, `SIM_HORIZON`) is fixed before a run.
+Position und Akkustand werden einmal pro Sekunde gemessen. Sie ändern sich nur, wenn der Rover fährt. Die Ausgaben
+werden einmal pro Sekunde berechnet und gelten bis zum Ende dieser Sekunde. Ein Heartbeat existiert nur in seiner
+Sekunde. Er trägt keine Daten und wird weder gespeichert noch nachgeholt. `mc_mode`, `sc_mode` und `wd` werden nur
+protokolliert; keine Komponente liest sie. Startakku und ausfallende Heartbeats stehen vor dem Lauf fest.
 
-**Watchdog.** `wd ∈ 0..WD_TIMEOUT` counts the ticks since the last accepted heartbeat, or since power-on. It is
-set to 0 at power-on and on every accepted heartbeat and incremented in step 5, except in `EMERGENCY_STOP` (frozen).
+## Ablauf einer Sekunde
 
-**Control cycle.** For every tick `k = 0, 1, 2, …` exactly one cycle runs, in logical zero time:
-1. **Sample** `position(k)`, `battery(k)` and `heartbeat(k)`.
-2. **Step** the MC and the SC.
-3. **Arbitrate** `actuator_cmd(k)`.
-4. **Apply:** the environment executes the command during `[k, k+1)`, which gives `position(k+1)` and `battery(k+1)`.
-5. **Advance** `wd` and move to tick `k+1`.
+In jeder Sekunde t = 0, 1, 2, … läuft genau ein Steuerungszyklus. Er verbraucht keine Zeit.
 
-**Power-on vs. observable state.** The *power-on state* (column above) holds before the cycle of tick 0 and is
-checked by initialization assertions. The *observable state* of tick `k` is logged after step 3: `k`, heartbeat,
-`position(k)`, `battery(k)`, `mc_mode`, `sc_mode`, `wd` (value at the start of the SC step), `mission_request`,
-`move_permitted`, `actuator_cmd`; all other acceptance criteria refer to it. The two differ already at tick 0
-(e.g. MC `EXPLORING`). A cycle *starts in* the mode logged in the previous tick, or the power-on mode for tick 0.
+1. Messen: Position, Akkustand und Heartbeat dieser Sekunde einlesen.
+2. Rechnen: MC und SC machen je einen Schritt. Die Reihenfolge ist egal, weil keine die Ausgabe der anderen liest.
+3. Arbitrieren: Ohne Freigabe ist der Befehl `STOP`, sonst gleich dem Fahrwunsch.
+4. Ausführen: Die Umgebung führt den Befehl von t bis t + 1 aus. Daraus ergeben sich Position und Akkustand für
+   Sekunde t + 1.
+5. Weiterzählen: `wd` um 1 erhöhen, außer in `EMERGENCY_STOP`. Dann folgt Sekunde t + 1.
 
-**SEM-3:** Intermediate states inside a cycle in a Stage 02 model are modelling artefacts and must not hide violations:
-- the environment applies a command only in step 4;
-- tick-level properties are evaluated at an explicit marker for the observable state (after step 3), which every tick must reach (checked for reachability and absence of time-lock);
-- any property restricted to completed cycles must say so and give a reason.
+In Schritt 2 wechselt jede Steuerung höchstens einmal den Zustand. Sie prüft ihre Bedingungen mit den Messwerten
+dieser Sekunde. Ihre Ausgabe ergibt sich aus dem Zustand nach dem Schritt.
 
-**Event priorities.**
+## Bedingungen der Missionssteuerung
 
-| ID | Situation | Rule |
+| Zustand | Wechsel nach | Bedingung |
 |---|---|---|
-| EP-01 | Order of the MC and SC steps | Irrelevant: the two read disjoint inputs and never each other's output. |
-| EP-02 | Request vs. safety | Safety wins (REQ-S-01). |
-| EP-03 | SC guard order (REQ-T-01, REQ-T-02) | (a) In `EMERGENCY_STOP`: no change. (b) If `wd ≥ WD_TIMEOUT`: enter `EMERGENCY_STOP` and ignore any heartbeat, so **the timeout wins** at the boundary. (c) If a heartbeat is present: accept it, enter or stay in `OPERATIONAL`, `wd := 0`. (d) Otherwise: no change. |
-| EP-04 | Heartbeat after an emergency stop | Ignored; `EMERGENCY_STOP` has no outgoing transition (REQ-S-03). |
-| EP-05 | Low battery and target in the same tick | No priority is needed: the turn guard is one disjunction (REQ-F-02), so exactly one switch to `RETURNING` occurs. |
-| EP-06, EP-07 | Timeout in the same tick as the low-battery turn or arrival at the base | Both controllers change mode (MC → `RETURNING` or `COMPLETED`, SC → `EMERGENCY_STOP`); ARB outputs `STOP`; both outcomes are reported (REQ-S-01, SEM-2). |
-| EP-08 | Logical vs. physical stop | In the tick in which permission is revoked, `actuator_cmd = STOP` and no movement step occurs (REQ-T-01; no braking, AS-04). |
-| EP-09 | Step semantics | At most one mode change per controller per cycle. Guards are evaluated on the tick-`k` samples. The output follows the mode after the step. |
-| EP-10 | Unhandled inputs | Ignored, not deferred: a heartbeat in `EMERGENCY_STOP`; position or battery in `COMPLETED`; battery in `RETURNING`. |
-| EP-11 | Start, fault, restart | Start: the power-on state, first cycle at tick 0 (REQ-F-01, REQ-S-02). Fault: the only fault handled is a missing heartbeat (REQ-T-01). Restart: none within a run; only a new run clears `EMERGENCY_STOP` (REQ-S-03). |
+| `IDLE` | `EXPLORING` | `battery > B_LOW` |
+| `EXPLORING` | `RETURNING` | `battery ≤ B_LOW` oder `position ≥ TARGET_POS` |
+| `RETURNING` | `COMPLETED` | `position ≤ BASE_POS` |
+| `COMPLETED` | – | – |
 
-**Clarifications.**
-- **SEM-1:** Requesting movement is not moving. The MC may request movement at any time, including before the first accepted heartbeat and in `EMERGENCY_STOP`; safety requirements constrain only `actuator_cmd` and `position`.
-- **SEM-2:** `COMPLETED` (objective achieved) and `EMERGENCY_STOP` (fault latched) are independent observations and can hold together.
-- **SEM-4:** The last accepted heartbeat (tick `t_hb`) is accepted before arbitration, so ticks `t_hb … t_hb + WD_TIMEOUT − 1` may still be movement steps; from tick `t_hb + WD_TIMEOUT` on, none is (SCN-C).
+## Schritt der Sicherheitssteuerung
+
+`wd` zählt die Sekunden seit dem letzten angenommenen Heartbeat bzw. seit dem Einschalten. Beim Einschalten und bei
+jedem angenommenen Heartbeat wird er auf 0 gesetzt. Die SC prüft in dieser Reihenfolge, und die erste zutreffende
+Regel gilt:
+
+1. Die SC ist in `EMERGENCY_STOP`: Nichts ändert sich.
+2. `wd ≥ WD_TIMEOUT`: Die SC wechselt nach `EMERGENCY_STOP`. Ein Heartbeat in derselben Sekunde wird ignoriert.
+   An der Grenze gewinnt also der Timeout.
+3. Ein Heartbeat ist da: Er wird angenommen. Die SC wechselt nach `OPERATIONAL` oder bleibt dort, und `wd` wird 0.
+4. Sonst ändert sich nichts.
+
+## Was protokolliert und geprüft wird
+
+- Der Einschaltzustand gilt vor dem Zyklus von Sekunde 0 (Spalte „Wert beim Einschalten“). Er wird mit eigenen
+  Init-Prüfungen getestet.
+- Nach Schritt 3 wird für jede Sekunde protokolliert: t, Heartbeat, Position, Akkustand, `mc_mode`, `sc_mode`, `wd`
+  (Wert vor dem Schritt der SC), Fahrwunsch, Freigabe und Befehl. Alle anderen Akzeptanzkriterien beziehen sich auf
+  diesen Eintrag.
+- Einschaltzustand und Eintrag für Sekunde 0 unterscheiden sich: Mit genug Akku ist die MC in Sekunde 0 bereits in
+  `EXPLORING`.
+- Ein Zyklus beginnt in dem Zustand, der in der Sekunde davor protokolliert wurde (in Sekunde 0 im
+  Einschaltzustand).
+- Zwischenzustände innerhalb eines Zyklus, etwa in einem formalen Modell, zählen nicht und dürfen keine Verletzung
+  verdecken. Die Umgebung führt Befehle nur in Schritt 4 aus. Eigenschaften werden an einer Stelle geprüft, die dem
+  Protokolleintrag entspricht. Jede Sekunde muss diese Stelle erreichen; das wird mit Erreichbarkeit und Freiheit
+  von Zeitblockaden geprüft. Gilt eine Eigenschaft nur für abgeschlossene Zyklen, muss das mit Begründung
+  dabeistehen.
+
+## Gleichzeitige Ereignisse und Sonderfälle
+
+| Situation | Regel |
+|---|---|
+| Fahrwunsch, aber keine Freigabe | Die Sicherheit gewinnt: Der Befehl ist `STOP`. |
+| Heartbeat genau beim Timeout | Der Timeout gewinnt, der Heartbeat wird ignoriert. |
+| Heartbeat nach der Notabschaltung | Er wird ignoriert. `EMERGENCY_STOP` wird nie verlassen. |
+| Akku niedrig und Ziel erreicht in derselben Sekunde | Beides gehört zu einer Umkehrbedingung. Der Rover kehrt genau einmal um. |
+| Timeout in derselben Sekunde wie die Umkehr wegen des Akkus oder wie die Ankunft an der Basis | Beide Steuerungen wechseln: die MC nach `RETURNING` bzw. `COMPLETED`, die SC nach `EMERGENCY_STOP`. Der Befehl ist `STOP`. Beide Ergebnisse werden gemeldet. |
+| Freigabe entfällt | In derselben Sekunde ist der Befehl `STOP`. Der Rover bewegt sich nicht mehr (kein Bremsweg). |
+| Eingaben, auf die ein Zustand nicht reagiert | Sie werden ignoriert und nicht nachgeholt: Heartbeat in `EMERGENCY_STOP`, Position und Akkustand in `COMPLETED`, Akkustand in `RETURNING`. |
+| Start | im Einschaltzustand, erster Zyklus in Sekunde 0 |
+| Fehler | Der einzige behandelte Fehler ist ein ausbleibender Heartbeat. |
+| Wiederanlauf | Innerhalb eines Laufs gibt es keinen. Erst ein neuer Lauf beendet `EMERGENCY_STOP`. |
+
+## Klarstellungen
+
+- Ein Fahrwunsch ist noch keine Bewegung. Die MC darf jederzeit fahren wollen, auch vor dem ersten Heartbeat und
+  nach einer Notabschaltung. Die Sicherheitsanforderungen betreffen nur den Befehl an den Antrieb und die Position.
+- `COMPLETED` (Mission erfüllt) und `EMERGENCY_STOP` (Notabschaltung) sind unabhängig und können zusammen gelten.
+- Der letzte angenommene Heartbeat in Sekunde t wird vor der Arbitrierung verarbeitet. In den Sekunden t, t + 1 und
+  t + 2 kann der Rover deshalb noch fahren, ab t + 3 nicht mehr (S4).

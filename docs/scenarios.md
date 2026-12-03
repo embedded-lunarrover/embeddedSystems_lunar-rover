@@ -1,40 +1,57 @@
-# Validation Scenarios — V1
+# Validierungsszenarien (V1)
 
-> **All scenarios are planned; none has been executed.** The oracles derive from [requirements.md](requirements.md)
-> and [interfaces.md](interfaces.md). Results and verdicts are recorded in Stage 06.
+Alle Szenarien sind geplant. Noch keines wurde ausgeführt.
 
-**Common setup.**
-- Nominal parameters ([assumptions.md](assumptions.md)) except `B_INIT`. A heartbeat arrives at every tick 1–20 except the omitted ticks, the only fault injection; no seed (AS-09).
-- A run executes and logs ticks 0–`SIM_HORIZON` (= 20) inclusive; these inputs fix the full deterministic trace.
-- **Initialization assertions** (power-on, before the cycle of tick 0): `p = 0`, `b = B_INIT`, MC `IDLE`, SC `INIT`, `wd = 0`, `move_permitted = false`, `mission_request = actuator_cmd = STOP`.
-- **Post-step oracle** (observable state of each tick, interfaces.md): unless its row says otherwise (SCN-F1, F2), every run starts as SCN-A (`EXPLORING` at tick 0, `OPERATIONAL` from the first heartbeat at tick 1); key events list every further mode change, and no other may occur. After the last key event `actuator_cmd = STOP` in every tick. The final state is `mc_mode` / `sc_mode`, `p`, `b` at tick 20.
-- **Pass** iff the initialization assertions hold, every key event occurs at exactly the stated tick, the tick-20 state matches, and every acceptance criterion in requirements.md holds in every tick. AOC-1 criteria apply to SCN-A, B1, B2, E1, F2 (AOC-1 holds within ticks 0–20); AOC criteria to SCN-A, B1, B2, E1.
-- Stage 06 record per scenario: initial state, inputs and fault injection, parameters, expected behaviour (here), actual result (log), pass/fail, code and tool versions; evaluated by assertions.
+## Aufbau
 
-| Scenario | Run | `B_INIT` | Omitted heartbeats | Key events (tick) | State at tick 20 |
+- Es gelten die Parameter aus [assumptions.md](assumptions.md). Nur der Startakku ändert sich.
+- Heartbeats kommen in jeder Sekunde von 1 bis 20, außer in den ausgelassenen Sekunden. Das ist die einzige
+  Störung. Es gibt keinen Zufall und keinen Seed.
+- Ein Lauf protokolliert die Sekunden 0 bis 20. Damit ist der Ablauf vollständig festgelegt.
+- Init-Prüfung vor Sekunde 0: Feld 0, Akku gleich Startakku, MC in `IDLE`, SC in `INIT`, `wd = 0`, keine Freigabe,
+  Fahrwunsch und Befehl `STOP`.
+- Wenn nicht anders angegeben (S9, S10), beginnt jeder Lauf wie S1: Die Mission startet in Sekunde 0, die Freigabe
+  kommt mit dem ersten Heartbeat in Sekunde 1. Die Tabelle nennt alle weiteren Zustandswechsel. Andere dürfen nicht
+  vorkommen. Nach dem letzten genannten Ereignis bekommt der Antrieb in jeder Sekunde `STOP`.
+- Ein Szenario ist bestanden, wenn die Init-Prüfung stimmt, jedes Ereignis genau in der angegebenen Sekunde
+  eintritt, der Endzustand stimmt und alle Akzeptanzkriterien aus [requirements.md](requirements.md) in jeder
+  Sekunde erfüllt sind. Rechtzeitige Heartbeats wie in Anforderung 9 gibt es in S1, S2, S3, S6 und S10. Alle
+  Normalbedingungen gelten in S1, S2, S3 und S6.
+- Für jedes Szenario werden Ausgangszustand, Eingaben, Parameter, erwartetes und tatsächliches Verhalten, das
+  Ergebnis sowie Code- und Werkzeugversion festgehalten. Ausgewertet wird mit Assertions.
+
+## Szenarien
+
+Ereignisse stehen als „Sekunde: was passiert“. Der Endzustand gilt für Sekunde 20: Zustand der MC / Zustand der SC
+([architecture.md](architecture.md)), Feld, Akku.
+
+| ID | Szenario | Startakku | Ausgelassene Heartbeats | Erwartete Ereignisse | Endzustand |
 |---|---|---|---|---|---|
-| **A** Normal mission | SCN-A | 20 | — | 0: `EXPLORING`, `FORWARD` requested, `STOP` applied · 1: first heartbeat, `OPERATIONAL`, the rover moves · 6: `p = 5`, `RETURNING` · 11: `p = 0`, `COMPLETED` | `COMPLETED` / `OPERATIONAL`, 0, 10 |
-| **B** Low battery | SCN-B1 | 9 | — | 4: `p = 3`, `b = 6`, `RETURNING` · 7: `COMPLETED` | `COMPLETED` / `OPERATIONAL`, 0, 3 |
-| | SCN-B2 | 11 | — | 6: `p = 5` and `b = 6` together, exactly one switch to `RETURNING` (EP-05) · 11: `COMPLETED` with the minimum reserve | `COMPLETED` / `OPERATIONAL`, 0, 1 |
-| **C** Heartbeat loss while returning, latched | SCN-C | 20 | 8–12 | as SCN-A until tick 7 (`t_hb = 7`) · 7–9: last movement steps (SEM-4) · 10: `EMERGENCY_STOP` at `p = 1`; the `BACKWARD` request is masked · 13–20: heartbeats resume and are ignored | `RETURNING` / `EMERGENCY_STOP`, 1, 11 |
-| **D** Low battery and timeout in one tick | SCN-D | 9 | 2–20 | 1: `OPERATIONAL` (`t_hb = 1`) · 4: `p = 3`, `b = 6`, MC → `RETURNING` and SC → `EMERGENCY_STOP` in the same tick, ARB outputs `STOP` (EP-06) | `RETURNING` / `EMERGENCY_STOP`, 3, 6 |
-| **E** Timeout boundary (last accepted heartbeat at tick 2, timeout instant tick 5) | SCN-E1 (before) | 20 | 3 | 4: heartbeat with gap 2 < 3 accepted (logged `wd = 2`; `wd = 1` at tick 5) · then as SCN-A | as SCN-A |
-| | SCN-E2 (at) | 20 | 3, 4 | 5: heartbeat with gap 3 = 3; the timeout wins (EP-03): `EMERGENCY_STOP` at `p = 4`, heartbeat ignored | `EXPLORING` / `EMERGENCY_STOP`, 4, 16 |
-| | SCN-E3 (after) | 20 | 3, 4, 5 | 5: `EMERGENCY_STOP` at `p = 4` · 6: heartbeat with gap 4 ignored (latched); outputs identical to SCN-E2 | `EXPLORING` / `EMERGENCY_STOP`, 4, 16 |
-| **F** Start-up faults | SCN-F1 | 20 | 1–20 | 0–20: `FORWARD` requested, the rover never moves (SEM-1) · 3: `EMERGENCY_STOP` (watchdog from power-on, `t_hb = 0`) | `EXPLORING` / `EMERGENCY_STOP`, 0, 20 |
-| | SCN-F2 | 6 (= `B_LOW`) | — | 0–20: `IDLE`, `STOP` requested · from 1: `OPERATIONAL`, permitted, but `STOP` applied | `IDLE` / `OPERATIONAL`, 0, 6 |
-| **G** Completion and timeout in one tick | SCN-G | 20 | 9–20 | as SCN-A until tick 8 (`t_hb = 8`) · 11: `p = 0`, `COMPLETED` and `EMERGENCY_STOP` together (EP-07); both outcomes reported (SEM-2) | `COMPLETED` / `EMERGENCY_STOP`, 0, 10 |
+| S1 | Normalbetrieb | 20 | keine | 0: Mission startet, Rover will vorwärts, Antrieb bekommt noch `STOP` · 1: erster Heartbeat, Freigabe, Rover fährt · 6: Feld 5, Umkehr · 11: Feld 0, Mission erfüllt | `COMPLETED` / `OPERATIONAL`, 0, 10 |
+| S2 | Akku niedrig | 9 | keine | 4: Feld 3, Akku 6, Umkehr · 7: Feld 0, Mission erfüllt | `COMPLETED` / `OPERATIONAL`, 0, 3 |
+| S3 | Akku niedrig genau am Ziel | 11 | keine | 6: Feld 5 und Akku 6 zugleich, genau eine Umkehr · 11: Feld 0, Mission erfüllt mit der kleinsten Reserve 1 | `COMPLETED` / `OPERATIONAL`, 0, 1 |
+| S4 | Heartbeat-Ausfall auf der Rückfahrt | 20 | 8–12 | wie S1 bis Sekunde 7 (letzter angenommener Heartbeat) · 7–9: letzte Fahrschritte · 10: Notabschaltung auf Feld 1, der Wunsch rückwärts wird nicht ausgeführt · 13–20: Heartbeats kommen wieder und werden ignoriert | `RETURNING` / `EMERGENCY_STOP`, 1, 11 |
+| S5 | Akku niedrig und Timeout gleichzeitig | 9 | 2–20 | 1: Freigabe (letzter angenommener Heartbeat) · 4: Feld 3, Akku 6; Umkehr und Notabschaltung in derselben Sekunde, Antrieb bekommt `STOP` | `RETURNING` / `EMERGENCY_STOP`, 3, 6 |
+| S6 | Timeout-Grenze: 1 s davor | 20 | 3 | 4: Heartbeat 2 s nach dem letzten (Sekunde 2) wird angenommen; Protokoll `wd = 2`, in Sekunde 5 `wd = 1` · danach wie S1 | wie S1 |
+| S7 | Timeout-Grenze: genau daran | 20 | 3, 4 | 5: Heartbeat genau 3 s nach Sekunde 2 kommt zu spät: Notabschaltung auf Feld 4, Heartbeat ignoriert | `EXPLORING` / `EMERGENCY_STOP`, 4, 16 |
+| S8 | Timeout-Grenze: 1 s danach | 20 | 3, 4, 5 | 5: Notabschaltung auf Feld 4 · 6: Heartbeat 4 s nach Sekunde 2 wird ignoriert; Ausgaben wie in S7 | `EXPLORING` / `EMERGENCY_STOP`, 4, 16 |
+| S9 | Kein Heartbeat nach dem Einschalten | 20 | 1–20 | 0–20: Rover will vorwärts, bewegt sich aber nie · 3: Notabschaltung, weil der Watchdog ab dem Einschalten zählt | `EXPLORING` / `EMERGENCY_STOP`, 0, 20 |
+| S10 | Akku beim Start zu niedrig | 6 | keine | 0–20: Mission startet nicht, Rover will nicht fahren · ab 1: Freigabe vorhanden, Antrieb bekommt trotzdem `STOP` | `IDLE` / `OPERATIONAL`, 0, 6 |
+| S11 | Ankunft und Timeout gleichzeitig | 20 | 9–20 | wie S1 bis Sekunde 8 (letzter angenommener Heartbeat) · 11: Feld 0; Mission erfüllt und Notabschaltung in derselben Sekunde, beide Ergebnisse werden gemeldet | `COMPLETED` / `EMERGENCY_STOP`, 0, 10 |
 
-**Expected boundary behaviour (SCN-E).** At a resolution of one tick, gaps 2, 3 and 4 are the nearest values
-before, at and after the deadline `t_hb + WD_TIMEOUT` = 5. At the deadline the timeout wins (EP-03): a deliberate
-fail-safe decision; accepting the heartbeat would be equally deterministic but less safe.
+## Timeout-Grenze (S6 bis S8)
 
-**Mandatory scenarios (p. 4).**
+In allen drei Läufen wird der letzte Heartbeat in Sekunde 2 angenommen. Die Frist endet also in Sekunde 5. Da die
+Zeit nur in ganzen Sekunden aufgelöst wird, sind Abstände von 2, 3 und 4 Sekunden die nächsten Fälle vor, an und
+nach der Grenze. Genau an der Grenze gewinnt der Timeout. Das haben wir bewusst so festgelegt: Den Heartbeat
+anzunehmen wäre genauso eindeutig, aber weniger sicher.
 
-| Assignment scenario | Covered by |
+## Pflichtszenarien der Aufgabe
+
+| Pflichtszenario | Abgedeckt durch |
 |---|---|
-| 1. Normal operation | SCN-A |
-| 2. Fault 1 | SCN-C: heartbeat loss → latched stop |
-| 3. Fault 2 / critical interaction, including restart if provided | SCN-D (also SCN-B1). V1 has no restart (EP-11); SCN-C shows that resumed heartbeats do not restart the rover. |
-| 4. Timing boundary before, at and after | SCN-E1, SCN-E2, SCN-E3 |
-| Additional boundary cases | SCN-B2, SCN-F1, SCN-F2, SCN-G |
+| Normalbetrieb | S1 |
+| Störfall 1 | S4: Heartbeat-Ausfall führt zum dauerhaften Halt. |
+| Störfall 2 oder kritische Interaktion, ggf. mit Wiederanlauf | S5 (zusätzlich S2). Ein Wiederanlauf ist nicht vorgesehen. S4 zeigt, dass wieder eintreffende Heartbeats den Rover nicht neu starten. |
+| Zeitlicher Grenzfall davor, daran und danach | S6, S7, S8 |
+| weitere Grenzfälle | S3, S9, S10, S11 |

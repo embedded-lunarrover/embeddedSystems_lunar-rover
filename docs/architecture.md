@@ -1,38 +1,84 @@
-# Logical Architecture — V1
+# Architektur (V1)
+
+Die Steuerung besteht aus zwei Komponenten, der Missionssteuerung und der Sicherheitssteuerung. Eine Arbitrierung
+entscheidet, welcher Befehl an den Antrieb geht.
+
+| Komponente | Aufgabe | Liest | Gibt aus |
+|---|---|---|---|
+| Missionssteuerung (MC) | fährt zum Ziel, kehrt um, hält an der Basis | Position, Akkustand | Fahrwunsch |
+| Sicherheitssteuerung (SC) | überwacht den Heartbeat mit einem Watchdog-Zähler | Heartbeat | Freigabe |
+| Arbitrierung (ARB) | gibt den Fahrwunsch nur mit Freigabe weiter, sonst STOP | Fahrwunsch, Freigabe | Befehl an den Antrieb |
+
+Die Arbitrierung hat keinen Zustand und keinen Timer. Sie ist eine einfache Funktion und keine dritte Steuerung.
 
 ```mermaid
 flowchart LR
-  subgraph ENV["Simulation Environment"]
-    PS["Position sensor"]
-    BS["Battery sensor"]
-    HBS["Heartbeat source + fault injection"]
-    DRV["Drive + dynamics + battery"]
+  subgraph ENV["Simulierte Umgebung"]
+    PS["Positionssensor"]
+    BS["Akkusensor"]
+    HBS["Heartbeat-Quelle<br/>mit Ausfällen"]
+    DRV["Antrieb und Akku"]
   end
-  MC["Mission Controller<br/>IDLE · EXPLORING · RETURNING · COMPLETED"]
-  SC["Safety Controller<br/>INIT · OPERATIONAL · EMERGENCY_STOP<br/>(watchdog wd)"]
-  ARB{"Command Arbitration<br/>(stateless)"}
-  PS -- "position 0..5" --> MC
-  BS -- "battery 0..20" --> MC
-  HBS -- "heartbeat (event)" --> SC
-  MC -- mission_request --> ARB
-  SC -- move_permitted --> ARB
-  ARB -- actuator_cmd --> DRV
-  DRV -. "next position / battery" .-> PS
-  DRV -.-> BS
+  subgraph CTRL["Steuerung"]
+    MC["Missionssteuerung (MC)"]
+    SC["Sicherheitssteuerung (SC)<br/>mit Watchdog"]
+    ARB{"Arbitrierung<br/>(ARB)"}
+  end
+  PS -- "Position" --> MC
+  BS -- "Akkustand" --> MC
+  HBS -- "Heartbeat" --> SC
+  MC -- "Fahrwunsch" --> ARB
+  SC -- "Freigabe" --> ARB
+  ARB -- "Befehl" --> DRV
+  DRV -. "neue Position" .-> PS
+  DRV -. "neuer Akkustand" .-> BS
 ```
 
-**Principles.**
-- **Exactly two controllers.** The MC reads only `position` and `battery`, the SC only `heartbeat`; their steps commute (EP-01).
-- **Safety by masking.** A request reaches the actuator only while the SC permits movement (REQ-S-01, REQ-S-02), so safety does not depend on the MC being correct. The MC does not enforce safety, and the SC never recovers (REQ-S-03).
-- **ARB is a pure function** without memory, timer or mode, not a third controller. It applies REQ-S-01 and is the only path from the MC to the actuator.
-- **Passive environment.** It applies commands, produces sensor values and makes no decisions.
-- **One synchronous cycle per tick** ([interfaces.md](interfaces.md)); at most one mode change per controller per cycle (EP-09).
+Die MC liest nur Position und Akkustand, die SC nur den Heartbeat. Keine liest die Ausgabe der anderen. Jeder
+Fahrwunsch muss durch die Arbitrierung. Die Sicherheit hängt also nicht davon ab, dass die MC fehlerfrei arbeitet.
 
-**Modes and transitions.** Guards and outputs are defined only in the cited requirements.
-- MC: `IDLE` (initial) → `EXPLORING` (REQ-F-01) → `RETURNING` (REQ-F-02) → `COMPLETED` (terminal, REQ-F-04).
-- SC: `INIT` (initial) → `OPERATIONAL` on an accepted heartbeat, which `OPERATIONAL` repeats (REQ-T-02); `INIT` or
-  `OPERATIONAL` → `EMERGENCY_STOP` on watchdog expiry (REQ-T-01; terminal and latched, REQ-S-03). Guard order: EP-03.
-  Permission: REQ-S-02.
+## Missionssteuerung
 
-**Interaction.** On the command, ARB settles every conflict in favour of safety (SCN-D). Through physical
-feedback, a stopped rover shows the MC an unchanging position, while the MC keeps its mode and request (SEM-1).
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> IDLE
+  IDLE --> EXPLORING: Akku über 6
+  EXPLORING --> RETURNING: Ziel erreicht oder Akku höchstens 6
+  RETURNING --> COMPLETED: Basis erreicht
+```
+
+| Zustand | Bedeutung | Fahrwunsch | Wechsel |
+|---|---|---|---|
+| `IDLE` | wartet beim Einschalten | STOP | zur Hinfahrt, wenn der Akku über 6 liegt |
+| `EXPLORING` | Hinfahrt zum Ziel | vorwärts (`FORWARD`) | zur Rückfahrt, wenn der Akku höchstens 6 hat oder der Rover auf Feld 5 steht |
+| `RETURNING` | Rückfahrt zur Basis | rückwärts (`BACKWARD`) | zum Missionsende, wenn der Rover auf Feld 0 steht |
+| `COMPLETED` | Mission erfüllt, Endzustand | STOP | keiner |
+
+## Sicherheitssteuerung
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> INIT
+  INIT --> OPERATIONAL: Heartbeat angenommen
+  OPERATIONAL --> OPERATIONAL: Heartbeat angenommen
+  INIT --> EMERGENCY_STOP: 3 s ohne Heartbeat
+  OPERATIONAL --> EMERGENCY_STOP: 3 s ohne Heartbeat
+```
+
+| Zustand | Bedeutung | Freigabe | Wechsel |
+|---|---|---|---|
+| `INIT` | wartet auf den ersten Heartbeat | nein | in den Fahrbetrieb, sobald ein Heartbeat angenommen wird; in die Notabschaltung nach 3 s ohne Heartbeat |
+| `OPERATIONAL` | Fahrbetrieb, Heartbeats kommen rechtzeitig | ja | bleibt bei jedem angenommenen Heartbeat; in die Notabschaltung nach 3 s ohne Heartbeat |
+| `EMERGENCY_STOP` | Notabschaltung, Endzustand | nein | keiner |
+
+Der Watchdog-Zähler zählt die Sekunden seit dem letzten angenommenen Heartbeat. Jeder angenommene Heartbeat setzt
+ihn auf 0. Kommt ein Heartbeat genau in der Sekunde, in der der Zähler 3 erreicht, gewinnt die Notabschaltung. Die
+genaue Reihenfolge steht in [interfaces.md](interfaces.md).
+
+## Zusammenspiel
+
+Die beiden Steuerungen wirken nur über den Befehl an den Antrieb und über die Umgebung aufeinander. Hält die SC den
+Rover an, misst die MC eine unveränderte Position. Sie bleibt dann in ihrem Zustand und behält ihren Fahrwunsch,
+der aber nicht mehr ausgeführt wird (S4, S5).

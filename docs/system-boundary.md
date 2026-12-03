@@ -1,24 +1,28 @@
-# System Boundary — V1
+# Systemgrenze (V1)
 
-| Element | Belongs to | Realised as (planned) |
+| Bestandteil | Gehört zu | Umsetzung |
 |---|---|---|
-| MC, SC, ARB | **system under development** | formal model (Stage 02), verified (03), generated code (04) |
-| Rover dynamics, battery, position/battery sensors, actuator, heartbeat source, fault injection | environment ([assumptions.md](assumptions.md)) | environment automata (02); hand-written simulation (05) |
-| Cycle scheduler, logger | runtime integration ([interfaces.md](interfaces.md)) | hand-written (05) |
-| Scenario configuration | test setup ([scenarios.md](scenarios.md)) | test fixtures (06) |
-| Visualisation | outside the loop, reads logs only | Stage 08 (optional) |
+| Missionssteuerung, Sicherheitssteuerung, Arbitrierung | Steuerung | wird modelliert, verifiziert und als Code generiert |
+| Antrieb, Fahrdynamik, Akku, Positions- und Akkusensor, Heartbeat-Quelle, Störungen | Umgebung | wird simuliert ([assumptions.md](assumptions.md)) |
+| Taktgeber, Protokoll | Laufzeitintegration | handgeschrieben ([interfaces.md](interfaces.md)) |
+| Startakku und ausfallende Heartbeats je Lauf | Testaufbau | [scenarios.md](scenarios.md) |
 
-**Controlled vs. assumed.** The controllers decide when the mission starts, turns and completes, whether
-movement is permitted, and what the effective command is. How commands move the rover, battery use, sensor
-accuracy and heartbeat timing are environment assumptions (AS-xx). Mission progress is required only under the
-Admissible Operating Conditions (AOC, [assumptions.md](assumptions.md)); all other requirements are unconditional.
+## Was die Steuerung entscheidet
 
-**Deliberately excluded from V1:**
-- charging, and automatic recovery or restart after an emergency stop (the latched stop is simpler and fail-safe);
-- further controllers (energy, communication, thermal, science), sampling, Earth link: two components are enough (assignment p. 1);
-- realistic physics (inertia, braking, slip, terrain), 3-D, obstacles, path planning: a simple discrete simulation is enough (p. 1);
-- value, actuator and controller faults, sensor-value plausibility checks, and randomness: the only fault is deterministic heartbeat omission;
-- real hardware (optional, p. 4), ROS, ML, extra frameworks, complex visualisation.
+- wann die Mission beginnt, wann der Rover umkehrt und wann die Mission endet
+- ob der Rover fahren darf
+- welcher Befehl an den Antrieb geht
 
-Later versions can add these (e.g. charging or a manual reset as new modes); the V1 interfaces do not block
-them, and none is designed now.
+## Was zur Umgebung gehört
+
+Wie sich der Rover auf einen Befehl hin bewegt, wie viel Energie er verbraucht, wie genau die Sensoren messen und
+wann Heartbeats ankommen, legt die Umgebung fest. Diese Annahmen stehen in [assumptions.md](assumptions.md).
+
+## Bewusst nicht betrachtet
+
+- Laden des Akkus
+- Neustart nach einer Notabschaltung (ein dauerhafter Halt ist einfacher und sicher)
+- weitere Steuerungen, z. B. für Energie, Kommunikation oder Temperatur, sowie Probenahme und Funk zur Erde
+- realistische Physik (Trägheit, Bremsweg, Schlupf, Gelände), 3D, Hindernisse und Wegplanung
+- andere Fehler als ausbleibende Heartbeats: falsche Messwerte, Ausfall von Antrieb oder Steuerung, Zufallsfehler
+- Ausführung auf echter Hardware

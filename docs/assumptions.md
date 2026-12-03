@@ -1,57 +1,101 @@
-# Environmental Assumptions and Parameters — V1
+# Umgebungsannahmen und Parameter (V1)
 
-Assumptions about the **environment**; controller requirements are in [requirements.md](requirements.md). All values
-are integers, and nothing in V1 is probabilistic.
+Hier steht, was wir über die Umgebung annehmen. Die Anforderungen an die Steuerung stehen in
+[requirements.md](requirements.md). Alle Werte sind ganze Zahlen. Nichts ist zufällig.
 
-| Parameter | Value | Unit | Rationale and constraints |
-|---|---|---|---|
-| `BASE_POS` / `TARGET_POS` | 0 / 5 | cell | `BASE_POS < TARGET_POS`; smallest track with distinct fault points (cells 1, 3, 4). |
-| step | 1 | cell / tick | One cell per movement step (AS-04). |
-| `B_MAX` | 20 | BU | Twice one round trip (10 BU). `B_LOW < B_MAX`. |
-| `B_INIT` | 20 (nominal) | BU | Set per scenario (AS-06); effect on the turn: *Battery reserve*. |
-| `B_LOW` | 6 | BU | `B_LOW ≥ TARGET_POS − BASE_POS + 1` (worst-case return plus a 1 BU margin). "Low battery" means `battery ≤ B_LOW`. |
-| consumption | 1 | BU / movement step | AS-05. |
-| `HB_PERIOD` | 1 | tick | Nominal heartbeat period (AS-08). |
-| `WD_TIMEOUT` | 3 | tick | Tolerates one omitted heartbeat (gap 2), detects two in a row (gap 3). `HB_PERIOD < WD_TIMEOUT − 1`, so nominal timing never times out and SCN-E1 differs from it. |
-| `SIM_HORIZON` | 20 | tick | Last simulated tick: a simulation runs ticks `0 … SIM_HORIZON` inclusive (21 cycles), covering every scenario event and the latch. |
+## Parameter
 
-| ID | Assumption |
-|---|---|
-| AS-01 | **Discrete simulated time.** Tick `k` is the interval `[k, k+1)`, nominally 1 s of *simulation* time, independent of computer speed; resolution one tick. A simulation ends after tick `SIM_HORIZON`; in verification a run is unbounded. |
-| AS-02 | Straight 1-D track of integer cells `BASE_POS..TARGET_POS`. No obstacles; the rover is a point. |
-| AS-03 | The rover is at `BASE_POS` at power-on. |
-| AS-04 | `FORWARD` moves +1 cell if `position < TARGET_POS ∧ battery > 0`, and `BACKWARD` moves −1 cell if `position > BASE_POS ∧ battery > 0`. Otherwise the rover does not move. A tick in which the applied command moves the rover is a *movement step*. No inertia, braking distance or slip. The environment is total; a correct V1 never reaches the end-stop or empty-battery branches. |
-| AS-05 | The battery drops by 1 per movement step. No charging, self-discharge or other consumers. |
-| AS-06 | `B_INIT ∈ 0..B_MAX` is set per scenario. |
-| AS-07 | Position and battery sensors are exact, without latency and always available, even while heartbeats are missing. The SC does not use them, so safety does not rely on them. |
-| AS-08 | The nominal heartbeat arrives at ticks `n · HB_PERIOD`, `n ≥ 1`, with zero latency and at most one per tick. There is none at tick 0. |
-| AS-09 | The only fault is heartbeat omission, at a deterministic, scenario-defined set of ticks. No spurious heartbeats, value, actuator or random faults; no seed is needed. |
-| AS-10 | The actuator executes `actuator_cmd` exactly for the whole tick and never fails. `STOP` halts immediately. |
-| AS-11 | MC, SC and ARB compute in zero time and never fail. One cycle runs per tick, none is skipped (also after completion or an emergency stop), so time always progresses. |
-| AS-12 | The base is passive: no charging, no communication. |
+| Parameter | Wert | Bemerkung |
+|---|---|---|
+| `BASE_POS` | Feld 0 | Basis |
+| `TARGET_POS` | Feld 5 | Ziel; kürzeste Strecke, auf der Ausfälle an verschiedenen Stellen auftreten können |
+| `B_MAX` | 20 Energieeinheiten | volle Ladung, doppelt so viel wie eine Hin- und Rückfahrt |
+| `B_INIT` | 0 bis 20, nominal 20 | Akkustand beim Einschalten, je Szenario |
+| `B_LOW` | 6 Energieeinheiten | „Akku niedrig“ heißt: Akkustand ≤ 6. Reicht für die längste Rückfahrt (5) plus 1 Reserve. |
+| Verbrauch | 1 Energieeinheit pro Feld | |
+| `HB_PERIOD` | 1 s | Abstand der Heartbeats im Normalbetrieb |
+| `WD_TIMEOUT` | 3 s | Ein fehlender Heartbeat (Abstand 2 s) wird toleriert, zwei fehlende in Folge (Abstand 3 s) führen zur Notabschaltung. |
+| `SIM_HORIZON` | 20 s | letzte simulierte Sekunde |
 
-**Admissible Operating Conditions (AOC).** AS-01 to AS-12 always hold; AOC is required only by REQ-L-01. AOC
-constrains the environment's inputs, independently of the controllers' behaviour:
-- **AOC-1 (heartbeat liveness):** for every tick `t ≥ 0`, the environment emits a heartbeat in at least one of the ticks `t+1 … t+WD_TIMEOUT−1`. This bounds the interval from power-on to the first heartbeat and between consecutive heartbeats by `WD_TIMEOUT − 1` ticks and excludes indefinite absence. Every heartbeat is then accepted (EP-03).
-- **AOC-2:** `B_LOW < B_INIT ≤ B_MAX`.
+Die Werte müssen diese Bedingungen erfüllen: `BASE_POS < TARGET_POS`, `B_LOW < B_MAX`,
+`B_LOW ≥ TARGET_POS − BASE_POS + 1` und `HB_PERIOD < WD_TIMEOUT − 1`. Die letzte Bedingung sorgt dafür, dass im
+Normalbetrieb nie ein Timeout auftritt und ein einzelner fehlender Heartbeat toleriert wird.
 
-**Battery reserve.** If `B_INIT > B_LOW`, the battery never reaches 0, with or without faults, and under AOC the
-rover reaches the base with at least 1 BU. The MC turns in the first cycle whose samples satisfy the guard
-(REQ-F-02); one tick earlier the battery was above `B_LOW`, it drops by at most 1 per tick, and `position ≤ TARGET_POS`
-(REQ-S-04), so at the turn `battery ≥ B_LOW ≥ (position − BASE_POS) + 1`. Each return step lowers both sides by 1,
-and nothing else consumes energy (AS-05). Under AOC the turn position is `p_turn = min(TARGET_POS, B_INIT − B_LOW)`
-and the arrival battery `B_INIT − 2 · p_turn`; `B_INIT` 7–10 turns on low battery, 11 meets both conditions at once,
-≥ 12 turns at the target:
+## Annahmen
 
-| `B_INIT` | 7 | 8 | 9 | 10 | 11 | 12 | 20 |
+### Zeit
+
+- Die Steuerung rechnet einmal pro Sekunde Simulationszeit, unabhängig von der Rechnergeschwindigkeit.
+  Sekunde t ist das Intervall von t bis t + 1.
+- Feiner als 1 Sekunde wird nichts aufgelöst.
+- Ein Simulationslauf umfasst die Sekunden 0 bis 20. In der Verifikation läuft die Zeit unbegrenzt weiter.
+
+### Strecke und Antrieb
+
+- Die Strecke ist gerade und besteht aus den Feldern 0 bis 5. Es gibt keine Hindernisse. Der Rover ist ein Punkt.
+- Beim Einschalten steht der Rover auf Feld 0.
+- `FORWARD` bewegt den Rover um ein Feld Richtung Ziel, `BACKWARD` um ein Feld Richtung Basis. Ist das Ende der
+  Strecke erreicht oder der Akku leer, bleibt er stehen. Eine korrekte Steuerung gerät nie in diese Fälle.
+- Eine Sekunde, in der sich der Rover um ein Feld bewegt, heißt Fahrschritt.
+- Der Antrieb führt jeden Befehl eine ganze Sekunde lang aus und fällt nie aus. `STOP` hält sofort an. Es gibt
+  keine Trägheit, keinen Bremsweg und keinen Schlupf.
+
+### Akku
+
+- Pro Fahrschritt sinkt der Akkustand um 1. Sonst wird keine Energie verbraucht. Geladen wird nicht.
+- Der Akkustand beim Einschalten (0 bis 20) wird je Szenario festgelegt.
+
+### Sensoren und Heartbeat
+
+- Position und Akkustand werden exakt und ohne Verzögerung gemessen. Die Werte sind immer verfügbar, auch wenn
+  Heartbeats fehlen. Die Sicherheitssteuerung nutzt sie nicht.
+- Im Normalbetrieb kommt ab Sekunde 1 jede Sekunde ein Heartbeat, ohne Verzögerung und höchstens einer pro
+  Sekunde. In Sekunde 0 kommt keiner.
+- Die einzige Störung: Heartbeats fallen in Sekunden aus, die das Szenario festlegt. Es gibt keine zusätzlichen
+  Heartbeats und keine Zufallsfehler, daher auch keinen Seed.
+
+### Steuerung und Basis
+
+- Die Steuerungen rechnen ohne Zeitverbrauch und fallen nie aus.
+- In jeder Sekunde läuft genau ein Steuerungszyklus, auch nach Missionsende und nach einer Notabschaltung. Die Zeit
+  läuft also immer weiter. Die Endzustände sind deshalb keine Deadlocks.
+- Die Basis ist passiv: Sie lädt nicht und kommuniziert nicht.
+
+## Normalbedingungen
+
+Nur für den Missionsfortschritt (Anforderung 10) setzen wir zusätzlich voraus:
+
+- Der Akku hat beim Start mehr als 6 Energieeinheiten.
+- Die Heartbeats kommen rechtzeitig: Der erste kommt spätestens in Sekunde 2, jeder weitere spätestens 2 Sekunden nach
+  dem vorigen. Allgemein: In jedem Zeitfenster von t + 1 bis t + `WD_TIMEOUT` − 1 kommt mindestens ein Heartbeat.
+
+Unter der zweiten Bedingung wird jeder Heartbeat angenommen.
+
+## Akkureserve
+
+Hat der Akku beim Start mehr als 6 Energieeinheiten, wird er nie leer, auch nicht bei Ausfällen. Unter
+Normalbedingungen erreicht der Rover die Basis mit mindestens 1 Energieeinheit.
+
+Begründung: Der Rover kehrt spätestens in der Sekunde um, in der der Akkustand auf 6 fällt. Da der Akkustand pro
+Sekunde um höchstens 1 sinkt, hat er beim Umkehren noch mindestens 6. Der Rückweg ist höchstens 5 Felder lang und kostet
+1 pro Feld.
+
+Unter Normalbedingungen kehrt der Rover auf Feld min(5, `B_INIT` − 6) um und erreicht die Basis mit
+`B_INIT` − 2 · Umkehrfeld:
+
+| Akku beim Start | 7 | 8 | 9 | 10 | 11 | 12 | 20 |
 |---|---|---|---|---|---|---|---|
-| `p_turn` | 1 | 2 | 3 | 4 | 5 | 5 | 5 |
-| battery at arrival | 5 | 4 | 3 | 2 | **1** (minimum, SCN-B2) | 2 | 10 |
+| Umkehrfeld | 1 | 2 | 3 | 4 | 5 | 5 | 5 |
+| Akku bei Ankunft | 5 | 4 | 3 | 2 | 1 (Minimum, S3) | 2 | 10 |
 
-**Limits of validity.**
-- No braking distance; a real rover would need a margin in REQ-T-01, since up to `WD_TIMEOUT` movement steps can follow the last accepted heartbeat (SEM-4).
-- Nothing finer than one tick can be expressed, so the boundary scenarios use ±1 tick.
-- The battery model is linear and covers driving only.
+## Grenzen des Modells
 
-**Model-change demonstration.** The planned change is to `WD_TIMEOUT` (assignment p. 4). It affects REQ-T-01,
-REQ-T-02, the bound of REQ-L-01 and SCN-C, D, E1–E3, F1 and G. The new value must keep `HB_PERIOD < WD_TIMEOUT − 1`.
+- Es gibt keinen Bremsweg. Ein echter Rover bräuchte einen Sicherheitsabstand, denn nach dem letzten angenommenen
+  Heartbeat sind noch bis zu 3 Fahrschritte möglich.
+- Feiner als 1 Sekunde lässt sich nichts ausdrücken. Grenzfälle werden deshalb mit ±1 Sekunde geprüft.
+- Das Akkumodell ist linear und berücksichtigt nur das Fahren.
+
+## Geplante Modelländerung
+
+Für die geforderte Modelländerung wird `WD_TIMEOUT` geändert. Betroffen sind die Anforderungen 8 und 9, die Zeitgrenze in Anforderung 10 und
+die Szenarien S4, S5, S6, S7, S8, S9 und S11. Der neue Wert muss `HB_PERIOD < WD_TIMEOUT − 1` erfüllen.
