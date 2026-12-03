@@ -1,0 +1,41 @@
+# CLAUDE.md — embeddedSystems_lunar-rover
+
+University Embedded Systems project (HWR Berlin, WS 2026/27): an autonomous lunar rover
+built with Model-Driven Engineering. Chain: use case → requirements → models →
+verification (UPPAAL) → code generation → simulation. Goal: the simplest technically
+correct V1 (MVP) that meets every mandatory requirement, extensible to V2/V3 later.
+
+## Sources of truth
+- `reference/assignment.pdf` — the official assignment; the **only** normative source of mandatory requirements.
+- `reference/reference.pdf` — another team's presentation; supporting material only, never normative.
+
+## Permanent engineering rules
+1. The official university assignment is the primary source of mandatory requirements.
+2. The reference presentation is supporting material, not a normative specification.
+3. Follow Model-Driven Engineering: requirements → models → verification → generation → simulation.
+4. Prioritize minimal technical complexity.
+5. Formal models are the source of truth for generated controllers.
+6. Never edit generated controller code (`generated/`) by hand; change the model or generator and regenerate.
+7. Maintain traceability between requirement IDs, models, verification queries, generated code and tests.
+8. Never fabricate verification results, test results or implementation progress. An aborted or undecided run is not evidence.
+9. Keep V2/V3 extensions possible, but do not implement them prematurely.
+10. Avoid unnecessary abstractions and dependencies (Python standard library first; no Docker, ROS, databases or web frameworks).
+11. Do not start the next major development stage without explicit user approval.
+12. Clearly separate verified facts from assumptions and design decisions.
+13. Never overwrite or delete existing user work without authorization.
+
+## Layout
+`docs/` documentation · `models/` UPPAAL/behavior models · `verification/` queries and verification scripts ·
+`generator/` model→code generator · `generated/` generator output (do not edit) · `simulation/` hand-written
+environment and runtime integration · `tests/` pytest · `results/` verification/simulation outputs.
+
+## Commands
+`make help` · `make setup` · `make check` · `make test` · `make verify-smoke`
+
+## Environment notes
+- Python ≥ 3.10 in `.venv` (created by `make setup`); pytest pinned in `pyproject.toml`.
+- `verifyta` is located via `$VERIFYTA` or `PATH`; never hardcode machine-specific paths in tracked files.
+- UPPAAL 5.0.0 macOS `verifyta` is an x86_64 binary (runs via Rosetta 2 on Apple Silicon) and needs an academic license.
+
+## Current stage
+Stage 00 — Project Setup. Rover-specific requirements, models, generator and simulation do not exist yet.

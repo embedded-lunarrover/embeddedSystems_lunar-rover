@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<!--
+  INFRASTRUCTURE SMOKE MODEL - NOT PART OF THE LUNAR ROVER.
+  A generic two-location timed automaton used only to prove that verifyta
+  can parse a model and evaluate queries on this machine.
+-->
+<nta>
+	<declaration>// Generic smoke-test clock (no domain meaning).
+clock x;</declaration>
+	<template>
+		<name>Ticker</name>
+		<location id="id0" x="0" y="0">
+			<name x="-10" y="-34">Idle</name>
+			<label kind="invariant" x="-10" y="17">x &lt;= 5</label>
+		</location>
+		<location id="id1" x="200" y="0">
+			<name x="190" y="-34">Busy</name>
+			<label kind="invariant" x="190" y="17">x &lt;= 3</label>
+		</location>
+		<init ref="id0"/>
+		<transition id="id2">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="guard" x="60" y="-51">x &gt;= 2</label>
+			<label kind="assignment" x="60" y="-34">x = 0</label>
+			<nail x="100" y="-34"/>
+		</transition>
+		<transition id="id3">
+			<source ref="id1"/>
+			<target ref="id0"/>
+			<label kind="guard" x="60" y="34">x &gt;= 1</label>
+			<label kind="assignment" x="60" y="51">x = 0</label>
+			<nail x="100" y="34"/>
+		</transition>
+	</template>
+	<system>T = Ticker();
+system T;</system>
+	<queries>
+	</queries>
+</nta>

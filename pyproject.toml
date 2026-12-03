@@ -1,0 +1,16 @@
+[project]
+name = "embeddedsystems-lunar-rover"
+version = "0.0.0"
+description = "MDE autonomous lunar rover: UPPAAL models, verification, generated controller, simulation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []  # runtime code uses the Python standard library only
+
+# Development tools (PEP 735). Installed by `make setup` via `pip install --group dev`.
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
