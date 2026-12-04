@@ -1,50 +1,70 @@
-# Use Case: Autonomer Mondrover (V1)
+# Use Case: Mondrover mit überwachter freier Fahrt (V2)
 
 ## Problem und Nutzen
 
-Ein Rover soll auf dem Mond ohne Fernsteuerung ein Ziel erkunden. Er fährt selbstständig von seiner Basis zum Ziel
-und wieder zurück. Wird der Akku knapp, kehrt er früher um.
+Ein Rover erkundet auf dem Mond das Gebiet um seine Basis. Eine Person fährt ihn frei mit Gamepad oder Tastatur:
+Sie gibt Gas, bremst und lenkt in jede Richtung. Die Steuerung des Rovers wacht dabei. Jede Sekunde vergleicht sie
+den Akkustand mit dem Abstand zur Basis. Würde eine weitere Sekunde freie Fahrt den Rückweg gefährden oder erreicht
+der Rover den Rand des Gebiets, übernimmt sie und fährt ihn selbstständig zur Basis zurück. Der Fahrer muss dafür
+nichts umschalten und kann es nicht verhindern.
 
 Das Sensorsystem des Rovers sendet jede Sekunde ein Lebenszeichen, den Heartbeat. Der Rover fährt nur, solange
-Heartbeats ankommen. Fehlen sie zu lange, hält er an und bleibt bis zum Ende des Laufs stehen. Der Heartbeat zeigt
+Heartbeats ankommen. Ein einzelner fehlender Heartbeat wird toleriert. Fehlen sie zu lange, bekommt der Antrieb
+sofort `STOP`. Der Rover bremst und bleibt bis zum Ende des Laufs stehen. Der Heartbeat zeigt
 nur, dass das Sensorsystem lebt. Die Messwerte selbst werden nicht geprüft.
+
+In V1 fuhr der Rover ohne Fahrer auf einer geraden Strecke zu einem festen Ziel und zurück. Die beiden Steuerungen
+mit ihren sieben Zuständen, der Heartbeat und die Notabschaltung bleiben in V2 erhalten.
 
 ## Beteiligte
 
-- Simulierte Umgebung: bewegt den Rover, liefert Position, Akkustand und Heartbeats und lässt Heartbeats gezielt
-  ausfallen.
-- Bediener: legt vor einem Lauf den Akkustand und die ausfallenden Heartbeats fest. Während des Laufs greift er
-  nicht ein.
-- Basis: Start- und Endpunkt. Dort wird nicht geladen.
+- Fahrer: fährt den Rover während der Erkundung frei, mit Gas, Bremse und Lenkung. Die Kamera dreht er unabhängig
+  davon. In der Präsentation ist das zum Beispiel der Dozent. Er darf alles versuchen, auch Eingaben, die gegen die
+  Anforderungen verstoßen würden.
+- Simulierte Umgebung: bewegt den Rover nach dem Befehl der Steuerung und liefert Akkustand, Abstand zur Basis und
+  Heartbeats. In der Vorführung ist das die 3D-Welt mit ihrer Fahrphysik, in den Szenarien eine einfache
+  Kernsimulation.
+- Bediener: legt vor einem Lauf den Akkustand fest und lässt Heartbeats ausfallen, in den Szenarien nach festem
+  Plan, in der Vorführung auch während des Laufs.
+- Basis: die Mondlandefähre mit der Basiszone um sie herum, Start- und Endpunkt. Dort wird nicht geladen.
 - Steuerung (wird entwickelt): Missionssteuerung und Sicherheitssteuerung ([architecture.md](architecture.md)).
+
+Vorführung und Szenarien nutzen dieselbe generierte Steuerung und dieselbe Betriebsart. In der Vorführung fährt der
+Fahrer live, in den Szenarien kommen seine Eingaben aus einer festen Liste.
 
 ## Ausgangslage
 
-Beim Einschalten (Sekunde 0) steht der Rover an der Basis. Er bewegt sich noch nicht.
+Beim Einschalten (Sekunde 0) steht der Rover in der Basiszone. Er bewegt sich noch nicht.
 
 ## Normalablauf (S1)
 
-1. Der Akku hat mehr als 6 Energieeinheiten. Die Missionssteuerung startet die Mission und will vorwärts fahren.
-2. Noch ist kein Heartbeat angekommen. Der Rover bleibt stehen.
+1. Der Akku hat mehr als 2 Energieeinheiten. Die Mission startet sofort.
+2. Noch ist kein Heartbeat angekommen. Der Rover bleibt stehen, egal was der Fahrer eingibt.
 3. In Sekunde 1 kommt der erste Heartbeat. Die Sicherheitssteuerung gibt die Fahrt frei.
-4. Der Rover fährt jede Sekunde ein Feld weiter, bis er das Ziel erreicht.
-5. Am Ziel kehrt er um und fährt zurück.
-6. An der Basis hält er an. Die Mission ist beendet.
+4. Der Fahrer fährt frei durch das Gebiet. Steht der Rover, verbraucht er keine Energie.
+5. Sobald eine weitere Sekunde freie Fahrt den Rückweg gefährden könnte oder der Rover den Rand des Gebiets
+   erreicht, beginnt die automatische Rückfahrt: Der Rover bremst, dreht zur Basis und fährt geradeaus zurück. Was
+   der Fahrer jetzt eingibt, wirkt nicht mehr. In S1 ist der Grund die Energie, in S12 der Gebietsrand.
+6. In der Basiszone hält er an. Die Mission ist beendet.
 
 ## Andere Abläufe
 
 | Situation | Reaktion | Szenarien |
 |---|---|---|
-| Akku sinkt auf 6 Energieeinheiten | Rover kehrt sofort um | S2, S3 |
-| 3 Sekunden lang kein Heartbeat | Notabschaltung, Rover bleibt stehen | S4, S5, S7, S8, S9, S11 |
-| ein einzelner Heartbeat fehlt | keine Auswirkung | S6 |
-| Akku beim Start nicht über 6 Energieeinheiten | Mission startet nicht | S10 |
+| Fahrer will weiter weg, aber die Energie reicht nur noch für Rückweg und Reserve | automatische Rückfahrt, die Eingaben wirken nicht | S2, S3 |
+| Fahrer fährt an den Rand des Gebiets (gemessener Abstand 4) | automatische Rückfahrt; der Abstand bleibt höchstens 4 ([assumptions.md](assumptions.md)) | S3, S12 |
+| 3 Sekunden lang kein Heartbeat | Notabschaltung: Der Antrieb bekommt sofort `STOP`, der Rover bremst und bleibt stehen, egal was der Fahrer eingibt | S4, S5, S7, S8, S9, S11 |
+| ein einzelner Heartbeat fehlt | wird toleriert, keine Notabschaltung | S6 |
+| Akku beim Start nicht über 2 Energieeinheiten | Mission startet nicht | S10 |
+| Akku beim Start genau 3 Energieeinheiten | Mission startet, kurze Fahrt, sofort Rückfahrt | S13 |
 
 ## Ergebnis eines Laufs
 
-Am Ende jedes Laufs steht der Rover. Zwei Ergebnisse werden getrennt gemeldet:
+Zwei Ergebnisse werden getrennt gemeldet:
 
-- Mission erfüllt: Der Rover ist wieder an der Basis und hat angehalten.
+- Mission erfüllt: Der Rover ist auf der automatischen Rückfahrt an der Basis angekommen und hat angehalten.
 - Fehler erkannt: Die Notabschaltung wurde ausgelöst.
 
-Beides kann zusammen auftreten (S11). Einen Neustart innerhalb eines Laufs gibt es nicht.
+Beides kann zusammen auftreten (S11). Einen Neustart innerhalb eines Laufs gibt es nicht. Wann die Rückfahrt
+beginnt, hängt vom Fahrer ab: Im Stand verbraucht der Rover keine Energie. Fährt der Fahrer wenig, läuft die
+Erkundung also weiter, bis der Lauf endet.

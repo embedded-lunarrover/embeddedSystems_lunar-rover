@@ -1,36 +1,59 @@
-# Anforderungen (V1)
+# Anforderungen (V2)
 
-Die Zeit zählt in Sekunden ab dem Einschalten (Sekunde 0). Die Steuerung rechnet einmal pro Sekunde. Die Strecke
-besteht aus den Feldern 0 bis 5: Die Basis ist Feld 0, das Ziel Feld 5. Der Akku hat höchstens 100 Energieeinheiten.
+Die Zeit zählt in Sekunden ab dem Einschalten (Sekunde 0). Die Steuerung rechnet einmal pro Sekunde. Der Fahrer
+fährt frei. Die Steuerung kennt von der Fahrt nur zwei ganze Zahlen:
 
-Alle Anforderungen gelten in jedem Lauf, egal mit welchem Akkustand der Rover startet und welche Heartbeats
-ausfallen. Nur Anforderung 10 gilt ausschließlich unter Normalbedingungen ([assumptions.md](assumptions.md)). Geprüft
-wird jede Sekunde des Protokolls. Wird ein Kriterium in einer einzigen Sekunde verletzt, ist die Anforderung nicht
-erfüllt.
+- den Akkustand in Energieeinheiten, höchstens 100;
+- den Abstand zur Basis in Wegeinheiten (Luftlinie bis zur Basiszone, aufgerundet). Abstand 0 heißt: Der Rover steht
+  in der Basiszone. Das Gebiet reicht bis Abstand 4.
+
+Fahren kostet 1 Energieeinheit pro Wegeinheit, Stehen kostet nichts. Für die Rückfahrt braucht der Rover also so
+viele Energieeinheiten, wie der Abstand beträgt. Das rechnet die Missionssteuerung selbst aus.
+
+Die Werte der Parameter und die Annahmen A1 bis A8 stehen in [assumptions.md](assumptions.md). Alle Anforderungen
+gelten in jedem Lauf, egal mit welchem Akkustand der Rover startet, welche Heartbeats ausfallen und was der Fahrer
+eingibt. R7 und R12 setzen voraus, dass die Umgebung die Annahmen A1 bis A7 einhält. R10 gilt nur unter
+Normalbedingungen.
+
+Ein Befehl wirkt sofort, die Bewegung folgt verzögert. Bekommt der Antrieb `STOP`, bremst der Rover in derselben
+Sekunde und steht nach dem Nachlauf (A3, A4). Anforderungen an den Befehl gelten ab der genannten Sekunde.
+
+Geprüft wird jede Sekunde des Protokolls. Wird ein Kriterium in einer einzigen Sekunde verletzt, ist die
+Anforderung nicht erfüllt.
 
 ## Anforderungstabelle
 
 | ID | Anforderung | Kategorie | Akzeptanzkriterium |
 |---|---|---|---|
-| R1 | Der Rover startet seine Mission nur, wenn der Akku beim Einschalten mehr als 6 Energieeinheiten hat. | Funktionalität | Bei 7 oder mehr Energieeinheiten will der Rover ab Sekunde 0 vorwärts fahren. Bei 6 oder weniger will er während des ganzen Laufs nicht fahren und bleibt an der Basis. |
-| R2 | Der Rover fährt selbstständig zum Ziel. Sobald er das Ziel erreicht oder der Akku auf 6 Energieeinheiten sinkt, fährt er zur Basis zurück. | Funktionalität | Der Rover kehrt genau in der Sekunde um, in der er auf Feld 5 steht oder der Akku 6 oder weniger Energieeinheiten hat, und nicht früher. Treten beide Gründe gleichzeitig ein, kehrt er nur einmal um. Auf der Rückfahrt hat der Akku immer mindestens eine Energieeinheit mehr, als der restliche Weg Felder hat. |
-| R3 | Sobald der Rover die Basis erreicht, hält er an. Danach fährt er nicht mehr los. | Funktionalität | In der Sekunde, in der der Rover wieder auf Feld 0 steht, meldet er „Mission erfüllt“ und will nicht mehr fahren. Bis zum Ende des Laufs bleibt er auf Feld 0. |
-| R4 | Die Sicherheitssteuerung hat Vorrang vor der Missionssteuerung. Ohne Freigabe der Sicherheitssteuerung bekommt der Antrieb immer den Befehl STOP. | Sicherheit | Schon beim Einschalten und in jeder Sekunde gilt: Ohne Freigabe geht STOP an den Antrieb, egal was die Missionssteuerung will. Mit Freigabe geht genau der Wunsch der Missionssteuerung an den Antrieb. |
+| R1 | Der Rover startet seine Mission nur, wenn der Akku beim Einschalten mehr als 2 Energieeinheiten hat. | Funktionalität | Bei 3 oder mehr Energieeinheiten ist die Mission ab Sekunde 0 in der Erkundung. Bei 2 oder weniger will der Rover während des ganzen Laufs nicht fahren und bleibt an der Basis, egal was der Fahrer eingibt. |
+| R2 | In der Erkundung entscheidet die Missionssteuerung selbst, zur Basis zurückzukehren, sobald eine weitere Sekunde freie Fahrt nicht genug Energie für Rückweg und Reserve übrig ließe oder der Rover den Rand des Gebiets erreicht. Auf der Rückfahrt wirken die Eingaben des Fahrers nicht. | Funktionalität | Die MC wechselt genau in der Sekunde von der Erkundung zur Rückfahrt, in der der Akkustand höchstens Abstand + 2 beträgt oder der Abstand 4 erreicht, und nicht früher. Treffen beide Gründe zusammen, wechselt sie nur einmal. Auf der Rückfahrt ist der Fahrwunsch in jeder Sekunde `RETURN`, egal was der Fahrer eingibt. Welcher Befehl an den Antrieb geht, entscheidet weiter die Arbitrierung (R4). |
+| R3 | Sobald der Rover auf der Rückfahrt die Basis erreicht, hält er an. Danach fährt er nicht mehr los. | Funktionalität | Misst die Steuerung auf der Rückfahrt Abstand 0, meldet der Rover in derselben Sekunde „Mission erfüllt“ und will nicht mehr fahren. Beginnt die Rückfahrt an der Basis, kommt die Meldung eine Sekunde später. Bis zum Ende des Laufs bleibt er an der Basis, egal was der Fahrer eingibt. |
+| R4 | Die Sicherheitssteuerung hat Vorrang vor der Missionssteuerung. Ohne Freigabe der Sicherheitssteuerung bekommt der Antrieb immer den Befehl STOP. | Sicherheit | Schon beim Einschalten und in jeder Sekunde gilt: Ohne Freigabe geht STOP an den Antrieb, egal was die Missionssteuerung oder der Fahrer will. Mit Freigabe geht genau der Wunsch der Missionssteuerung an den Antrieb. |
 | R5 | Der Rover darf erst losfahren, nachdem ein Heartbeat angenommen wurde. | Sicherheit | Beim Einschalten gibt es keine Freigabe. Vor dem ersten angenommenen Heartbeat bewegt sich der Rover nicht. Ab dem ersten angenommenen Heartbeat besteht die Freigabe, bis eine Notabschaltung ausgelöst wird. |
-| R6 | Nach einer Notabschaltung fährt der Rover nicht automatisch weiter. | Sicherheit | Ab der Notabschaltung bleibt der Rover bis zum Ende des Laufs auf seinem Feld stehen und der Antrieb bekommt nur STOP. Das gilt auch, wenn wieder Heartbeats kommen. |
-| R7 | Der Rover verlässt die Strecke zwischen Basis und Ziel nicht. | Sicherheit | Die Position liegt immer zwischen Feld 0 und Feld 5. Auf Feld 5 bekommt der Antrieb nie den Befehl vorwärts, auf Feld 0 nie den Befehl rückwärts. |
-| R8 | Bleibt der Heartbeat 3 Sekunden aus, hält der Rover sofort an. | Zeitverhalten, Sicherheit | Genau 3 Sekunden nach dem letzten angenommenen Heartbeat wird die Notabschaltung ausgelöst, keine Sekunde früher oder später. Kam noch nie ein Heartbeat, zählen die 3 Sekunden ab dem Einschalten. Ab dieser Sekunde bekommt der Antrieb STOP und der Rover bewegt sich nicht mehr. |
-| R9 | Ein einzelner fehlender Heartbeat führt nicht zur Notabschaltung. | Zeitverhalten | Ein Heartbeat, der 1 oder 2 Sekunden nach dem letzten angenommenen kommt, wird angenommen, und die 3 Sekunden beginnen neu. Ein Heartbeat, der genau 3 Sekunden danach kommt, ist zu spät: Die Notabschaltung wird trotzdem ausgelöst. Kommt der erste Heartbeat spätestens in Sekunde 2 und jeder weitere höchstens 2 Sekunden nach dem vorigen, gibt es nie eine Notabschaltung. |
-| R10 | Hat der Akku genug Energie und kommen die Heartbeats rechtzeitig, kehrt der Rover zur Basis zurück. | Fortschritt | Hat der Akku beim Start 7 oder mehr Energieeinheiten und kommen die Heartbeats rechtzeitig (wie in Anforderung R9), kehrt der Rover spätestens in Sekunde 7 um. Spätestens 5 Sekunden danach ist er wieder an der Basis. |
+| R6 | Nach einer Notabschaltung fährt der Rover nicht automatisch weiter. | Sicherheit | Ab der Notabschaltung bekommt der Antrieb bis zum Ende des Laufs nur STOP, auch wenn wieder Heartbeats kommen, die MC noch wechselt oder der Fahrer etwas eingibt. Der Rover bremst, steht nach dem Nachlauf und fährt nicht wieder an. |
+| R7 | Der Rover verlässt das Gebiet um die Basis nicht. | Sicherheit | Der Abstand ist in jeder Sekunde höchstens 4. |
+| R8 | Bleibt der Heartbeat 3 Sekunden aus, bekommt der Antrieb sofort STOP. | Zeitverhalten, Sicherheit | Genau 3 Sekunden nach dem letzten angenommenen Heartbeat wird die Notabschaltung ausgelöst, keine Sekunde früher oder später. Kam noch nie ein Heartbeat, zählen die 3 Sekunden ab dem Einschalten. Ab dieser Sekunde bekommt der Antrieb STOP; der Rover steht nach dem Nachlauf. |
+| R9 | Ein einzelner fehlender Heartbeat wird toleriert und führt nicht zur Notabschaltung. | Zeitverhalten | Ein Heartbeat, der 1 oder 2 Sekunden nach dem letzten angenommenen kommt, wird angenommen, und die 3 Sekunden beginnen neu. Ein Heartbeat, der genau 3 Sekunden danach kommt, ist zu spät: Die Notabschaltung wird trotzdem ausgelöst. Kommt der erste Heartbeat spätestens in Sekunde 2 und jeder weitere höchstens 2 Sekunden nach dem vorigen, gibt es nie eine Notabschaltung. |
+| R10 | Kommen die Heartbeats rechtzeitig, erreicht der Rover nach Beginn der Rückfahrt die Basis. | Fortschritt | Unter Normalbedingungen (rechtzeitige Heartbeats, A8) meldet der Rover nach Beginn der Rückfahrt nach endlich vielen Sekunden „Mission erfüllt“. A8 setzt nur voraus, dass Nachlauf und Rückweg vorankommen, nicht dass die Mission endet. |
+| R11 | In der Erkundung fährt der Fahrer den Rover frei, sonst nie. | Funktionalität, Sicherheit | Der Antrieb bekommt `MANUAL` genau dann, wenn die Missionssteuerung in der Erkundung ist und die Freigabe besteht. |
+| R12 | Der Akku reicht immer für die Rückfahrt zur Basis und eine Reserve von 1 Energieeinheit. | Sicherheit | Sobald die Mission begonnen hat, ist der Akkustand in jeder Sekunde mindestens so groß wie der Abstand (Reserve unterwegs). Steht der Rover auf der Rückfahrt in der Basiszone, hat er mindestens 1 Energieeinheit (Reserve bei der Ankunft). Startet die Mission nicht, fährt der Rover nie; dann gilt nur R1. |
 
 Anmerkungen:
 
-- Anforderung R7 bezieht sich bewusst auf den Befehl an den Antrieb. Die Strecke endet zwar an Feld 0 und Feld 5,
-  aber die Steuerung soll gar nicht erst versuchen, darüber hinaus zu fahren.
-- Bei Anforderung R8 sind bis zur Notabschaltung noch bis zu 3 Fahrschritte möglich: in der Sekunde des letzten
-  Heartbeats und in den zwei Sekunden danach.
-- Die Grenze „Sekunde 7“ in Anforderung R10 ergibt sich so: Der erste Heartbeat kommt spätestens in Sekunde 2,
-  danach braucht der Rover höchstens 5 Sekunden bis zum Ziel.
+- R1 bis R10 haben dieselben IDs wie in V1. R4, R5, R8 und R9 sind inhaltlich unverändert. R11 und R12 sind neu.
+- Die Zahl 2 in R1 und R2 ist die Reserve von 1 plus 1 für die nächste Sekunde: Ab dem Beginn einer Sekunde freier
+  Fahrt kommt der Rover bis zum Anhalten oder Umkehren höchstens eine Wegeinheit weit (A3). Das kostet höchstens 1
+  Energieeinheit und verlängert den Rückweg um höchstens 1.
+- Der größte erlaubte Abstand ist 4. Die Rückfahrt beginnt schon, sobald die Steuerung Abstand 4 misst. Eine weitere
+  Sekunde samt Nachlauf könnte den Rover sonst über den Rand bringen.
+- Unterwegs kann der Spielraum durch das Runden kurz um 1 kleiner erscheinen. Deshalb verlangt R12 unterwegs nur
+  „Akku mindestens Abstand“ und die Reserve von 1 erst bei der Ankunft. Die Begründung steht in
+  [assumptions.md](assumptions.md).
+- Bei Anforderung R8 kann der Rover bis zur Notabschaltung noch bis zu 3 Sekunden fahren: in der Sekunde des letzten
+  Heartbeats und in den zwei Sekunden danach. Danach bremst er.
+- In V1 verlangte R10, dass der Rover spätestens in Sekunde 7 umkehrt und 5 Sekunden später an der Basis ist. Beides
+  ist nicht mehr möglich: Wann die Rückfahrt beginnt, bestimmt der Fahrer, und wie lange sie dauert, hängt von
+  Bremsen, Wenden und Gelände in der Physik ab. R10 nennt deshalb keine Frist. Die Zeitbedingung des Systems ist R8.
 - Welche Zustände und Signale hinter den Begriffen stehen, beschreiben [architecture.md](architecture.md) und
   [interfaces.md](interfaces.md).
 
@@ -38,28 +61,39 @@ Anmerkungen:
 
 | ID | Geplante Prüfung | Szenarien |
 |---|---|---|
-| R1 | V: Die Mission läuft nur, wenn der Startakku über 6 lag. S | S1, S10 |
-| R2 | V: Auf der Hinfahrt ist der Rover vor dem Ziel und der Akku über 6. Auf der Rückfahrt hat der Akku mindestens Position + 1. I: Nach der Hinfahrt kommt nur die Rückfahrt. S | S1, S2, S3, S5, S6 |
-| R3 | V: Auf der Rückfahrt ist der Rover nicht an der Basis, nach dem Missionsende immer an der Basis. I: Das Missionsende wird nicht verlassen. S | S1, S2, S3, S6, S11 |
+| R1 | V: Die Mission läuft nur, wenn der Startakku über 2 lag. S | S1, S10, S13 |
+| R2 | V: In der Erkundung ist der Akkustand mindestens Abstand + 3 und der Abstand höchstens 3 (nicht zu spät). Auf der Rückfahrt ist der Fahrwunsch `RETURN`. I: Der Wechsel zur Rückfahrt hat genau diese Bedingung (nicht zu früh); nach der Erkundung kommt nur die Rückfahrt. S | S1, S2, S3, S5, S12, S13 |
+| R3 | V: Im Missionsende ist der Abstand 0 und der Fahrwunsch `STOP`. I: Das Missionsende wird nicht verlassen. S | S1, S2, S3, S11, S12, S13 |
 | R4 | V: Sicherheitseigenschaft 1 (gilt immer). I: alle 6 Kombinationen aus Freigabe und Wunsch. S | alle |
-| R5 | V: Freigabe genau im Zustand `OPERATIONAL`; vor dem ersten Heartbeat steht der Rover an der Basis. S | alle |
+| R5 | V: Freigabe genau im Zustand `OPERATIONAL`; vor dem ersten Heartbeat bekommt der Antrieb nur `STOP`. S | alle |
 | R6 | I: Die Notabschaltung wird nicht verlassen. S | S4, S5, S7, S8, S9, S11 |
-| R7 | V: Sicherheitseigenschaft 2 (gilt immer). S | alle |
-| R8 | V: zeitbeschränkte Eigenschaft. Eine Uhr der Umgebung misst die Zeit seit dem letzten Heartbeat; zur Frist muss die Notabschaltung da sein. Nicht zu früh: keine eigene Abfrage, Begründung über Anforderung R9 ([verification.md](verification.md)). S | S4, S5, S7, S8, S9, S11 |
-| R9 | V: keine Notabschaltung, wenn die Umgebung nur rechtzeitige Heartbeats sendet. I: Der Timeout wird vor dem Heartbeat geprüft. S | S1, S2, S3, S6, S7, S10 |
-| R10 | V: Fortschrittseigenschaft unter Normalbedingungen: Nach dem Einschalten kehrt der Rover irgendwann um, und nach dem Umkehren erreicht er immer die Basis. S | S1, S2, S3, S6 |
+| R7 | V: Sicherheitseigenschaft 2 (gilt immer). S | alle, besonders S3 und S12 |
+| R8 | V: Eine Uhr der Umgebung misst die Zeit seit dem letzten angenommenen Heartbeat bzw. seit dem Einschalten. Nicht zu spät: Erreicht sie 3 s, ist die Notabschaltung da. Nicht zu früh: Ist die Notabschaltung da, hat die Uhr dabei 3 s erreicht. S | S4, S5, S6, S7, S8, S9, S11 |
+| R9 | V: keine Notabschaltung, wenn die Umgebung nur rechtzeitige Heartbeats sendet. I: Der Timeout wird vor dem Heartbeat geprüft. S | S1, S2, S3, S6, S7, S10, S12, S13 |
+| R10 | V: Fortschrittseigenschaft unter Normalbedingungen: Nach Beginn der Rückfahrt erreicht die MC immer `COMPLETED`. Die Umgebung garantiert dabei nur A8. S | S1, S2, S3, S6, S12, S13 |
+| R11 | V: `MANUAL` genau in `EXPLORING` mit Freigabe. S | alle |
+| R12 | V: Sicherheitseigenschaft 3 (gilt immer, sobald die Mission begonnen hat) und Reserve bei der Ankunft. S | alle, besonders S3 und S13 |
 
-V = formale Verifikation mit UPPAAL. Sie gilt für alle Abläufe des Verifikationsmodells, aber nicht automatisch für
-den generierten Code. S = Simulation des generierten Codes mit den Szenarien aus [scenarios.md](scenarios.md). Sie
-gilt nur für diese 11 Läufe. I = Inspektion der Dokumente oder der Modellstruktur.
+V = geplante formale Verifikation mit UPPAAL (Stufe 03). Sie soll für alle Abläufe des Verifikationsmodells gelten,
+aber nicht automatisch für den generierten Code und nicht für die 3D-Welt. Die Umgebung im Modell folgt den drei
+Regeln aus [assumptions.md](assumptions.md): Sie darf jede erlaubte Änderung wählen, auch im Nachlauf, und ihre
+Wertebereiche dürfen R7 und R12 nicht schon erzwingen. S = Simulation des generierten Codes in der Kernsimulation
+mit den Szenarien aus [scenarios.md](scenarios.md). Sie gilt nur für diese 13 Läufe. I = Inspektion der Dokumente
+oder der Modellstruktur. Ob die 3D-Welt die Annahmen einhält, sollen eigene Integrationstests zeigen
+([assumptions.md](assumptions.md)).
 
 Zur Verifikation gehören außerdem:
 
-- Deadlock-Freiheit des Gesamtsystems mit Umgebung. Die Endzustände sind keine Deadlocks, weil die Zeit weiterläuft.
-- Erreichbarkeit als Plausibilitätsprüfung: beide Gründe für die Umkehr, die Notabschaltung, das Missionsende, ein
-  fehlender Heartbeat, eine nicht gestartete Mission und die Voraussetzung jeder Eigenschaft. Erreichbarkeit allein
-  belegt kein gefordertes Verhalten.
-- Anforderung 10 darf nicht trivial erfüllt sein: Der Rover muss wirklich vorwärts und wieder zurück fahren.
-- ein Gegenbeispiel aus einer absichtlich fehlerhaften Modellvariante: einer Arbitrierung ohne Sicherheitsprüfung.
+- Deadlock-Freiheit des Gesamtsystems mit Umgebung und Fahrer. Die Endzustände sind keine Deadlocks, weil die Zeit
+  weiterläuft.
+- Erreichbarkeit als Plausibilitätsprüfung: beide Gründe für die Rückfahrt, ein Nachlauf mit größtmöglicher Änderung,
+  ein Rückweg, auf dem der Akku dem Abstand vorauseilt, die Notabschaltung, das Missionsende,
+  ein fehlender Heartbeat, eine nicht gestartete Mission und die Voraussetzung jeder Eigenschaft. Erreichbarkeit
+  allein belegt kein gefordertes Verhalten.
+- Anforderung R10 darf nicht trivial erfüllt sein: Der Rover muss wirklich von der Basis weg und wieder zurück
+  fahren.
+- Gegenbeispiele aus absichtlich fehlerhaften Modellvarianten: eine Arbitrierung ohne Sicherheitsprüfung und eine
+  MC, die zu spät umkehrt. Die zweite zeigt, dass das Modell Verstöße gegen R7 und R12 überhaupt erkennen kann.
 
-Die durchgeführte Verifikation und ihre Ergebnisse stehen in [verification.md](verification.md).
+[models.md](models.md), [verification.md](verification.md), [codegen.md](codegen.md) und
+[simulation.md](simulation.md) beschreiben noch V1. Sie werden in den folgenden Stufen an V2 angepasst.
