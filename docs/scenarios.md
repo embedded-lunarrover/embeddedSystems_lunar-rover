@@ -1,6 +1,7 @@
 # Validierungsszenarien (V1)
 
-Alle Szenarien sind geplant. Noch keines wurde ausgeführt.
+Alle 11 Szenarien wurden in Stufe 05 mit dem generierten Steuerungscode ausgeführt und bestanden
+([`simulation.md`](simulation.md), [`results/simulation.log`](../results/simulation.log)).
 
 ## Aufbau
 

@@ -49,10 +49,10 @@ Die Reihenfolge, in der itemis CREATE sie prüft (die Zahlen an den Pfeilen), ä
 ([architecture.md](architecture.md)). itemis CREATE erzeugt Code nur aus Statecharts. Ein eigenes Statechart für die
 Arbitrierung wäre eine dritte Steuerung, und in MC oder SC eingebaut müsste eine Steuerung die Ausgabe der anderen
 lesen. Beides widerspricht der Architektur. Die Arbitrierung wird deshalb nicht von itemis CREATE erzeugt. In Python
-gehört sie zur Laufzeitintegration (Stufe 05). Das passt zur Aufgabe: Generiert werden muss die wesentliche
+gehört sie zur handgeschriebenen Laufzeitintegration ([`simulation/runtime.py`](../simulation/runtime.py), Stufe 05). Das passt zur Aufgabe: Generiert werden muss die wesentliche
 zustandsbasierte Steuerungslogik, und handgeschriebener Code darf die Aktoranbindung und die Laufzeitintegration
-übernehmen. Die Arbitrierung hat keinen Zustand; ihr Verhalten ist mit UPPAAL verifiziert (E2). Bis dahin verwenden die Tests die Funktion, die
-`tests/test_codegen_feasibility.py` mechanisch aus dem UPPAAL-Modell übersetzt.
+übernehmen. Die Arbitrierung hat keinen Zustand; ihr Verhalten ist mit UPPAAL verifiziert (E2) und über alle 6
+Eingangskombinationen getestet (`tests/test_simulation.py`).
 
 ## Code erzeugen
 

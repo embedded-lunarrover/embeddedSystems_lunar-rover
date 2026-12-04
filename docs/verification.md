@@ -24,15 +24,15 @@ Geprüft wird einmal pro Sekunde an der Stelle, die dem Protokolleintrag entspri
 
 ## Eigenschaften
 
-| ID | Art | Anforderung | Aussage | Annahme | Ergebnis |
-|---|---|---|---|---|---|
-| E1 | Deadlock-Freiheit | alle | Das Gesamtsystem mit Umgebung bleibt nie stecken. Missionsende und Notabschaltung sind keine Deadlocks, weil die Zeit weiterläuft. | – | erfüllt |
-| E2 | Sicherheit | 4, 5, 6 | Beim Einschalten und in jeder Sekunde: Eine Freigabe gibt es nur im Fahrbetrieb, und dann geht genau der Fahrwunsch an den Antrieb. Vor dem ersten Heartbeat und nach der Notabschaltung bekommt der Antrieb `STOP`, egal was die Missionssteuerung will. Vor dem ersten Heartbeat steht der Rover an der Basis. | – | erfüllt |
-| E3 | Sicherheit | 7 | Auf Feld 5 bekommt der Antrieb nie „vorwärts“, auf Feld 0 nie „rückwärts“. | – | erfüllt |
-| E4 | Sicherheit | 1, 2, 3 | Zustand der Missionssteuerung, Position und Akku passen immer zusammen. Wartet der Rover, hat der Akku höchstens 6 und er steht an der Basis. Auf der Hinfahrt ist er vor dem Ziel und der Akku hat mehr als 6. Auf der Rückfahrt ist er unterwegs und der Akku reicht mit mindestens 1 Reserve bis zur Basis. Nach dem Missionsende steht er an der Basis. | – | erfüllt |
-| E5 | Zeitschranke | 8 | Sind 3 s ohne Heartbeat vergangen (seit dem letzten Heartbeat oder dem Einschalten), ist der Rover in dieser Sekunde in der Notabschaltung und der Antrieb bekommt `STOP`. | – | erfüllt |
-| E6 | Sicherheit | 9, 8 | Kommen die Heartbeats rechtzeitig, gibt es nie eine Notabschaltung. | Heartbeats rechtzeitig | erfüllt |
-| E7 | Fortschritt | 10 | Läuft die Mission, ist sie irgendwann erfüllt: Der Rover kehrt um und erreicht die Basis. | Normalbedingungen | erfüllt |
+| ID | Art | Anforderung | Aussage | Formale Abfrage ([`lunar_rover.q`](../verification/lunar_rover.q)) | Annahme | Ergebnis |
+|---|---|---|---|---|---|---|
+| E1 | Deadlock-Freiheit | alle (R1–R10) | Das Gesamtsystem mit Umgebung bleibt nie stecken. Missionsende und Notabschaltung sind keine Deadlocks, weil die Zeit weiterläuft. | `A[] not deadlock` | – | erfüllt |
+| E2 | Sicherheit | R4, R5, R6 | Beim Einschalten und in jeder Sekunde: Eine Freigabe gibt es nur im Fahrbetrieb, und dann geht genau der Fahrwunsch an den Antrieb. Sonst (vor dem ersten Heartbeat, nach der Notabschaltung) bekommt der Antrieb `STOP`, egal was die Missionssteuerung will. Vor dem ersten Heartbeat steht der Rover an der Basis. | `A[] ((environment.POWER_ON or environment.EXECUTE) imply (safety_controller.OPERATIONAL imply move_permitted and actuator_command == mission_request) and (not safety_controller.OPERATIONAL imply not move_permitted and actuator_command == STOP) and (safety_controller.INIT imply position == BASE_POSITION))` | – | erfüllt |
+| E3 | Sicherheit | R7 | Auf Feld 5 bekommt der Antrieb nie „vorwärts“, auf Feld 0 nie „rückwärts“. | `A[] (environment.EXECUTE imply (position < TARGET_POSITION or actuator_command != FORWARD) and (position > BASE_POSITION or actuator_command != BACKWARD))` | – | erfüllt |
+| E4 | Sicherheit | R1, R2, R3 | Zustand der Missionssteuerung, Position und Akku passen immer zusammen. Wartet der Rover, hat der Akku höchstens 6 und er steht an der Basis. Auf der Hinfahrt ist er vor dem Ziel und der Akku hat mehr als 6. Auf der Rückfahrt ist er unterwegs und der Akku reicht mit mindestens 1 Reserve bis zur Basis. Nach dem Missionsende steht er an der Basis. | `A[] (environment.EXECUTE imply (mission_controller.IDLE imply battery <= BATTERY_LOW and position == BASE_POSITION) and (mission_controller.EXPLORING imply battery > BATTERY_LOW and position < TARGET_POSITION) and (mission_controller.RETURNING imply position > BASE_POSITION and battery > position) and (mission_controller.COMPLETED imply position == BASE_POSITION))` | – | erfüllt |
+| E5 | Zeitschranke | R8 | Sind 3 s ohne Heartbeat vergangen (seit dem letzten Heartbeat oder dem Einschalten), ist der Rover in dieser Sekunde in der Notabschaltung und der Antrieb bekommt `STOP`. | `A[] ((environment.EXECUTE and environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT) imply (safety_controller.EMERGENCY_STOP and actuator_command == STOP))` | – | erfüllt |
+| E6 | Sicherheit | R9, R8 | Kommen die Heartbeats rechtzeitig, gibt es nie eine Notabschaltung. | `A[] (environment.heartbeats_timely imply not safety_controller.EMERGENCY_STOP)` | Heartbeats rechtzeitig | erfüllt |
+| E7 | Fortschritt | R10 | Läuft die Mission, ist sie irgendwann erfüllt: Der Rover kehrt um und erreicht die Basis. | `(mission_controller.EXPLORING and environment.heartbeats_timely) --> mission_controller.COMPLETED` | Normalbedingungen | erfüllt |
 
 Was dahintersteckt:
 
@@ -59,15 +59,15 @@ Was dahintersteckt:
 
 Jede Voraussetzung der Eigenschaften kommt im Modell tatsächlich vor:
 
-| ID | Diese Situation kommt vor | Voraussetzung für | Ergebnis |
-|---|---|---|---|
-| P1 | Die Mission startet nicht, obwohl die Freigabe da ist (Startakku zu niedrig) | E4 | erreichbar |
-| P2 | Umkehr am Ziel | E3, E4 | erreichbar |
-| P3 | Umkehr vor dem Ziel, weil der Akku auf 6 gesunken ist | E4 | erreichbar |
-| P4 | Vor dem ersten Heartbeat will der Rover fahren | E2 | erreichbar |
-| P5 | Nach der Notabschaltung kommt wieder ein Heartbeat, und der Rover will fahren | E2 | erreichbar |
-| P6 | 3 s ohne Heartbeat, während der Rover fahren will | E5 | erreichbar |
-| P7 | Unter Normalbedingungen fehlt auf der Hinfahrt ein Heartbeat | E6, E7 | erreichbar |
+| ID | Diese Situation kommt vor | Formale Abfrage | Voraussetzung für | Ergebnis |
+|---|---|---|---|---|
+| P1 | Die Mission startet nicht, obwohl die Freigabe da ist (Startakku zu niedrig) | `E<> (environment.EXECUTE and mission_controller.IDLE and safety_controller.OPERATIONAL)` | E4 | erreichbar |
+| P2 | Umkehr am Ziel | `E<> (environment.EXECUTE and mission_controller.RETURNING and position == TARGET_POSITION)` | E3, E4 | erreichbar |
+| P3 | Umkehr vor dem Ziel, weil der Akku auf 6 gesunken ist | `E<> (environment.EXECUTE and mission_controller.RETURNING and position < TARGET_POSITION and battery == BATTERY_LOW)` | E4 | erreichbar |
+| P4 | Vor dem ersten Heartbeat will der Rover fahren | `E<> (environment.EXECUTE and safety_controller.INIT and mission_request != STOP)` | E2 | erreichbar |
+| P5 | Nach der Notabschaltung kommt wieder ein Heartbeat, und der Rover will fahren | `E<> (environment.EXECUTE and safety_controller.EMERGENCY_STOP and heartbeat and mission_request != STOP)` | E2 | erreichbar |
+| P6 | 3 s ohne Heartbeat, während der Rover fahren will | `E<> (environment.EXECUTE and environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT and mission_request != STOP)` | E5 | erreichbar |
+| P7 | Unter Normalbedingungen fehlt auf der Hinfahrt ein Heartbeat | `E<> (environment.COMPUTE and environment.heartbeats_timely and mission_controller.EXPLORING and safety_controller.OPERATIONAL and safety_controller.watchdog_counter == WATCHDOG_TIMEOUT - 1)` | E6, E7 | erreichbar |
 
 Das Missionsende kommt ebenfalls vor: E7 ist erfüllt, und seine Voraussetzung tritt laut P7 ein.
 

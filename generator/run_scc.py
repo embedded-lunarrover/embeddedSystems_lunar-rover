@@ -83,19 +83,20 @@ def outlet(sgen_text: str) -> tuple[str, str]:
     return projects.pop(), folders.pop()
 
 
-def generate(out_dir: Path) -> list[Path]:
+def generate(out_dir: Path, models_dir: Path = MODELS) -> list[Path]:
     app = itemis_app()
     exe = app / "Contents" / "MacOS" / "itemisCREATE"
     if not exe.is_file():
         sys.exit(f"[run_scc] itemis CREATE executable not found: {exe} (set ITEMIS_CREATE_APP)")
-    statecharts = sorted(MODELS.glob("*.ysc"))
-    project, folder = outlet(SGEN.read_text(encoding="utf-8"))
+    statecharts = sorted(models_dir.glob("*.ysc"))
+    sgen = models_dir / "lunar_rover.sgen"
+    project, folder = outlet(sgen.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory(prefix="scc-") as tmp:
         ini = Path(tmp) / "headless.ini"
         ini.write_text(build_ini(app), encoding="utf-8")
         base = Path(tmp) / "base"
         base.mkdir()
-        models = ",".join(str(p) for p in [*statecharts, SGEN])
+        models = ",".join(str(p) for p in [*statecharts, sgen])
         rc = subprocess.call([str(exe), "--launcher.ini", str(ini), "-d", str(base), "-m", models])
         produced = sorted((base / project / folder).glob("*.py"))
         if rc != 0 or not produced:
@@ -111,8 +112,9 @@ def generate(out_dir: Path) -> list[Path]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output folder (default: generated/)")
+    parser.add_argument("--models", type=Path, default=MODELS, help="itemis models folder (default: models/itemis/)")
     args = parser.parse_args(argv)
-    for path in generate(args.out.resolve()):
+    for path in generate(args.out.resolve(), models_dir=args.models.resolve()):
         print(f"[run_scc] wrote {path}")
     return 0
 

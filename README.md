@@ -31,7 +31,15 @@ official itemis CREATE Python generator turns them into `generated/` (`make gene
 CREATE GUI). `tests/test_itemis_codegen.py` checks that the statecharts equal the UPPAAL templates, that the generated
 code reproduces S1–S11 and matches the UPPAAL controllers second by second, and that regeneration gives identical
 code. Generation was checked headless and with one click in the itemis CREATE GUI; both give identical code.
-Details in `docs/codegen.md` (German). **Next: Stage 05 — Simulation (not started).**
+Details in `docs/codegen.md` (German).
+
+**Stage 05 — Simulation & Validation: completed.** Hand-written closed-loop environment simulation and stateless
+`arbitrate()` runtime integration in `simulation/` drive the unmodified generated controllers in `generated/`.
+`make simulate` runs all 11 scenarios (`S1`–`S11`), checks every requirement (1–10) at every second, and logs full
+traces to `results/simulation.log` and `results/simulation.json`. `make model-change-demo` demonstrates the complete
+MDE chain on `WATCHDOG_TIMEOUT: 3 → 4` (UPPAAL re-verification, itemis CREATE regeneration, and affected simulation
+runs) in `results/model-change.log`. Details, traceability table, and limits are documented in `docs/simulation.md`
+(German).
 
 Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
 `make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
@@ -100,6 +108,8 @@ make verify-smoke
 | `make check-model` | Let `verifyta` parse and type-check `models/uppaal/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
 | `make verify` | Verify all properties of `verification/lunar_rover.q` with `verifyta` on the rover model (all must hold) and on the faulty variant (exactly E2 and E5 must fail; shortest counterexamples recorded). Output goes to `results/verification.log` and `results/verification-faulty.log`. Fails on any deviation. |
 | `make generate` | Regenerate `generated/` from `models/itemis/*.ysc` with the official itemis CREATE Python generator, without GUI (`generator/run_scc.py`; set `ITEMIS_CREATE_APP` if the app is not in `/Applications`). Fails if generation fails. |
+| `make simulate` | Run closed-loop validation scenarios `S1`–`S11` against `generated/` (`simulation/run_scenarios.py`) and write `results/simulation.log` and `results/simulation.json`. Fails on any assertion mismatch. |
+| `make model-change-demo` | Re-run the full MDE chain (`WATCHDOG_TIMEOUT: 3 → 4`) in an isolated temp workspace using real `verifyta`, itemis CREATE, and closed-loop simulation (`simulation/demo_model_change.py`); writes `results/model-change.log`. |
 | `make verify-smoke` | Run real `verifyta` on a generic smoke model (`verification/smoke/`) and compare query outcomes to the expected ones; output goes to `results/verification-smoke.log`. Fails if verifyta is unlicensed or any result differs. |
 
 ## Known limitations

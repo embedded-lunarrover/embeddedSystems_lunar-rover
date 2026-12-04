@@ -1,5 +1,5 @@
-# embeddedSystems_lunar-rover — commands for Stage 00 (setup), Stage 02 (model check), Stage 03 (verification)
-# and Stage 04 (code generation).
+# embeddedSystems_lunar-rover — commands for Stage 00 (setup), Stage 02 (model check), Stage 03 (verification),
+# Stage 04 (code generation) and Stage 05 (simulation and model-change demonstration).
 # Override tools on the command line, e.g.  make setup PYTHON=python3.12
 #                                           make verify VERIFYTA=/path/to/verifyta
 #                                           make generate ITEMIS_CREATE_APP="/path/to/itemis CREATE.app"
@@ -11,7 +11,7 @@ VPY    := $(VENV)/bin/python
 VERIFYTA ?= $(shell command -v verifyta)
 export VERIFYTA
 
-.PHONY: help setup check test verify-smoke check-model verify generate
+.PHONY: help setup check test verify-smoke check-model verify generate simulate model-change-demo
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-13s %s\n", $$1, $$2}'
@@ -48,3 +48,9 @@ verify: ## Verify all properties of the rover model and the faulty variant with 
 
 generate: ## Generate the Python controllers in generated/ from models/itemis/*.ysc (itemis CREATE, headless)
 	$(VPY) generator/run_scc.py
+
+simulate: ## Run closed-loop simulation scenarios S1-S11 against generated/ and write results/simulation.{log,json}
+	$(VPY) simulation/run_scenarios.py
+
+model-change-demo: ## Run end-to-end WATCHDOG_TIMEOUT 3->4 demonstration (UPPAAL + itemis CREATE + simulation)
+	$(VPY) simulation/demo_model_change.py

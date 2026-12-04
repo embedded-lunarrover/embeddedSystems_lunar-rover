@@ -1,0 +1,163 @@
+# end-to-end model-change demonstration (WATCHDOG_TIMEOUT: 3 -> 4): PASS
+timestamp: 2026-12-04T00:59:23+01:00
+python: 3.14.2
+verifyta: UPPAAL 5.0.0 (rev. 714BA9DB36F49691), June 2023
+baseline uppaal sha256: 0f3d85c5d9f4712672fc298591a362281a7153dcc6f33d7ae15c4af3a0400418
+modified uppaal sha256: d17699287cd1963ea3e9e13b466e29b9691070ef301f80831fd89276f58abc46
+queries sha256: db6ac283ba8ef0ef4669dc6325080453df6d5e7b5a5405480a82ac1c4c45b2e8
+baseline safety_controller.py sha256: 3a62e3f84ea18b519db447271f58a3cadae3f4f34cc77cb08260203f0d18ea08
+modified safety_controller.py sha256: f3d527430ad18e8d4a78785be7cd79f5a06b2cc6c1d1f54860ffd7452b6239e7
+
+--- 1. UPPAAL verification (WATCHDOG_TIMEOUT=4) ---
+status: PASS (exit code 0)
+  E1: satisfied
+  E2: satisfied
+  E3: satisfied
+  E4: satisfied
+  E5: satisfied
+  E6: satisfied
+  E7: satisfied
+  P1: satisfied
+  P2: satisfied
+  P3: satisfied
+  P4: satisfied
+  P5: satisfied
+  P6: satisfied
+  P7: satisfied
+
+--- 2. Generated code diff (itemis CREATE) ---
+mission_controller.py changed: no (byte-identical)
+--- generated/safety_controller.py (WATCHDOG_TIMEOUT=3)
++++ regenerated/safety_controller.py (WATCHDOG_TIMEOUT=4)
+@@ -25,7 +25,7 @@
+ 		""" Declares all necessary variables including list of states, histories etc. 
+ 		"""
+ 		
+-		self.WATCHDOG_TIMEOUT = 3
++		self.WATCHDOG_TIMEOUT = 4
+ 		self.heartbeat = None
+ 		self.move_permitted = None
+ 		self.watchdog_counter = None
+
+--- 3. Affected simulation scenarios (baseline WD=3 vs. changed WD=4) ---
+S4 (Heartbeat-Ausfall auf der Rückfahrt): req_check=PASS
+  baseline (WD=3): safety=[t=1: INIT->OPERATIONAL, t=10: OPERATIONAL->EMERGENCY_STOP] | final=RETURNING/EMERGENCY_STOP, position=1, battery=91
+  changed  (WD=4): safety=[t=1: INIT->OPERATIONAL, t=11: OPERATIONAL->EMERGENCY_STOP] | final=COMPLETED/EMERGENCY_STOP, position=0, battery=90
+S5 (Akku niedrig und Timeout gleichzeitig): req_check=PASS
+  baseline (WD=3): safety=[t=1: INIT->OPERATIONAL, t=4: OPERATIONAL->EMERGENCY_STOP] | final=RETURNING/EMERGENCY_STOP, position=3, battery=6
+  changed  (WD=4): safety=[t=1: INIT->OPERATIONAL, t=5: OPERATIONAL->EMERGENCY_STOP] | final=RETURNING/EMERGENCY_STOP, position=2, battery=5
+S6 (Timeout-Grenze: 1 s davor): req_check=PASS
+  baseline (WD=3): safety=[t=1: INIT->OPERATIONAL] | final=COMPLETED/OPERATIONAL, position=0, battery=90
+  changed  (WD=4): safety=[t=1: INIT->OPERATIONAL] | final=COMPLETED/OPERATIONAL, position=0, battery=90
+S7 (Timeout-Grenze: genau daran): req_check=PASS
+  baseline (WD=3): safety=[t=1: INIT->OPERATIONAL, t=5: OPERATIONAL->EMERGENCY_STOP] | final=EXPLORING/EMERGENCY_STOP, position=4, battery=96
+  changed  (WD=4): safety=[t=1: INIT->OPERATIONAL] | final=COMPLETED/OPERATIONAL, position=0, battery=90
+S8 (Timeout-Grenze: 1 s danach): req_check=PASS
+  baseline (WD=3): safety=[t=1: INIT->OPERATIONAL, t=5: OPERATIONAL->EMERGENCY_STOP] | final=EXPLORING/EMERGENCY_STOP, position=4, battery=96
+  changed  (WD=4): safety=[t=1: INIT->OPERATIONAL, t=6: OPERATIONAL->EMERGENCY_STOP] | final=RETURNING/EMERGENCY_STOP, position=5, battery=95
+S9 (Kein Heartbeat nach dem Einschalten): req_check=PASS
+  baseline (WD=3): safety=[t=3: INIT->EMERGENCY_STOP] | final=EXPLORING/EMERGENCY_STOP, position=0, battery=100
+  changed  (WD=4): safety=[t=4: INIT->EMERGENCY_STOP] | final=EXPLORING/EMERGENCY_STOP, position=0, battery=100
+S11 (Ankunft und Timeout gleichzeitig): req_check=PASS
+  baseline (WD=3): safety=[t=1: INIT->OPERATIONAL, t=11: OPERATIONAL->EMERGENCY_STOP] | final=COMPLETED/EMERGENCY_STOP, position=0, battery=90
+  changed  (WD=4): safety=[t=1: INIT->OPERATIONAL, t=12: OPERATIONAL->EMERGENCY_STOP] | final=COMPLETED/EMERGENCY_STOP, position=0, battery=90
+
+=== S4 (Heartbeat-Ausfall auf der Rückfahrt) with WATCHDOG_TIMEOUT=4 ===
+  second  heartbeat  position  battery  watchdog  mission_state  safety_state    mission_request  permitted  actuator_command
+  ------  ---------  --------  -------  --------  -------------  --------------  ---------------  ---------  ----------------
+       0         no         0      100         0  EXPLORING      INIT            FORWARD          false      STOP            
+       1        yes         0      100         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       2        yes         1       99         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       3        yes         2       98         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       4        yes         3       97         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       5        yes         4       96         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       6        yes         5       95         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+       7        yes         4       94         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+       8         no         3       93         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+       9         no         2       92         2  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+      10         no         1       91         3  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+      11         no         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      12         no         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      13        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      14        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      15        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      16        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      17        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      18        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      19        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+      20        yes         0       90         4  COMPLETED      EMERGENCY_STOP  STOP             false      STOP            
+
+=== S7 (Timeout-Grenze: genau daran) with WATCHDOG_TIMEOUT=4 ===
+  second  heartbeat  position  battery  watchdog  mission_state  safety_state    mission_request  permitted  actuator_command
+  ------  ---------  --------  -------  --------  -------------  --------------  ---------------  ---------  ----------------
+       0         no         0      100         0  EXPLORING      INIT            FORWARD          false      STOP            
+       1        yes         0      100         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       2        yes         1       99         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       3         no         2       98         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       4         no         3       97         2  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       5        yes         4       96         3  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       6        yes         5       95         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+       7        yes         4       94         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+       8        yes         3       93         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+       9        yes         2       92         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+      10        yes         1       91         1  RETURNING      OPERATIONAL     BACKWARD         true       BACKWARD        
+      11        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      12        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      13        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      14        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      15        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      16        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      17        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      18        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      19        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+      20        yes         0       90         1  COMPLETED      OPERATIONAL     STOP             true       STOP            
+
+=== S8 (Timeout-Grenze: 1 s danach) with WATCHDOG_TIMEOUT=4 ===
+  second  heartbeat  position  battery  watchdog  mission_state  safety_state    mission_request  permitted  actuator_command
+  ------  ---------  --------  -------  --------  -------------  --------------  ---------------  ---------  ----------------
+       0         no         0      100         0  EXPLORING      INIT            FORWARD          false      STOP            
+       1        yes         0      100         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       2        yes         1       99         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       3         no         2       98         1  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       4         no         3       97         2  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       5         no         4       96         3  EXPLORING      OPERATIONAL     FORWARD          true       FORWARD         
+       6        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+       7        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+       8        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+       9        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      10        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      11        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      12        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      13        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      14        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      15        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      16        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      17        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      18        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      19        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+      20        yes         5       95         4  RETURNING      EMERGENCY_STOP  BACKWARD         false      STOP            
+
+=== S9 (Kein Heartbeat nach dem Einschalten) with WATCHDOG_TIMEOUT=4 ===
+  second  heartbeat  position  battery  watchdog  mission_state  safety_state    mission_request  permitted  actuator_command
+  ------  ---------  --------  -------  --------  -------------  --------------  ---------------  ---------  ----------------
+       0         no         0      100         0  EXPLORING      INIT            FORWARD          false      STOP            
+       1         no         0      100         1  EXPLORING      INIT            FORWARD          false      STOP            
+       2         no         0      100         2  EXPLORING      INIT            FORWARD          false      STOP            
+       3         no         0      100         3  EXPLORING      INIT            FORWARD          false      STOP            
+       4         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+       5         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+       6         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+       7         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+       8         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+       9         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      10         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      11         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      12         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      13         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      14         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      15         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      16         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      17         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      18         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      19         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            
+      20         no         0      100         4  EXPLORING      EMERGENCY_STOP  FORWARD          false      STOP            

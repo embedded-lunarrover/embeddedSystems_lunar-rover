@@ -193,16 +193,16 @@ UPPAAL. Mit einer Uhr könnte UPPAAL 5.0.0 die verlangte Deadlock-Freiheit nicht
 
 | Anforderung ([requirements.md](requirements.md)) | Stelle im Modell |
 |---|---|
-| 1 Start nur mit genug Akku | Missionssteuerung: Warten → Hinfahrt |
-| 2 Umkehr am Ziel oder bei niedrigem Akku | Missionssteuerung: Hinfahrt → Rückfahrt |
-| 3 Halt an der Basis | Missionssteuerung: Rückfahrt → Mission erfüllt |
-| 4 Sicherheit hat Vorrang | Umgebung: Arbitrierung beim Befehl festlegen |
-| 5 Fahrt erst nach einem Heartbeat | Sicherheitssteuerung: Start ohne Freigabe, Warten auf Heartbeat → Fahrbetrieb |
-| 6 Kein Weiterfahren nach Notabschaltung | Sicherheitssteuerung: Notabschaltung ohne Ausgang |
-| 7 Strecke nicht verlassen | Missionssteuerung: Umkehr am Ziel, Halt an der Basis |
-| 8 Halt nach 3 s ohne Heartbeat | Sicherheitssteuerung: Watchdog, Wechsel in die Notabschaltung |
-| 9 Ein fehlender Heartbeat schadet nicht | Sicherheitssteuerung: Heartbeat setzt den Watchdog auf 0. Umgebung: Heartbeat fällt aus |
-| 10 Rückkehr unter Normalbedingungen | Missionssteuerung: ganzer Ablauf. Umgebung: Normalbedingungen |
+| R1 Start nur mit genug Akku | Missionssteuerung: Warten → Hinfahrt |
+| R2 Umkehr am Ziel oder bei niedrigem Akku | Missionssteuerung: Hinfahrt → Rückfahrt |
+| R3 Halt an der Basis | Missionssteuerung: Rückfahrt → Mission erfüllt |
+| R4 Sicherheit hat Vorrang | Umgebung: Arbitrierung beim Befehl festlegen |
+| R5 Fahrt erst nach einem Heartbeat | Sicherheitssteuerung: Start ohne Freigabe, Warten auf Heartbeat → Fahrbetrieb |
+| R6 Kein Weiterfahren nach Notabschaltung | Sicherheitssteuerung: Notabschaltung ohne Ausgang |
+| R7 Strecke nicht verlassen | Missionssteuerung: Umkehr am Ziel, Halt an der Basis |
+| R8 Halt nach 3 s ohne Heartbeat | Sicherheitssteuerung: Watchdog, Wechsel in die Notabschaltung |
+| R9 Ein fehlender Heartbeat schadet nicht | Sicherheitssteuerung: Heartbeat setzt den Watchdog auf 0. Umgebung: Heartbeat fällt aus |
+| R10 Rückkehr unter Normalbedingungen | Missionssteuerung: ganzer Ablauf. Umgebung: Normalbedingungen |
 
 Die Prüfabfragen und ihre Ergebnisse stehen in [verification.md](verification.md).
 
@@ -215,5 +215,6 @@ Code läuft dann Sekunde für Sekunde durch alle 11 Szenarien. Wichtige Ereignis
 [scenarios.md](scenarios.md) überein. Ist die Bedingung für einen Heartbeat im Modell falsch, schlägt der Test fehl.
 
 Das ist nur ein Machbarkeitstest. Den eigentlichen Code erzeugt seit Stufe 04 itemis CREATE
-([codegen.md](codegen.md)); die Simulation mit Protokollen folgt in Stufe 05. Mit `make check-model` prüft UPPAAL, dass sich das Modell fehlerfrei einlesen lässt. Alle Befehle stehen in der
+([codegen.md](codegen.md)); die geschlossene Simulation mit Protokollen und Nachvollziehbarkeit steht in
+[simulation.md](simulation.md) (Stufe 05). Mit `make check-model` prüft UPPAAL, dass sich das Modell fehlerfrei einlesen lässt. Alle Befehle stehen in der
 [README](../README.md).

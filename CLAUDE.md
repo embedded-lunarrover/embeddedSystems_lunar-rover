@@ -30,7 +30,7 @@ correct V1 (MVP) that meets every mandatory requirement, extensible to V2/V3 lat
 environment and runtime integration · `tests/` pytest · `results/` verification/simulation outputs.
 
 ## Commands
-`make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify` · `make verify-smoke` · `make generate`
+`make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify` · `make verify-smoke` · `make generate` · `make simulate` · `make model-change-demo`
 
 ## Environment notes
 - Python ≥ 3.10 in `.venv` (created by `make setup`); pytest pinned in `pyproject.toml`.
@@ -58,5 +58,11 @@ Generate Code Artifacts; headless: `make generate`). The UPPAAL model stays the 
 `tests/test_itemis_codegen.py` checks statecharts == UPPAAL templates, S1–S11, per-second equality with the UPPAAL
 controllers, and byte-identical regeneration. Arbitration stays a stateless function (not a statechart; not generated
 by itemis), to be implemented in the runtime integration. After a headless (CDT) import into a workspace, run Project
-→ Clean once so the Xtext index resolves the .sgen references. `docs/codegen.md` explains it. Next: Stage 05 —
-Simulation, not started.
+→ Clean once so the Xtext index resolves the .sgen references. `docs/codegen.md` explains it.
+Stage 05 — Simulation & Validation: completed. Hand-written runtime integration (`arbitrate()`, `RoverEnvironment`,
+1 s cycle) in `simulation/runtime.py` drives the unmodified generated controllers in `generated/`. `simulation/scenarios.py`
+and `simulation/run_scenarios.py` (`make simulate`) execute and assert S1–S11 and Requirements 1–10 at every second,
+logging to `results/simulation.log` and `results/simulation.json`. `simulation/demo_model_change.py` (`make model-change-demo`)
+demonstrates the full MDE chain on `WATCHDOG_TIMEOUT: 3 → 4` (UPPAAL + itemis CREATE + simulation) in `results/model-change.log`.
+`docs/simulation.md` documents runtime mapping, dynamics, scenario results, the compact traceability table, and the
+model-change demonstration; `tests/test_simulation.py` verifies all scenarios, negative mutation checks, and log consistency.
