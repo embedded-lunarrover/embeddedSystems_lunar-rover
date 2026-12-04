@@ -25,10 +25,10 @@ INTERFACES_DOC = ROOT / "docs" / "interfaces.md"
 TEMPLATES = {
     "MissionController": "mission_controller",
     "SafetyController": "safety_controller",
-    "Environment": "environment",
-    "Rover": "rover",
+    "ClockAndHeartbeat": "clock_and_heartbeat",
+    "RoverPhysics": "rover_physics",
 }
-ENVIRONMENT = ("Environment", "Rover")
+ENVIRONMENT = ("ClockAndHeartbeat", "RoverPhysics")
 CONTROLLERS = ("MissionController", "SafetyController")
 
 
@@ -101,7 +101,7 @@ def test_model_has_exactly_the_four_automata(nta, templates):
     system = _text(nta.find("system"))
     for template, instance in TEMPLATES.items():
         assert re.search(rf"\b{instance}\s*=\s*{template}\(\);", system)
-    assert "system environment, rover, mission_controller, safety_controller;" in system
+    assert "system clock_and_heartbeat, rover_physics, mission_controller, safety_controller;" in system
 
 
 def test_exactly_seven_controller_states(templates):
@@ -147,8 +147,8 @@ def test_controllers_have_no_clocks_and_never_block_time(templates, name):
 
 
 def test_rover_only_reacts_to_tick_and_never_blocks_time(templates):
-    # The rover changes battery and distance only at the end of a second (step 4, docs/interfaces.md).
-    rover = templates["Rover"]
+    # The rover physics changes battery and distance only at the end of a second (step 4, docs/interfaces.md).
+    rover = templates["RoverPhysics"]
     assert not re.search(r"\bclock\b", _text(rover.find("declaration")))
     for loc in rover.findall("location"):
         assert loc.find("committed") is None and loc.find("urgent") is None
@@ -159,7 +159,7 @@ def test_rover_only_reacts_to_tick_and_never_blocks_time(templates):
 
 
 def test_time_passes_only_in_execute(templates):
-    for loc in templates["Environment"].findall("location"):
+    for loc in templates["ClockAndHeartbeat"].findall("location"):
         name = loc.findtext("name")
         invariants = [_text(lab) for lab in loc.findall("label") if lab.get("kind") == "invariant"]
         if name == "EXECUTE":
@@ -193,7 +193,7 @@ def test_value_ranges_do_not_enforce_r7_and_r12(nta, templates):
     assert "const int DISTANCE_MAX = AREA_LIMIT + 1;" in declarations
     assert "int[0, DISTANCE_MAX] distance = 0;" in declarations
     assert "int[0, BATTERY_MAX] battery = BATTERY_MAX;" in declarations
-    selects = [_text(lab) for lab in templates["Environment"].iter("label") if lab.get("kind") == "select"]
+    selects = [_text(lab) for lab in templates["ClockAndHeartbeat"].iter("label") if lab.get("kind") == "select"]
     assert any("initial_battery : int[0, BATTERY_MAX]" in s for s in selects)
 
 

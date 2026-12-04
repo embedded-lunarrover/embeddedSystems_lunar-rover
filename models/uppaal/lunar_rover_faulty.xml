@@ -26,7 +26,7 @@ const Command MANUAL = 1;  // der Fahrer faehrt
 const Command RETURN = 2;  // die Rueckfahrregel faehrt zur Basis
 
 // --- Signale (docs/interfaces.md), Werte beim Einschalten ---
-int[0, BATTERY_MAX] battery = BATTERY_MAX;  // Umgebung -&gt; MC; environment setzt beim Einschalten BATTERY_INITIAL
+int[0, BATTERY_MAX] battery = BATTERY_MAX;  // Umgebung -&gt; MC; clock_and_heartbeat setzt beim Einschalten BATTERY_INITIAL
 int[0, DISTANCE_MAX] distance = 0;          // Umgebung -&gt; MC; 0 = steht in der Basiszone
 bool heartbeat = false;         // Umgebung -&gt; SC; Heartbeat in der laufenden Sekunde
 Command mission_request = STOP; // MC -&gt; ARB (Fahrwunsch)
@@ -148,8 +148,9 @@ int[0, WATCHDOG_TIMEOUT] watchdog_counter = 0;</declaration>
 		</transition>
 	</template>
 	<template>
-		<name>Environment</name>
-		<declaration>// Uhren der Umgebung
+		<name>ClockAndHeartbeat</name>
+		<declaration>// Teil 1 der Umgebung: 1-Sekunden-Takt, Heartbeat-Quelle (inkl. Ausfaelle) und Aufruf der Arbitrierung.
+// Uhren der Umgebung:
 clock step_clock;       // Zeit seit Beginn der laufenden Sekunde
 // Zeit seit dem letzten rechtzeitigen Heartbeat bzw. seit dem Einschalten (R8, R9). Rechtzeitig heisst: weniger
 // als WATCHDOG_TIMEOUT Sekunden nach dem vorigen. Ein spaeterer Heartbeat wird gesendet, setzt die Uhr aber nicht
@@ -161,7 +162,7 @@ clock heartbeat_clock;
 // Sekunden zwischen zwei Heartbeats. false = beliebige Ausfaelle.
 bool heartbeats_timely = false;
 
-// Wie sich Akku und Abstand aendern, bestimmt der Automat Rover (docs/assumptions.md, drei Regeln).</declaration>
+// Teil 2 der Umgebung (Fahrzeugbewegung und Akkuverbrauch) ist der Automat RoverPhysics.</declaration>
 		<location id="env0" x="-740" y="0">
 			<name x="-785" y="26">POWER_ON</name>
 			<committed/>
@@ -170,16 +171,16 @@ bool heartbeats_timely = false;
 			<name x="-35" y="-46">COMPUTE</name>
 			<committed/>
 		</location>
-		<location id="env2" x="480" y="0">
-			<name x="438" y="-46">ARBITRATE</name>
+		<location id="env2" x="680" y="0">
+			<name x="638" y="-46">ARBITRATE</name>
 			<committed/>
 		</location>
-		<location id="env3" x="480" y="320">
-			<name x="442" y="346">EXECUTE</name>
-			<label kind="invariant" x="442" y="370">step_clock &lt;= 1</label>
+		<location id="env3" x="680" y="360">
+			<name x="642" y="386">EXECUTE</name>
+			<label kind="invariant" x="642" y="410">step_clock &lt;= 1</label>
 		</location>
-		<location id="env4" x="0" y="320">
-			<name x="-28" y="346">SENSE</name>
+		<location id="env4" x="0" y="360">
+			<name x="-28" y="386">SENSE</name>
 			<committed/>
 		</location>
 		<init ref="env0"/>
@@ -194,255 +195,279 @@ progress_assumed = (progress_mode == 1)</label>
 		<transition id="env_t2">
 			<source ref="env1"/>
 			<target ref="env2"/>
-			<label kind="synchronisation" x="220" y="-36">step!</label>
+			<label kind="synchronisation" x="320" y="-36">step!</label>
 		</transition>
 		<transition id="env_t3">
 			<source ref="env2"/>
 			<target ref="env3"/>
-			<label kind="assignment" x="504" y="150">actuator_command = arbitrate(mission_request, move_permitted)</label>
+			<label kind="assignment" x="704" y="165">actuator_command = arbitrate(mission_request, move_permitted)</label>
 		</transition>
 		<transition id="env_t4">
 			<source ref="env3"/>
 			<target ref="env4"/>
-			<label kind="guard" x="145" y="340">step_clock == 1</label>
-			<label kind="synchronisation" x="145" y="364">tick!</label>
-			<label kind="assignment" x="145" y="388">step_clock = 0</label>
+			<label kind="guard" x="260" y="380">step_clock == 1</label>
+			<label kind="synchronisation" x="260" y="404">tick!</label>
+			<label kind="assignment" x="260" y="428">step_clock = 0</label>
 		</transition>
 		<transition id="env_t5">
 			<source ref="env4"/>
 			<target ref="env1"/>
-			<label kind="guard" x="85" y="126">heartbeat_clock &lt; WATCHDOG_TIMEOUT</label>
-			<label kind="assignment" x="85" y="150">heartbeat = true, heartbeat_clock = 0</label>
-			<nail x="65" y="160"/>
+			<label kind="guard" x="165" y="102">heartbeat_clock &lt; WATCHDOG_TIMEOUT</label>
+			<label kind="assignment" x="165" y="126">heartbeat = true, heartbeat_clock = 0</label>
+			<nail x="145" y="140"/>
 		</transition>
 		<transition id="env_t7">
 			<source ref="env4"/>
 			<target ref="env1"/>
-			<label kind="guard" x="-20" y="230">heartbeat_clock &gt;= WATCHDOG_TIMEOUT</label>
-			<label kind="assignment" x="-20" y="254">heartbeat = true</label>
-			<nail x="0" y="220"/>
+			<label kind="guard" x="18" y="246">heartbeat_clock &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="assignment" x="18" y="270">heartbeat = true</label>
+			<nail x="0" y="230"/>
 		</transition>
 		<transition id="env_t6">
 			<source ref="env4"/>
 			<target ref="env1"/>
-			<label kind="guard" x="-695" y="136">not heartbeats_timely or heartbeat_clock &lt; WATCHDOG_TIMEOUT - 1</label>
-			<label kind="assignment" x="-695" y="160">heartbeat = false</label>
-			<nail x="-65" y="160"/>
+			<label kind="guard" x="-720" y="156">not heartbeats_timely or heartbeat_clock &lt; WATCHDOG_TIMEOUT - 1</label>
+			<label kind="assignment" x="-720" y="180">heartbeat = false</label>
+			<nail x="-120" y="180"/>
 		</transition>
 	</template>
 	<template>
-		<name>Rover</name>
-		<declaration>// Bewegung des Rovers (docs/assumptions.md, drei Regeln fuer die gemessenen Werte).
-// Am Ende jeder Sekunde (tick) waehlt die Umgebung jede Aenderung, die die Regeln erlauben:
-// db = um wie viel der Akku sinkt (0 oder 1), dd = wie sich der Abstand aendert (-1, 0 oder +1).
-// Akku und Abstand aendern sich getrennt; so kommt auch der Versatz beim Runden vor.
-// Der Ort nach dem tick ist der Abschnitt, in dem der Rover diese Sekunde verbracht hat.
+		<name>RoverPhysics</name>
+		<declaration>// Teil 2 der Umgebung: Fahrzeugphysik (Bewegung, Nachlauf und Akkuverbrauch).
+// Am Ende jeder Sekunde (tick) waehlt die Umgebung jede erlaubte Aenderung:
+// - battery_drop   = Energieverlust in dieser Sekunde (0 oder 1)
+// - distance_delta = Abstandsänderung in dieser Sekunde (-1 naeher, 0 gleich, +1 weiter weg)
+// Akku und Abstand aendern sich getrennt; so wird auch der Rundungsversatz abgedeckt.
+// Der Zustand nach dem tick beschreibt, in welcher Bewegungsphase der Rover diese Sekunde war.
 
-int[0, DISTANCE_MAX] start_distance = 0; // Regel 2: Abstand zu Beginn der letzten Sekunde MANUAL
-int[0, 1] spent = 0;                     // Regel 2: Akkuverbrauch seit Beginn der letzten Sekunde MANUAL
-int[-1, 1] lead = 0;                     // Regel 3: Akkuverlust minus Abstandsverlust seit Beginn des Rueckwegs
+int[0, DISTANCE_MAX] manual_start_distance = 0; // Abstand zu Beginn der letzten Sekunde freier Fahrt (MANUAL)
+int[0, 1] overrun_battery_used = 0;             // Akkuverbrauch seit Beginn der letzten Sekunde MANUAL (fuer Nachlauf)
+int[-1, 1] rounding_offset = 0;                 // Rundungsversatz auf dem Rueckweg: Akkuverlust minus Abstandsverlust
 
-// Regel 1 (hoechstens 1 je Sekunde, ueber select) und Wertebereiche: Akku nicht unter 0,
-// Abstand von 0 bis DISTANCE_MAX. Keine Grenze verlangt, dass der Akku reicht oder das Gebiet eingehalten wird.
-bool possible(int db, int dd)
+// Grundbedingung fuer jeden 1-Sekunden-Schritt: Akku bleibt >= 0, Abstand bleibt in [0, DISTANCE_MAX].
+// Keine Grenze erzwingt dabei R7 oder R12 (DISTANCE_MAX = 5 erlaubt ein Verlassen des Gebiets).
+bool step_within_bounds(int battery_drop, int distance_delta)
 {
-    return db &lt;= battery and distance + dd &gt;= 0 and distance + dd &lt;= DISTANCE_MAX;
+    return battery_drop &lt;= battery
+        and distance + distance_delta &gt;= 0
+        and distance + distance_delta &lt;= DISTANCE_MAX;
 }
 
-void move(int db, int dd)
+void apply_step(int battery_drop, int distance_delta)
 {
-    battery = battery - db;
-    distance = distance + dd;
+    battery = battery - battery_drop;
+    distance = distance + distance_delta;
 }
 
-// Fahrt (MANUAL), Regel 1: Der Fahrer faehrt frei. Jede Sekunde MANUAL kann die letzte sein;
-// deshalb merkt sich der Rover ihren Beginn fuer den Nachlauf.
-void drive(int db, int dd)
+// Freie Fahrt (MANUAL): Der Fahrer darf beliebig fahren. Da jede Sekunde MANUAL die letzte vor einem
+// Wechsel zu STOP oder RETURN sein kann, merken wir uns Startabstand und Verbrauch fuer den Nachlauf.
+void apply_manual_drive(int battery_drop, int distance_delta)
 {
-    start_distance = distance;
-    spent = db;
-    move(db, dd);
+    manual_start_distance = distance;
+    overrun_battery_used = battery_drop;
+    apply_step(battery_drop, distance_delta);
 }
 
-// Nachlauf, Regel 2: Vom Beginn der letzten Sekunde MANUAL bis zum Ende des Nachlaufs sinkt der Akku
-// insgesamt um hoechstens 1, und der Abstand steigt insgesamt um hoechstens 1.
-// Abstand 0 heisst: Der Rover steht in der Basiszone (A2). Dann ist der Nachlauf vorbei (A3), und der Rover
-// bleibt stehen (A4, A5); nichts aendert sich mehr.
-bool overrun_ok(int db, int dd)
+// Nachlauf (OVERRUN): Seit Beginn der letzten Sekunde MANUAL verliert der Rover insgesamt hoechstens
+// 1 Energieeinheit und entfernt sich hoechstens 1 Wegeinheit weiter (A3). Bei Abstand 0 steht er bereits.
+bool overrun_allowed(int battery_drop, int distance_delta)
 {
-    return possible(db, dd) and spent + db &lt;= 1 and distance + dd &lt;= start_distance + 1
-        and (distance &gt; 0 or (db == 0 and dd == 0));
+    return step_within_bounds(battery_drop, distance_delta)
+        and overrun_battery_used + battery_drop &lt;= 1
+        and distance + distance_delta &lt;= manual_start_distance + 1
+        and (distance &gt; 0 or (battery_drop == 0 and distance_delta == 0));
 }
 
-void overrun(int db, int dd)
+void apply_overrun(int battery_drop, int distance_delta)
 {
-    spent = spent + db;
-    move(db, dd);
+    overrun_battery_used = overrun_battery_used + battery_drop;
+    apply_step(battery_drop, distance_delta);
 }
 
-// Rueckweg, Regel 3, mit l = lead vor dieser Sekunde (0 zu Beginn des Rueckwegs):
-// - Der Abstand steigt nicht. In der Basiszone (Abstand 0) bleibt der Rover stehen.
-// - Akku und Abstand sinken im Wechsel: Keiner eilt dem anderen um mehr als 1 voraus.
-// - Ankunft (Abstand 0): Der Akku hat seit Beginn des Rueckwegs hoechstens so viel verloren wie der Abstand.
-// - A8 (nur wenn progress_assumed): Unterwegs aendert sich jede Sekunde etwas. Weil keiner dem anderen
-//   um mehr als 1 vorauseilen darf, sinkt der Abstand dann spaetestens in jeder dritten Sekunde.
-bool homing_ok(int l, int db, int dd)
+// Rueckweg (HOMING), mit current_offset = Rundungsversatz vor dieser Sekunde (0 zu Beginn des Rueckwegs):
+// - Der Abstand steigt nicht (distance_delta &lt;= 0); an der Basis (Abstand 0) steht der Rover.
+// - Akku und Abstand sinken im Wechsel (Versatz bleibt in [-1, 1]).
+// - Bei Ankunft (Abstand 0) hat der Akku hoechstens so viel verloren wie der Abstand (Versatz &lt;= 0).
+// - Unter Normalbedingungen (progress_assumed) aendert sich unterwegs jede Sekunde Akku oder Abstand.
+bool return_step_allowed(int current_offset, int battery_drop, int distance_delta)
 {
-    return possible(db, dd) and dd &lt;= 0
-        and (distance &gt; 0 or db == 0)
-        and l + db + dd &gt;= -1 and l + db + dd &lt;= 1
-        and (distance + dd &gt; 0 or l + db + dd &lt;= 0)
-        and (not progress_assumed or distance == 0 or db - dd &gt; 0);
+    return step_within_bounds(battery_drop, distance_delta)
+        and distance_delta &lt;= 0
+        and (distance &gt; 0 or battery_drop == 0)
+        and current_offset + battery_drop + distance_delta &gt;= -1
+        and current_offset + battery_drop + distance_delta &lt;= 1
+        and (distance + distance_delta &gt; 0 or current_offset + battery_drop + distance_delta &lt;= 0)
+        and (not progress_assumed or distance == 0 or battery_drop - distance_delta &gt; 0);
 }
 
-void homing(int l, int db, int dd)
+void apply_return_step(int current_offset, int battery_drop, int distance_delta)
 {
-    lead = l + db + dd;
-    move(db, dd);
+    rounding_offset = current_offset + battery_drop + distance_delta;
+    apply_step(battery_drop, distance_delta);
 }</declaration>
 		<location id="rv0" x="0" y="0">
-			<name x="-30" y="20">STANDING</name>
+			<name x="-40" y="-44">STANDING</name>
 		</location>
-		<location id="rv1" x="480" y="0">
-			<name x="450" y="20">DRIVING</name>
+		<location id="rv1" x="1600" y="0">
+			<name x="1565" y="-44">DRIVING</name>
 		</location>
-		<location id="rv2" x="480" y="360">
-			<name x="450" y="386">OVERRUN</name>
+		<location id="rv2" x="1600" y="1200">
+			<name x="1565" y="1226">OVERRUN</name>
 		</location>
-		<location id="rv3" x="0" y="360">
-			<name x="-30" y="386">HOMING</name>
+		<location id="rv3" x="0" y="1200">
+			<name x="-35" y="1226">HOMING</name>
 		</location>
 		<init ref="rv0"/>
 		<transition id="rv_t1">
 			<source ref="rv0"/>
 			<target ref="rv1"/>
-			<label kind="select" x="130" y="-150">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="130" y="-126">actuator_command == MANUAL and possible(db, dd)</label>
-			<label kind="synchronisation" x="130" y="-102">tick?</label>
-			<label kind="assignment" x="130" y="-78">drive(db, dd)</label>
-			<nail x="160" y="-60"/>
-			<nail x="320" y="-60"/>
+			<label kind="select" x="560" y="-320">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="560" y="-276">actuator_command == MANUAL
+and step_within_bounds(battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="560" y="-232">tick?</label>
+			<label kind="assignment" x="560" y="-208">apply_manual_drive(battery_drop, distance_delta)</label>
+			<nail x="450" y="-140"/>
+			<nail x="1150" y="-140"/>
 		</transition>
 		<transition id="rv_t2">
 			<source ref="rv1"/>
 			<target ref="rv1"/>
-			<label kind="select" x="580" y="-150">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="580" y="-126">actuator_command == MANUAL and possible(db, dd)</label>
-			<label kind="synchronisation" x="580" y="-102">tick?</label>
-			<label kind="assignment" x="580" y="-78">drive(db, dd)</label>
-			<nail x="560" y="-80"/>
-			<nail x="640" y="-20"/>
+			<label kind="select" x="1790" y="-170">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="1790" y="-126">actuator_command == MANUAL
+and step_within_bounds(battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="1790" y="-82">tick?</label>
+			<label kind="assignment" x="1790" y="-58">apply_manual_drive(battery_drop, distance_delta)</label>
+			<nail x="1680" y="-130"/>
+			<nail x="1760" y="-40"/>
 		</transition>
 		<transition id="rv_t3">
 			<source ref="rv2"/>
 			<target ref="rv1"/>
-			<label kind="select" x="650" y="150">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="650" y="174">actuator_command == MANUAL and possible(db, dd)</label>
-			<label kind="synchronisation" x="650" y="198">tick?</label>
-			<label kind="assignment" x="650" y="222">drive(db, dd)</label>
-			<nail x="640" y="240"/>
-			<nail x="640" y="120"/>
+			<label kind="select" x="2090" y="520">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="2090" y="564">actuator_command == MANUAL
+and step_within_bounds(battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="2090" y="608">tick?</label>
+			<label kind="assignment" x="2090" y="632">apply_manual_drive(battery_drop, distance_delta)</label>
+			<nail x="2060" y="950"/>
+			<nail x="2060" y="250"/>
 		</transition>
 		<transition id="rv_t4">
 			<source ref="rv3"/>
 			<target ref="rv1"/>
-			<label kind="select" x="140" y="110">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="140" y="134">actuator_command == MANUAL and possible(db, dd)</label>
-			<label kind="synchronisation" x="140" y="158">tick?</label>
-			<label kind="assignment" x="140" y="182">drive(db, dd)</label>
-			<nail x="180" y="260"/>
-			<nail x="380" y="60"/>
+			<label kind="select" x="130" y="190">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="130" y="234">actuator_command == MANUAL
+and step_within_bounds(battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="130" y="278">tick?</label>
+			<label kind="assignment" x="130" y="302">apply_manual_drive(battery_drop, distance_delta)</label>
+			<nail x="560" y="360"/>
 		</transition>
 		<transition id="rv_t5">
 			<source ref="rv1"/>
 			<target ref="rv2"/>
-			<label kind="select" x="490" y="150">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="490" y="174">actuator_command != MANUAL and overrun_ok(db, dd)</label>
-			<label kind="synchronisation" x="490" y="198">tick?</label>
-			<label kind="assignment" x="490" y="222">overrun(db, dd)</label>
+			<label kind="select" x="1570" y="520">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="1570" y="564">actuator_command != MANUAL
+and overrun_allowed(battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="1570" y="608">tick?</label>
+			<label kind="assignment" x="1570" y="632">apply_overrun(battery_drop, distance_delta)</label>
+			<nail x="1540" y="350"/>
+			<nail x="1540" y="850"/>
 		</transition>
 		<transition id="rv_t6">
 			<source ref="rv2"/>
 			<target ref="rv2"/>
-			<label kind="select" x="560" y="450">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="560" y="474">actuator_command != MANUAL and not progress_assumed
-and overrun_ok(db, dd)</label>
-			<label kind="synchronisation" x="560" y="522">tick?</label>
-			<label kind="assignment" x="560" y="546">overrun(db, dd)</label>
-			<nail x="560" y="440"/>
-			<nail x="640" y="400"/>
+			<label kind="select" x="1790" y="1210">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="1790" y="1254">actuator_command != MANUAL
+and not progress_assumed
+and overrun_allowed(battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="1790" y="1316">tick?</label>
+			<label kind="assignment" x="1790" y="1340">apply_overrun(battery_drop, distance_delta)</label>
+			<nail x="1760" y="1240"/>
+			<nail x="1680" y="1330"/>
 		</transition>
 		<transition id="rv_t7">
 			<source ref="rv1"/>
 			<target ref="rv0"/>
-			<label kind="guard" x="190" y="50">actuator_command == STOP</label>
-			<label kind="synchronisation" x="190" y="74">tick?</label>
-			<nail x="320" y="40"/>
-			<nail x="160" y="40"/>
+			<label kind="guard" x="690" y="95">actuator_command == STOP</label>
+			<label kind="synchronisation" x="690" y="119">tick?</label>
+			<nail x="1200" y="80"/>
+			<nail x="400" y="80"/>
 		</transition>
 		<transition id="rv_t8">
 			<source ref="rv2"/>
 			<target ref="rv0"/>
-			<label kind="guard" x="260" y="190">actuator_command == STOP</label>
-			<label kind="synchronisation" x="260" y="214">tick?</label>
-			<nail x="240" y="180"/>
+			<label kind="guard" x="1050" y="270">actuator_command == STOP</label>
+			<label kind="synchronisation" x="1050" y="294">tick?</label>
+			<nail x="1040" y="360"/>
 		</transition>
 		<transition id="rv_t9">
 			<source ref="rv3"/>
 			<target ref="rv0"/>
-			<label kind="guard" x="-250" y="170">actuator_command == STOP</label>
-			<label kind="synchronisation" x="-250" y="194">tick?</label>
-			<nail x="-40" y="240"/>
-			<nail x="-40" y="120"/>
+			<label kind="guard" x="-430" y="570">actuator_command == STOP</label>
+			<label kind="synchronisation" x="-430" y="594">tick?</label>
+			<nail x="-180" y="950"/>
+			<nail x="-180" y="250"/>
 		</transition>
 		<transition id="rv_t10">
 			<source ref="rv0"/>
 			<target ref="rv3"/>
-			<label kind="select" x="50" y="30">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="50" y="54">actuator_command == RETURN and homing_ok(0, db, dd)</label>
-			<label kind="synchronisation" x="50" y="78">tick?</label>
-			<label kind="assignment" x="50" y="102">homing(0, db, dd)</label>
-			<nail x="40" y="120"/>
-			<nail x="40" y="240"/>
+			<label kind="select" x="90" y="520">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="90" y="564">actuator_command == RETURN
+and return_step_allowed(0, battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="90" y="608">tick?</label>
+			<label kind="assignment" x="90" y="632">apply_return_step(0, battery_drop, distance_delta)</label>
+			<nail x="60" y="250"/>
+			<nail x="60" y="950"/>
 		</transition>
 		<transition id="rv_t11">
 			<source ref="rv1"/>
 			<target ref="rv3"/>
-			<label kind="select" x="230" y="240">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="230" y="264">actuator_command == RETURN and homing_ok(0, db, dd)</label>
-			<label kind="synchronisation" x="230" y="288">tick?</label>
-			<label kind="assignment" x="230" y="312">homing(0, db, dd)</label>
-			<nail x="300" y="300"/>
+			<label kind="select" x="720" y="870">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="720" y="914">actuator_command == RETURN
+and return_step_allowed(0, battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="720" y="958">tick?</label>
+			<label kind="assignment" x="720" y="982">apply_return_step(0, battery_drop, distance_delta)</label>
+			<nail x="1040" y="840"/>
 		</transition>
 		<transition id="rv_t12">
 			<source ref="rv2"/>
 			<target ref="rv3"/>
-			<label kind="select" x="120" y="430">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="120" y="454">actuator_command == RETURN and homing_ok(0, db, dd)</label>
-			<label kind="synchronisation" x="120" y="478">tick?</label>
-			<label kind="assignment" x="120" y="502">homing(0, db, dd)</label>
-			<nail x="320" y="420"/>
-			<nail x="160" y="420"/>
+			<label kind="select" x="560" y="1365">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="560" y="1409">actuator_command == RETURN
+and return_step_allowed(0, battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="560" y="1453">tick?</label>
+			<label kind="assignment" x="560" y="1477">apply_return_step(0, battery_drop, distance_delta)</label>
+			<nail x="1150" y="1340"/>
+			<nail x="450" y="1340"/>
 		</transition>
 		<transition id="rv_t13">
 			<source ref="rv3"/>
 			<target ref="rv3"/>
-			<label kind="select" x="-420" y="440">db : int[0, 1], dd : int[-1, 1]</label>
-			<label kind="guard" x="-420" y="464">actuator_command != MANUAL and homing_ok(lead, db, dd)</label>
-			<label kind="synchronisation" x="-420" y="488">tick?</label>
-			<label kind="assignment" x="-420" y="512">homing(lead, db, dd)</label>
-			<nail x="-80" y="440"/>
-			<nail x="-140" y="380"/>
+			<label kind="select" x="-720" y="1210">battery_drop : int[0, 1],
+distance_delta : int[-1, 1]</label>
+			<label kind="guard" x="-720" y="1254">actuator_command != MANUAL
+and return_step_allowed(rounding_offset, battery_drop, distance_delta)</label>
+			<label kind="synchronisation" x="-720" y="1298">tick?</label>
+			<label kind="assignment" x="-720" y="1322">apply_return_step(rounding_offset, battery_drop, distance_delta)</label>
+			<nail x="-160" y="1240"/>
+			<nail x="-80" y="1330"/>
 		</transition>
 	</template>
-	<system>// Ein Lauf: Umgebung (Taktgeber, Heartbeats, Arbitrierung), Rover (Bewegung), Missionssteuerung,
-// Sicherheitssteuerung.
-environment        = Environment();
-rover              = Rover();
-mission_controller = MissionController();
-safety_controller  = SafetyController();
+	<system>// Ein Lauf: Umgebung (Takt/Heartbeats + Fahrzeugphysik), Missionssteuerung und Sicherheitssteuerung.
+clock_and_heartbeat = ClockAndHeartbeat();
+rover_physics       = RoverPhysics();
+mission_controller  = MissionController();
+safety_controller   = SafetyController();
 
-system environment, rover, mission_controller, safety_controller;</system>
+system clock_and_heartbeat, rover_physics, mission_controller, safety_controller;</system>
 	<queries>
 	</queries>
 </nta>

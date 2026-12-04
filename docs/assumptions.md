@@ -106,7 +106,7 @@ ganzen Zahlen drei Regeln:
    Beginn des Rückwegs höchstens so viel verloren wie der Abstand.
 
 Die Regeln beschreiben nur, wie sich der Rover bewegt. Keine sagt etwas über den Spielraum oder die Steuerung. Sie
-bilden im UPPAAL-Modell die Umgebung (Automat `Rover`), mit Fahrt, Nachlauf, Rückweg und Stand als eigenen
+bilden im UPPAAL-Modell die Umgebung (Automat `RoverPhysics`), mit Fahrt, Nachlauf, Rückweg und Stand als eigenen
 Abschnitten. Dafür gilt:
 
 - In jeder Sekunde darf die Umgebung jede Änderung wählen, die die Regeln erlauben, auch im Nachlauf nach dem Wechsel

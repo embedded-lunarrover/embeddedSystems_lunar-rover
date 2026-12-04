@@ -8,7 +8,7 @@ docs/interfaces.md with the core simulation of docs/assumptions.md as environmen
 reproduces the key events, measured values and end states of all scenarios
 S1-S13 from docs/scenarios.md. This also checks the guards and actions of the
 model against the documented behavior. The abstract environment of the UPPAAL
-model (template Rover) is not translated; it is only used for verification.
+model (template RoverPhysics) is not translated; it is only used for verification.
 The module is written to a temporary directory; generated/ is not touched.
 """
 

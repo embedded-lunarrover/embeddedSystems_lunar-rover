@@ -13,8 +13,8 @@ Das Modell besteht aus vier Automaten:
 |---|---|
 | `MissionController` | Missionssteuerung |
 | `SafetyController` | Sicherheitssteuerung mit Watchdog |
-| `Environment` | Takt, Heartbeats und Arbitrierung |
-| `Rover` | Bewegung des Rovers: wie sich Akkustand und Abstand ändern |
+| `ClockAndHeartbeat` | Takt, Heartbeats und Arbitrierung |
+| `RoverPhysics` | Fahrzeugphysik des Rovers: wie sich Akkustand und Abstand ändern |
 
 Die Steuerungen reagieren nur auf zwei Taktsignale: `step` (rechnen) und `tick` (eine Sekunde ist vorbei). Zeit
 vergeht nur, während der Rover den Befehl ausführt. In den Diagrammen sind Pfeile mit „wann / was dann passiert“
@@ -71,7 +71,7 @@ Arbitrierung: Ohne Freigabe wird der Befehl `STOP`, sonst gleich dem Fahrwunsch.
 
 ```mermaid
 stateDiagram-v2
-  %% template: Environment
+  %% template: ClockAndHeartbeat
   direction LR
   state "Einschalten (POWER_ON)" as POWER_ON
   state "Steuerungen entscheiden (COMPUTE)" as COMPUTE
@@ -107,7 +107,7 @@ Abschnitte einer Fahrt; sie geben an, wie sich der Rover in der letzten Sekunde 
 
 ```mermaid
 stateDiagram-v2
-  %% template: Rover
+  %% template: RoverPhysics
   direction LR
   state "Stand (STANDING)" as STANDING
   state "Fahrt (DRIVING)" as DRIVING
@@ -181,8 +181,8 @@ dieselben Zustände, Bedingungen und Aktionen. So entsprechen sich die Teile:
 | Sicherheitssteuerung | Automat `SafetyController` | `safety_controller.ysc` | erzeugte Klasse `SafetyController` |
 | „Jetzt rechnen“ | Signal `step` | Ereignis `step` | Aufruf `step()` |
 | „Eine Sekunde ist vorbei“ | Signal `tick` | Ereignis `tick`, nur bei der Sicherheitssteuerung | Aufruf `tick()` |
-| Arbitrierung | Funktion im Automaten `Environment` | gibt es nicht | von Hand geschrieben in `simulation/controllers.py` |
-| Umgebung | Automaten `Environment` und `Rover` | gibt es nicht | `simulation/runtime.py` |
+| Arbitrierung | Funktion im Automaten `ClockAndHeartbeat` | gibt es nicht | von Hand geschrieben in `simulation/controllers.py` |
+| Umgebung | Automaten `ClockAndHeartbeat` und `RoverPhysics` | gibt es nicht | `simulation/runtime.py` |
 
 Die Fassungen unterscheiden sich in einigen Punkten. Im UPPAAL-Modell vergeht wirklich Zeit, genau eine Zeiteinheit
 pro Sekunde. Statecharts und Code kennen keine Uhr. Bei ihnen ist eine Sekunde einfach ein Aufruf von `step()` und
@@ -204,9 +204,9 @@ aus dem UPPAAL-Modell nach Python übersetzen lassen und S1 bis S13 bestehen.
 | Anforderung | Stelle im Modell |
 |---|---|
 | R1, R2, R3, R11 | Missionssteuerung: Bedingungen der drei Wechsel und Fahrwünsche |
-| R4 | Arbitrierung im Automaten `Environment` |
-| R5, R6, R8, R9 | Sicherheitssteuerung; Heartbeats im Automaten `Environment` |
-| R7, R12 | Bedingung der Missionssteuerung zusammen mit Nachlauf und Rückweg im Automaten `Rover` |
+| R4 | Arbitrierung im Automaten `ClockAndHeartbeat` |
+| R5, R6, R8, R9 | Sicherheitssteuerung; Heartbeats im Automaten `ClockAndHeartbeat` |
+| R7, R12 | Bedingung der Missionssteuerung zusammen mit Nachlauf und Rückweg im Automaten `RoverPhysics` |
 | R10 | ganzer Ablauf unter Normalbedingungen, siehe Abschnitt Fortschritt |
 
 ## Grenzen des Modells
