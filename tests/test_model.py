@@ -1,11 +1,12 @@
 """Stage 02 structural checks of the formal model (models/uppaal/lunar_rover.xml).
 
 These tests need no verifyta. They check the structure of the model, that its
-parameters equal docs/assumptions.md, and that the plain-language state diagrams
-in docs/models.md have the same states, initial state and transitions as the
-model. Guards and actions are checked by behavior in
-tests/test_codegen_feasibility.py (all scenarios). Formal verification of the
-requirements is Stage 03.
+parameters, states, commands and Mission Controller conditions equal docs/assumptions.md
+and docs/interfaces.md, that the value ranges do not already enforce R7 and R12, and
+that the plain-language state diagrams in docs/models.md have the same states,
+initial state and transitions as the model. Guards and actions are also checked by
+behavior in tests/test_codegen_feasibility.py (all scenarios). Formal verification
+of the requirements is Stage 03.
 """
 
 import re
@@ -19,12 +20,15 @@ ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "models" / "uppaal" / "lunar_rover.xml"
 MODELS_DOC = ROOT / "docs" / "models.md"
 ASSUMPTIONS_DOC = ROOT / "docs" / "assumptions.md"
+INTERFACES_DOC = ROOT / "docs" / "interfaces.md"
 
 TEMPLATES = {
     "MissionController": "mission_controller",
     "SafetyController": "safety_controller",
     "Environment": "environment",
+    "Rover": "rover",
 }
+ENVIRONMENT = ("Environment", "Rover")
 CONTROLLERS = ("MissionController", "SafetyController")
 
 
@@ -92,12 +96,16 @@ def _doc_diagrams() -> dict:
     return automata
 
 
-def test_model_has_exactly_the_three_automata(nta, templates):
+def test_model_has_exactly_the_four_automata(nta, templates):
     assert set(templates) == set(TEMPLATES)
     system = _text(nta.find("system"))
     for template, instance in TEMPLATES.items():
         assert re.search(rf"\b{instance}\s*=\s*{template}\(\);", system)
-    assert "system environment, mission_controller, safety_controller;" in system
+    assert "system environment, rover, mission_controller, safety_controller;" in system
+
+
+def test_exactly_seven_controller_states(templates):
+    assert sum(len(templates[name].findall("location")) for name in CONTROLLERS) == 7
 
 
 @pytest.mark.parametrize("name", list(TEMPLATES))
@@ -138,6 +146,18 @@ def test_controllers_have_no_clocks_and_never_block_time(templates, name):
         assert not [lab for lab in loc.findall("label") if lab.get("kind") == "invariant"]
 
 
+def test_rover_only_reacts_to_tick_and_never_blocks_time(templates):
+    # The rover changes battery and distance only at the end of a second (step 4, docs/interfaces.md).
+    rover = templates["Rover"]
+    assert not re.search(r"\bclock\b", _text(rover.find("declaration")))
+    for loc in rover.findall("location"):
+        assert loc.find("committed") is None and loc.find("urgent") is None
+        assert not [lab for lab in loc.findall("label") if lab.get("kind") == "invariant"]
+    for transition in rover.findall("transition"):
+        syncs = [_text(lab) for lab in transition.findall("label") if lab.get("kind") == "synchronisation"]
+        assert syncs == ["tick?"]
+
+
 def test_time_passes_only_in_execute(templates):
     for loc in templates["Environment"].findall("location"):
         name = loc.findtext("name")
@@ -148,12 +168,70 @@ def test_time_passes_only_in_execute(templates):
             assert loc.find("committed") is not None, name
 
 
-def test_parameters_match_assumptions(nta):
+def _parameters(nta) -> dict[str, int]:
     declarations = _text(nta.find("declaration"))
-    model = {k: int(v) for k, v in re.findall(r"const int (\w+)\s*=\s*(\d+);", declarations)}
-    documented = dict(
-        re.findall(r"^\| `(\w+)` \| (?:Feld )?(\d+) ", ASSUMPTIONS_DOC.read_text(), re.M)
-    )
-    assert set(model) == {"BASE_POSITION", "TARGET_POSITION", "BATTERY_MAX", "BATTERY_LOW", "WATCHDOG_TIMEOUT"}
+    return {k: int(v) for k, v in re.findall(r"const int (\w+)\s*=\s*(\d+);", declarations)}
+
+
+def test_parameters_match_assumptions(nta):
+    model = _parameters(nta)
+    documented = dict(re.findall(r"^\| `(\w+)` \| (\d+) ", ASSUMPTIONS_DOC.read_text(), re.M))
+    assert set(model) == {"AREA_LIMIT", "BATTERY_MAX", "BATTERY_RESERVE", "WATCHDOG_TIMEOUT"}
     for name, value in model.items():
         assert int(documented[name]) == value, name
+    # Conditions on the values (docs/assumptions.md, Parameter)
+    assert model["AREA_LIMIT"] >= 1
+    assert model["BATTERY_RESERVE"] >= 0
+    assert model["BATTERY_RESERVE"] + 2 <= model["BATTERY_MAX"]
+    assert int(documented["HEARTBEAT_PERIOD"]) < model["WATCHDOG_TIMEOUT"] - 1
+
+
+def test_value_ranges_do_not_enforce_r7_and_r12(nta, templates):
+    """docs/assumptions.md: the distance must be able to exceed AREA_LIMIT and the battery to fall below the
+    distance, otherwise R7 and R12 would hold trivially. Initial battery: every value 0..BATTERY_MAX."""
+    declarations = _text(nta.find("declaration"))
+    assert "const int DISTANCE_MAX = AREA_LIMIT + 1;" in declarations
+    assert "int[0, DISTANCE_MAX] distance = 0;" in declarations
+    assert "int[0, BATTERY_MAX] battery = BATTERY_MAX;" in declarations
+    selects = [_text(lab) for lab in templates["Environment"].iter("label") if lab.get("kind") == "select"]
+    assert any("initial_battery : int[0, BATTERY_MAX]" in s for s in selects)
+
+
+def test_states_and_commands_match_interfaces(nta, templates):
+    text = INTERFACES_DOC.read_text()
+    for name, doc_type in (("MissionController", "MissionState"), ("SafetyController", "SafetyState")):
+        documented = re.search(rf"`{doc_type}` = (.+)", text).group(1)
+        assert set(re.findall(r"`(\w+)`", documented)) == set(_names(templates[name]).values())
+    declarations = _text(nta.find("declaration"))
+    model = dict(re.findall(r"const Command (\w+)\s*=\s*(\d+);", declarations))
+    documented = re.search(r"`Command` = (.+?)\n(?!\s)", text, re.S).group(1)
+    assert set(model) == set(re.findall(r"`(\w+)` \(", documented)) == {"STOP", "MANUAL", "RETURN"}
+    assert sorted(model.values()) == ["0", "1", "2"]
+
+
+def _doc_condition(cell: str) -> str:
+    """A condition from the table in docs/interfaces.md in UPPAAL syntax."""
+    cell = cell.replace("`", "").replace("≤", "<=").replace("≥", ">=")
+    cell = re.sub(r"(?<![<>=!])=(?!=)", "==", cell)
+    return " ".join(cell.replace(" und ", " and ").replace(" oder ", " or ").split())
+
+
+def test_mission_controller_matches_interfaces(templates):
+    """Transitions, conditions and mission_request of the MC equal docs/interfaces.md (Schritt der MC)."""
+    text = INTERFACES_DOC.read_text()
+    section = text.split("## Schritt der Missionssteuerung")[1].split("\n## ")[0]
+    documented = {(src, dst): _doc_condition(cond) for src, dst, cond in
+                  re.findall(r"^\| `(\w+)` \| `(\w+)` \| (.+?) \|$", section, re.M)}
+    requests = {}
+    for states, request in re.findall(r"^\| ((?:`\w+`(?:, )?)+) \| `(\w+)` \|$", section, re.M):
+        requests.update({state: request for state in re.findall(r"`(\w+)`", states)})
+    template = templates["MissionController"]
+    names = _names(template)
+    model = {}
+    for transition in template.findall("transition"):
+        labels = {lab.get("kind"): _text(lab) for lab in transition.findall("label")}
+        target = names[transition.find("target").get("ref")]
+        model[(names[transition.find("source").get("ref")], target)] = labels["guard"]
+        assert labels["assignment"] == f"mission_request = {requests[target]}"
+    assert model == documented
+    assert requests[names[template.find("init").get("ref")]] == "STOP"

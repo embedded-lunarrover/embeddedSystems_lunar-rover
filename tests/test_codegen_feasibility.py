@@ -4,9 +4,11 @@ The assignment asks to check early whether the tool chain supports the code
 export. This is NOT the Stage 04 generator. It shows that MC, SC and
 arbitrate() can be translated mechanically from models/uppaal/lunar_rover.xml into a
 runnable Python module, and that this module, driven second by second as in
-docs/interfaces.md, reproduces the key events and end states of all scenarios
-S1-S11 from docs/scenarios.md. This also checks the guards and actions of the
-model against the documented behavior.
+docs/interfaces.md with the core simulation of docs/assumptions.md as environment,
+reproduces the key events, measured values and end states of all scenarios
+S1-S13 from docs/scenarios.md. This also checks the guards and actions of the
+model against the documented behavior. The abstract environment of the UPPAAL
+model (template Rover) is not translated; it is only used for verification.
 The module is written to a temporary directory; generated/ is not touched.
 """
 
@@ -110,8 +112,22 @@ def gen(tmp_path_factory):
     return module
 
 
-def run(gen, initial_battery: int, missing: set[int], last_second: int = 20) -> list[dict]:
-    """Minimal hand-written cycle from docs/interfaces.md around the generated code."""
+# Driver inputs of the core simulation (docs/assumptions.md, Kernsimulation; docs/scenarios.md).
+HALT, WEG, HIN = "HALT", "WEG", "HIN"
+
+
+def s1_driver(second: int) -> str:
+    """S1 and every scenario that runs 'wie S1': 0-2 WEG, 3 HALT, 4 HIN, from 5 WEG."""
+    return {3: HALT, 4: HIN}.get(second, WEG)
+
+
+def always_weg(second: int) -> str:
+    return WEG
+
+
+def run(gen, initial_battery: int, missing: set[int], last_second: int = 20, driver=s1_driver) -> list[dict]:
+    """Minimal hand-written cycle from docs/interfaces.md around the generated code, with the core simulation
+    of docs/assumptions.md as environment (no overrun, battery and distance change in the same second)."""
     signals, mission, safety = gen.Signals(), gen.MissionController(), gen.SafetyController()
     signals.battery = initial_battery
     log = []
@@ -122,7 +138,8 @@ def run(gen, initial_battery: int, missing: set[int], last_second: int = 20) -> 
         signals.actuator_command = gen.arbitrate(signals.mission_request, signals.move_permitted)  # 3. arbitrate
         log.append(dict(
             second=second,
-            position=signals.position,
+            driver_input=driver(second),
+            distance=signals.distance,
             battery=signals.battery,
             mission_state=mission.state,
             safety_state=safety.state,
@@ -131,11 +148,13 @@ def run(gen, initial_battery: int, missing: set[int], last_second: int = 20) -> 
             move_permitted=signals.move_permitted,
             actuator_command=signals.actuator_command,
         ))
-        if signals.battery > 0:                                                               # 4. execute
-            if signals.actuator_command == gen.FORWARD and signals.position < gen.TARGET_POSITION:
-                signals.position, signals.battery = signals.position + 1, signals.battery - 1
-            elif signals.actuator_command == gen.BACKWARD and signals.position > gen.BASE_POSITION:
-                signals.position, signals.battery = signals.position - 1, signals.battery - 1
+        step = 0                                                                              # 4. execute
+        if signals.actuator_command == gen.MANUAL:
+            step = {HALT: 0, WEG: +1, HIN: -1}[driver(second)]
+        elif signals.actuator_command == gen.RETURN:
+            step = -1
+        if signals.battery > 0 and step != 0 and signals.distance + step >= 0:                # at the base, HIN = HALT
+            signals.distance, signals.battery = signals.distance + step, signals.battery - 1
         mission.tick(signals)                                                                 # 5. count
         safety.tick(signals)
     return log
@@ -148,36 +167,58 @@ def first(log, key, value) -> int:
 def test_generated_module_has_the_model_structure(gen):
     assert gen.MissionController().state == "IDLE"
     assert gen.SafetyController().state == "INIT" and gen.SafetyController().watchdog_counter == 0
-    assert gen.arbitrate(gen.FORWARD, False) == gen.STOP
-    assert gen.arbitrate(gen.BACKWARD, True) == gen.BACKWARD
+    assert gen.arbitrate(gen.MANUAL, False) == gen.STOP
+    assert gen.arbitrate(gen.RETURN, False) == gen.STOP
+    assert gen.arbitrate(gen.MANUAL, True) == gen.MANUAL
+    assert gen.arbitrate(gen.RETURN, True) == gen.RETURN
 
 
+EXPL = ("mission_state", "EXPLORING")
 RET = ("mission_state", "RETURNING")
 DONE = ("mission_state", "COMPLETED")
 ESTOP = ("safety_state", "EMERGENCY_STOP")
 OPER = ("safety_state", "OPERATIONAL")
 
 
-# docs/scenarios.md: start battery, missing heartbeats, {event: second}, end state (MC, SC, field, battery)
+# docs/scenarios.md: start battery, missing heartbeats, {event: second}, end state (MC, SC, distance, battery).
+# Driver inputs: DRIVERS below, otherwise as in S1.
 SCENARIOS = [
-    ("S1", 100, set(), {OPER: 1, RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 90)),
-    ("S2", 9, set(), {RET: 4, DONE: 7}, ("COMPLETED", "OPERATIONAL", 0, 3)),
-    ("S3", 11, set(), {RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 1)),
-    ("S4", 100, set(range(8, 13)), {ESTOP: 10}, ("RETURNING", "EMERGENCY_STOP", 1, 91)),
-    ("S5", 9, set(range(2, 21)), {RET: 4, ESTOP: 4}, ("RETURNING", "EMERGENCY_STOP", 3, 6)),
-    ("S6", 100, {3}, {RET: 6, DONE: 11}, ("COMPLETED", "OPERATIONAL", 0, 90)),
-    ("S7", 100, {3, 4}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 4, 96)),
-    ("S8", 100, {3, 4, 5}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 4, 96)),
-    ("S9", 100, set(range(1, 21)), {ESTOP: 3}, ("EXPLORING", "EMERGENCY_STOP", 0, 100)),
-    ("S10", 6, set(), {OPER: 1}, ("IDLE", "OPERATIONAL", 0, 6)),
-    ("S11", 100, set(range(9, 21)), {DONE: 11, ESTOP: 11}, ("COMPLETED", "EMERGENCY_STOP", 0, 90)),
+    ("S1", 10, set(), {EXPL: 0, OPER: 1, RET: 7, DONE: 10}, ("COMPLETED", "OPERATIONAL", 0, 2)),
+    ("S2", 6, set(), {EXPL: 0, RET: 3, DONE: 5}, ("COMPLETED", "OPERATIONAL", 0, 2)),
+    ("S3", 9, set(), {RET: 5, DONE: 9}, ("COMPLETED", "OPERATIONAL", 0, 1)),
+    ("S4", 10, set(range(7, 12)), {RET: 7, ESTOP: 9}, ("RETURNING", "EMERGENCY_STOP", 1, 3)),
+    ("S5", 10, set(range(5, 21)), {RET: 7, ESTOP: 7}, ("RETURNING", "EMERGENCY_STOP", 3, 5)),
+    ("S6", 10, {3}, {OPER: 1, RET: 7, DONE: 10}, ("COMPLETED", "OPERATIONAL", 0, 2)),
+    ("S7", 10, {3, 4}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 1, 7)),
+    ("S8", 10, {3, 4, 5}, {ESTOP: 5}, ("EXPLORING", "EMERGENCY_STOP", 1, 7)),
+    ("S9", 10, set(range(1, 21)), {EXPL: 0, ESTOP: 3}, ("EXPLORING", "EMERGENCY_STOP", 0, 10)),
+    ("S10", 2, set(), {OPER: 1}, ("IDLE", "OPERATIONAL", 0, 2)),
+    ("S11", 10, set(range(8, 21)), {DONE: 10, ESTOP: 10}, ("COMPLETED", "EMERGENCY_STOP", 0, 2)),
+    ("S12", 20, set(), {RET: 5, DONE: 9}, ("COMPLETED", "OPERATIONAL", 0, 12)),
+    ("S13", 3, set(), {EXPL: 0, OPER: 1, RET: 2, DONE: 3}, ("COMPLETED", "OPERATIONAL", 0, 1)),
 ]
+DRIVERS = {"S2": always_weg, "S3": always_weg, "S12": always_weg, "S13": always_weg}
+
+# Measured values at the start of the second in which an event happens (docs/scenarios.md): (distance, battery).
+VALUES = {
+    "S1": {3: (2, 8), 7: (3, 5)}, "S2": {3: (2, 4)}, "S3": {5: (4, 5)}, "S4": {9: (1, 3)}, "S5": {7: (3, 5)},
+    "S7": {5: (1, 7)}, "S8": {5: (1, 7)}, "S11": {10: (0, 2)}, "S12": {5: (4, 16)}, "S13": {0: (0, 3), 2: (1, 2)},
+}
 
 
 @pytest.mark.parametrize("scenario, initial_battery, missing, events, final", SCENARIOS)
 def test_generated_code_reproduces_scenario(gen, scenario, initial_battery, missing, events, final):
-    log = run(gen, initial_battery, missing)
+    log = run(gen, initial_battery, missing, driver=DRIVERS.get(scenario, s1_driver))
     for (key, state), second in events.items():
         assert first(log, key, state) == second, scenario
+    for second, values in VALUES.get(scenario, {}).items():
+        assert (log[second]["distance"], log[second]["battery"]) == values, (scenario, second)
     end = log[-1]
-    assert (end["mission_state"], end["safety_state"], end["position"], end["battery"]) == final, scenario
+    assert (end["mission_state"], end["safety_state"], end["distance"], end["battery"]) == final, scenario
+    # S10: the mission never starts; otherwise exactly one mission run (no state after the listed ones)
+    if scenario == "S10":
+        assert {entry["mission_state"] for entry in log} == {"IDLE"}
+    # R11: MANUAL exactly in EXPLORING with permission, in every second
+    for entry in log:
+        manual = entry["mission_state"] == "EXPLORING" and entry["move_permitted"]
+        assert (entry["actuator_command"] == gen.MANUAL) == manual, (scenario, entry["second"])

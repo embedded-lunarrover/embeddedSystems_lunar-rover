@@ -95,5 +95,5 @@ Zur Verifikation gehören außerdem:
 - Gegenbeispiele aus absichtlich fehlerhaften Modellvarianten: eine Arbitrierung ohne Sicherheitsprüfung und eine
   MC, die zu spät umkehrt. Die zweite zeigt, dass das Modell Verstöße gegen R7 und R12 überhaupt erkennen kann.
 
-[models.md](models.md), [verification.md](verification.md), [codegen.md](codegen.md) und
-[simulation.md](simulation.md) beschreiben noch V1. Sie werden in den folgenden Stufen an V2 angepasst.
+[verification.md](verification.md), [codegen.md](codegen.md) und [simulation.md](simulation.md) beschreiben
+noch V1. Sie werden in den folgenden Stufen an V2 angepasst.

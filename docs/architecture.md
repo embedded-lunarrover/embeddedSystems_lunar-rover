@@ -12,7 +12,7 @@ die Rückfahrregel (`RETURN`) oder niemand (`STOP`).
 
 Die Arbitrierung hat keinen Zustand und keinen Timer. Sie ist eine einfache Funktion und keine dritte Steuerung.
 Gegenüber V1 ist sie unverändert; nur die Fahrbefehle heißen jetzt `MANUAL` und `RETURN`. Die formalen Modelle mit
-allen Bedingungen und Aktionen werden in Stufe 02 in [models.md](models.md) beschrieben; dort steht noch V1.
+allen Bedingungen und Aktionen beschreibt [models.md](models.md).
 
 ```mermaid
 flowchart LR

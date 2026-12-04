@@ -1,108 +1,49 @@
-# Formale Modelle (V1)
+# Formale Modelle (V2)
 
-Hier steht, wie der Rover im Modell funktioniert. Das Modell selbst ist die Datei
-[`models/uppaal/lunar_rover.xml`](../models/uppaal/lunar_rover.xml) für das Werkzeug UPPAAL. Dieses Dokument erklärt es in Bildern.
-Für die Codegenerierung sind die beiden Steuerungen zusätzlich als itemis-CREATE-Statecharts abgebildet
-([codegen.md](codegen.md)).
+Das formale Modell steht in [`models/uppaal/lunar_rover.xml`](../models/uppaal/lunar_rover.xml) und ist für das
+Werkzeug UPPAAL geschrieben. Es enthält die beiden Steuerungen und eine Umgebung, in der sie geprüft werden. Für die
+Codegenerierung sind die Steuerungen zusätzlich als Statecharts in itemis CREATE abgebildet. Signale, Parameter und
+der Ablauf einer Sekunde stehen in [interfaces.md](interfaces.md) und [assumptions.md](assumptions.md).
 
-## Systemübersicht
+## Aufbau
 
-```mermaid
-flowchart LR
-  subgraph ENV["Simulierte Umgebung"]
-    ROVER["Rover auf der Strecke<br/>Feld 0 bis 5, Akku"]
-  end
-  subgraph SENS["Sensorsystem"]
-    PS["Positionssensor"]
-    BS["Akkusensor"]
-  end
-  subgraph CTRL["Steuerung"]
-    MC["Missionssteuerung"]
-    SC["Sicherheitssteuerung<br/>mit Watchdog"]
-    ARB{"Arbitrierung"}
-  end
-  subgraph ACT["Aktor"]
-    DRV["Antrieb"]
-  end
-  ROVER -- "Feld" --> PS
-  ROVER -- "Akkustand" --> BS
-  PS -- "Position" --> MC
-  BS -- "Akkustand" --> MC
-  SENS -- "Heartbeat<br/>jede Sekunde" --> SC
-  MC -- "Fahrwunsch" --> ARB
-  SC -- "Freigabe<br/>ja oder nein" --> ARB
-  ARB -- "Befehl" --> DRV
-  DRV -- "fährt ein Feld,<br/>verbraucht Akku" --> ROVER
-```
+Das Modell besteht aus vier Automaten:
 
-- Die **Missionssteuerung** plant die Fahrt: hin zum Ziel, zurück zur Basis.
-- Die **Sicherheitssteuerung** prüft, ob das Sensorsystem noch lebt. Dafür sendet es jede Sekunde einen Heartbeat.
-- Die **Arbitrierung** gibt den Fahrwunsch nur weiter, wenn die Freigabe da ist. Sonst bekommt der Antrieb `STOP`.
-- Die beiden Steuerungen wissen nichts voneinander. Sie treffen sich nur in der Arbitrierung.
+| Automat | Aufgabe |
+|---|---|
+| `MissionController` | Missionssteuerung |
+| `SafetyController` | Sicherheitssteuerung mit Watchdog |
+| `Environment` | Takt, Heartbeats und Arbitrierung |
+| `Rover` | Bewegung des Rovers: wie sich Akkustand und Abstand ändern |
 
-Alles läuft im Sekundentakt: Jede Sekunde wird einmal gemessen, entschieden und gefahren. Die genaue Reihenfolge
-steht in [interfaces.md](interfaces.md).
+Die Steuerungen reagieren nur auf zwei Taktsignale: `step` (rechnen) und `tick` (eine Sekunde ist vorbei). Zeit
+vergeht nur, während der Rover den Befehl ausführt. In den Diagrammen sind Pfeile mit „wann / was dann passiert“
+beschriftet. Passt kein Pfeil, bleibt der Automat in seinem Zustand.
 
-## Normalbetrieb
-
-So läuft eine Mission mit vollem Akku und ohne Störung (Szenario S1):
-
-```mermaid
-flowchart LR
-  A["Sekunde 0<br/>an der Basis<br/>Mission startet"] --> B["Sekunde 1<br/>erster Heartbeat<br/>Freigabe"]
-  B --> C["Sekunde 1 bis 5<br/>Hinfahrt<br/>ein Feld pro Sekunde"]
-  C --> D["Sekunde 6<br/>am Ziel, Feld 5<br/>Umkehr"]
-  D --> E["Sekunde 6 bis 10<br/>Rückfahrt"]
-  E --> F["Sekunde 11<br/>an der Basis<br/>Mission erfüllt"]
-```
-
-Sinkt der Akku auf 6 Energieeinheiten, kehrt der Rover schon vor dem Ziel um (S2). Das reicht immer für den Rückweg.
-
-## Notbetrieb
-
-Bleibt der Heartbeat aus, hält die Sicherheitssteuerung den Rover an:
-
-```mermaid
-flowchart LR
-  H["Heartbeat<br/>bleibt aus"] --> W["Watchdog zählt<br/>1, 2, 3 Sekunden"]
-  W --> N["Sicherheitssteuerung:<br/>Notabschaltung"]
-  N -- "Freigabe: nein" --> A{"Arbitrierung"}
-  M["Missionssteuerung<br/>will weiterfahren"] -. "wird nicht<br/>ausgeführt" .-> A
-  A -- "STOP" --> S["Antrieb<br/>Rover steht"]
-```
-
-- Fehlt nur ein einzelner Heartbeat, passiert nichts. Mit dem nächsten Heartbeat beginnt der Watchdog wieder bei 0.
-- Kommt ein Heartbeat genau nach 3 Sekunden, ist er zu spät. Die Notabschaltung kommt trotzdem.
-- Die Notabschaltung ist endgültig. Auch wenn später wieder Heartbeats kommen, bleibt der Rover bis zum Ende des Laufs
-  stehen.
-
-## Die Automaten
-
-Das Modell besteht aus drei Automaten. Kästen sind Zustände, Pfeile sind Wechsel, der Punkt markiert den Start.
-Ein Pfeil ist so beschriftet: „wann / was dann passiert“. Die Automaten prüfen ihre Pfeile nur im Sekundentakt. Passt
-kein Pfeil, bleibt der Automat, wo er ist.
-
-### Missionssteuerung
+## Missionssteuerung
 
 ```mermaid
 stateDiagram-v2
   %% template: MissionController
   direction LR
   state "Warten (IDLE)" as IDLE
-  state "Hinfahrt (EXPLORING)" as EXPLORING
+  state "Erkundung (EXPLORING)" as EXPLORING
   state "Rückfahrt (RETURNING)" as RETURNING
   state "Mission erfüllt (COMPLETED)" as COMPLETED
   [*] --> IDLE
-  IDLE --> EXPLORING: Akku über 6 / will vorwärts
-  EXPLORING --> RETURNING: Ziel erreicht oder Akku höchstens 6 / will rückwärts
-  RETURNING --> COMPLETED: Basis erreicht / will stehen
+  IDLE --> EXPLORING: Akku über Abstand + 2 und Abstand unter 4 / will MANUAL
+  EXPLORING --> RETURNING: Akku höchstens Abstand + 2 oder Abstand 4 / will RETURN
+  RETURNING --> COMPLETED: Abstand 0 / will STOP
 ```
 
-Mit 6 oder weniger Energieeinheiten beim Start bleibt die Missionssteuerung im Warten. Ziel und Akku stehen in einer
-Bedingung, deshalb kehrt der Rover genau einmal um. Hält die Sicherheitssteuerung den Rover an, bleibt die
-Missionssteuerung in ihrem Zustand und behält ihren Wunsch.
+Die Missionssteuerung rechnet den Energiebedarf selbst aus. Für den Rückweg braucht der Rover so viele
+Energieeinheiten, wie der Abstand beträgt, dazu 1 als Reserve. Eine weitere Sekunde freie Fahrt kann 1 kosten und den
+Rückweg um 1 verlängern. Deshalb lässt die Steuerung den Fahrer nur fahren, solange der Akku mehr als Abstand + 2
+hat und der Rand des Gebiets noch nicht erreicht ist.
 
-### Sicherheitssteuerung
+## Sicherheitssteuerung
+
+Unverändert gegenüber V1.
 
 ```mermaid
 stateDiagram-v2
@@ -120,14 +61,13 @@ stateDiagram-v2
   OPERATIONAL --> OPERATIONAL: Sekunde vorbei / Watchdog + 1
 ```
 
-Der Watchdog zählt die Sekunden seit dem letzten Heartbeat. Freigabe gibt es nur im Fahrbetrieb. Auch dort darf ein
-Heartbeat fehlen. Erst nach 3 Sekunden ohne Heartbeat kommt die Notabschaltung, und aus ihr führt kein Weg heraus.
-Erreicht der Watchdog 3, zählt ein Heartbeat in derselben Sekunde nicht mehr.
+Der Watchdog ist ein Zähler und keine Uhr von UPPAAL. Mit einer Uhr ließe sich die Deadlock-Freiheit in UPPAAL 5.0.0
+nicht prüfen; das hat sich in V1 gezeigt.
 
-### Umgebung
+## Umgebung: Takt und Heartbeats
 
-Die Umgebung spielt alles, was nicht zur Steuerung gehört: Strecke, Antrieb, Akku und Sensorsystem. Sie gibt auch den
-Takt vor. Eine Runde im Diagramm ist eine Sekunde, genau in der Reihenfolge aus [interfaces.md](interfaces.md).
+Eine Runde im Diagramm ist eine Sekunde. Auf dem Weg von „Befehl festlegen“ nach „1 Sekunde fahren“ arbeitet die
+Arbitrierung: Ohne Freigabe wird der Befehl `STOP`, sonst gleich dem Fahrwunsch.
 
 ```mermaid
 stateDiagram-v2
@@ -139,82 +79,118 @@ stateDiagram-v2
   state "1 Sekunde fahren (EXECUTE)" as EXECUTE
   state "Heartbeat? (SENSE)" as SENSE
   [*] --> POWER_ON
-  POWER_ON --> COMPUTE: Startakku wählen
+  POWER_ON --> COMPUTE: Startakku und Art des Laufs wählen
   COMPUTE --> ARBITRATE: Takt an beide Steuerungen
   ARBITRATE --> EXECUTE: Arbitrierung / Befehl an den Antrieb
-  EXECUTE --> SENSE: nach genau 1 s / Rover bewegt, Watchdog zählt
+  EXECUTE --> SENSE: nach genau 1 s / Rover hat sich bewegt, Watchdog zählt
   SENSE --> COMPUTE: Heartbeat kommt
   SENSE --> COMPUTE: Heartbeat fällt aus
 ```
 
-Zeit vergeht nur beim Fahren, alles andere passiert sofort. Im Modell probiert die Umgebung alle Möglichkeiten aus:
-jeden Startakku von 0 bis 100 und jedes Muster fehlender Heartbeats. Jedes Szenario aus [scenarios.md](scenarios.md)
-ist einer dieser Abläufe. Für Anforderung 10 lässt sich die Umgebung auf die Normalbedingungen aus
-[assumptions.md](assumptions.md) festlegen. Dann fehlen nie zwei Heartbeats hintereinander.
+Beim Einschalten wählt die Umgebung einen Startakku von 0 bis 100. Sie legt außerdem fest, ob in diesem Lauf die
+Normalbedingungen gelten: rechtzeitige Heartbeats und Fortschritt der Bewegung (A8). Ohne Normalbedingungen kann jeder
+Heartbeat ausfallen, und der Rover darf beliebig lange stehen bleiben. UPPAAL prüft alle diese Möglichkeiten.
 
-## Modellzuordnung und Codegenerierung
+## Umgebung: Rover
+
+Der Rover-Automat kennt weder Koordinaten noch Geschwindigkeit. Er arbeitet nur mit den beiden Messwerten. Am Ende
+jeder Sekunde sinkt der Akku um 0 oder 1, und der Abstand ändert sich um −1, 0 oder +1. Die Umgebung darf jede
+Kombination wählen, die die drei Regeln aus [assumptions.md](assumptions.md) erlauben. Die Zustände sind die
+Abschnitte einer Fahrt; sie geben an, wie sich der Rover in der letzten Sekunde bewegt hat.
 
 ```mermaid
-flowchart LR
-  XML["Verifikationsmodell<br/>lunar_rover.xml"] --> V["Verifikation mit UPPAAL<br/>alle Abläufe<br/>(Stufe 03)"]
-  XML -- "1:1 übertragen,<br/>per Test verglichen" --> YSC["Statecharts<br/>itemis CREATE"]
-  YSC --> G["Python-Generator<br/>itemis CREATE<br/>(Stufe 04)"]
-  G --> CODE["Code der<br/>beiden Steuerungen"]
-  CODE --> SIM["Simulation<br/>11 Szenarien<br/>(Stufe 05)"]
+stateDiagram-v2
+  %% template: Rover
+  direction LR
+  state "Stand (STANDING)" as STANDING
+  state "Fahrt (DRIVING)" as DRIVING
+  state "Nachlauf (OVERRUN)" as OVERRUN
+  state "Rückweg (HOMING)" as HOMING
+  [*] --> STANDING
+  STANDING --> DRIVING: MANUAL
+  DRIVING --> DRIVING: MANUAL
+  OVERRUN --> DRIVING: MANUAL
+  HOMING --> DRIVING: MANUAL
+  DRIVING --> OVERRUN: STOP oder RETURN
+  OVERRUN --> OVERRUN: STOP oder RETURN, nur ohne A8
+  DRIVING --> STANDING: STOP
+  OVERRUN --> STANDING: STOP
+  HOMING --> STANDING: STOP
+  STANDING --> HOMING: RETURN
+  DRIVING --> HOMING: RETURN
+  OVERRUN --> HOMING: RETURN
+  HOMING --> HOMING: STOP oder RETURN
 ```
 
-Es gibt zwei Darstellungen derselben Steuerungen:
-
-- **Verifikationsmodell:** die Automaten oben in UPPAAL. UPPAAL prüft sie zusammen mit der Umgebung.
-- **Ausführungsmodell:** je ein Statechart in itemis CREATE für MC und SC. Daraus erzeugt der offizielle
-  Python-Generator den Code. Zustände, Ereignisse (`step`, `tick`), Bedingungen und Aktionen sind dieselben wie in
-  UPPAAL.
-
-Dass beide übereinstimmen, ist nicht formal bewiesen. Es wird geprüft: Ein Test vergleicht die Struktur der
-Statecharts mit den UPPAAL-Automaten, und der erzeugte Code muss Sekunde für Sekunde dasselbe tun wie die
-UPPAAL-Steuerungen ([codegen.md](codegen.md)).
-
-Die Arbitrierung ist eine zustandslose Funktion und keine dritte Steuerung. Sie wird nicht generiert, sondern in der
-Laufzeitintegration (Stufe 05) von Hand geschrieben. Ebenso wird die Umgebung nicht erzeugt: In der Simulation
-ersetzt sie handgeschriebener Code ([system-boundary.md](system-boundary.md)).
-
-Was das Modell vereinfacht:
-
-- Das Modell probiert alle Startakkus und Ausfallmuster aus. Die Simulation spielt je Lauf ein Szenario bis Sekunde 20.
-- Der Rover springt am Ende einer Sekunde ein Feld weiter. Die übrigen Grenzen stehen in
-  [assumptions.md](assumptions.md).
-- Eine Sekunde im Protokoll entspricht dem Zustand „1 Sekunde fahren“ der Umgebung. Die anderen Zustände der Umgebung
-  gehören zu keiner Sekunde. Nur den Watchdog protokollieren wir vorher, beim Zustand „Steuerungen entscheiden“.
-
-Eine Entscheidung war nötig: Der Watchdog ist ein Zähler, wie in [interfaces.md](interfaces.md), und keine Uhr von
-UPPAAL. Mit einer Uhr könnte UPPAAL 5.0.0 die verlangte Deadlock-Freiheit nicht prüfen. Das haben wir ausprobiert.
-
-### Wo steckt welche Anforderung?
-
-| Anforderung ([requirements.md](requirements.md)) | Stelle im Modell |
+| Abschnitt | Was sich in einer Sekunde ändern darf |
 |---|---|
-| R1 Start nur mit genug Akku | Missionssteuerung: Warten → Hinfahrt |
-| R2 Umkehr am Ziel oder bei niedrigem Akku | Missionssteuerung: Hinfahrt → Rückfahrt |
-| R3 Halt an der Basis | Missionssteuerung: Rückfahrt → Mission erfüllt |
-| R4 Sicherheit hat Vorrang | Umgebung: Arbitrierung beim Befehl festlegen |
-| R5 Fahrt erst nach einem Heartbeat | Sicherheitssteuerung: Start ohne Freigabe, Warten auf Heartbeat → Fahrbetrieb |
-| R6 Kein Weiterfahren nach Notabschaltung | Sicherheitssteuerung: Notabschaltung ohne Ausgang |
-| R7 Strecke nicht verlassen | Missionssteuerung: Umkehr am Ziel, Halt an der Basis |
-| R8 Halt nach 3 s ohne Heartbeat | Sicherheitssteuerung: Watchdog, Wechsel in die Notabschaltung |
-| R9 Ein fehlender Heartbeat schadet nicht | Sicherheitssteuerung: Heartbeat setzt den Watchdog auf 0. Umgebung: Heartbeat fällt aus |
-| R10 Rückkehr unter Normalbedingungen | Missionssteuerung: ganzer Ablauf. Umgebung: Normalbedingungen |
+| Stand | nichts |
+| Fahrt | Akku und Abstand nach Regel 1, in jeder Kombination. Der Fahrer darf alles. |
+| Nachlauf | Regel 2: seit Beginn der letzten Sekunde `MANUAL` insgesamt höchstens 1 Energieeinheit weniger und 1 Wegeinheit weiter weg |
+| Rückweg | Regel 3: Der Abstand steigt nicht, Akku und Abstand sinken im Wechsel, bei der Ankunft hat der Akku höchstens so viel verloren wie der Abstand. Bei `STOP` rollt der Rover so aus (A4). |
 
-Die Prüfabfragen und ihre Ergebnisse stehen in [verification.md](verification.md).
+Abstand 0 heißt: Der Rover steht in der Basiszone. Im Nachlauf und auf dem Rückweg ändert sich dann nichts mehr. Nur
+mit `MANUAL` kann der Fahrer wieder losfahren. Ein Nachlauf kann auch sofort vorbei sein, deshalb führen Pfeile
+direkt von der Fahrt in den Stand und auf den Rückweg.
 
-### Machbarkeit der Codegenerierung
+Die Wertebereiche sind bewusst weit. Der Akku darf bis 0 sinken und der Abstand bis 5 steigen, also über den Rand des
+Gebiets hinaus. Kehrte eine Steuerung zu spät um, verließe der Rover im Modell das Gebiet, oder der Akku fiele unter
+den Abstand. Die Anforderungen R7 und R12 sind also nicht schon durch die Wertebereiche erfüllt. Höher als 5 muss der
+Abstand nicht gehen, denn bei 5 ist R7 bereits verletzt.
 
-Die Aufgabe verlangt, früh zu prüfen, ob sich aus dem Modell Code erzeugen lässt. Dafür liest ein Test
-(`tests/test_codegen_feasibility.py`) die beiden Steuerungen und die Arbitrierung aus der Modelldatei und erzeugt daraus
-Python-Code. Das geht ohne Handarbeit, weil das Modell nur einfache Vergleiche und Zuweisungen enthält. Der erzeugte
-Code läuft dann Sekunde für Sekunde durch alle 11 Szenarien. Wichtige Ereignisse und Endzustand stimmen jedes Mal mit
-[scenarios.md](scenarios.md) überein. Ist die Bedingung für einen Heartbeat im Modell falsch, schlägt der Test fehl.
+## Fortschritt (A8)
 
-Das ist nur ein Machbarkeitstest. Den eigentlichen Code erzeugt seit Stufe 04 itemis CREATE
-([codegen.md](codegen.md)); die geschlossene Simulation mit Protokollen und Nachvollziehbarkeit steht in
-[simulation.md](simulation.md) (Stufe 05). Mit `make check-model` prüft UPPAAL, dass sich das Modell fehlerfrei einlesen lässt. Alle Befehle stehen in der
-[README](../README.md).
+Für die Anforderung R10 setzt [assumptions.md](assumptions.md) nur voraus, dass Nachlauf und Rückweg nach endlich
+vielen Sekunden vorankommen. UPPAAL kann „irgendwann“ aber nur prüfen, wenn kein Ablauf endlos wartet. Unter
+Normalbedingungen sind die Wartezeiten im Modell deshalb kurz: Der Nachlauf dauert höchstens eine Sekunde, und auf
+dem Rückweg ändert sich jede Sekunde der Akku oder der Abstand. Der Abstand sinkt dann spätestens in jeder dritten
+Sekunde.
+
+Das ist strenger als A8. Längere Wartezeiten ändern das Verhalten der Steuerung aber nicht, sie verzögern nur die
+Ankunft. Die Begründung:
+
+1. Die Sicherheitssteuerung liest nur den Heartbeat. Kommt er rechtzeitig, bleibt sie im Fahrbetrieb, egal wie sich
+   der Rover bewegt.
+2. Die Missionssteuerung wartet auf der Rückfahrt nur auf Abstand 0. Solange er nicht erreicht ist, bleibt sie in
+   der Rückfahrt, und der Befehl bleibt `RETURN`.
+3. Mit `RETURN` endet der Nachlauf nach endlich vielen Sekunden (A8). Danach steigt der Abstand auf dem Rückweg nie
+   (Regel 3) und sinkt nach endlich vielen Sekunden wieder (A8). Weil er eine ganze Zahl ist, wird er so irgendwann 0,
+   und die Missionssteuerung meldet „Mission erfüllt“.
+
+Punkt 1 und 2 sind Eigenschaften der Steuerungen. Sie lassen sich in UPPAAL ohne Normalbedingungen für die Bewegung
+prüfen, also für Wartezeiten jeder Länge. Punkt 3 folgt aus den Umgebungsregeln. Die Prüfung von R10 mit kurzen
+Wartezeiten zeigt damit, dass die Kette im Modell schlüssig ist. Dass sie auch bei langen Wartezeiten gilt, folgt erst
+zusammen mit dieser Begründung und nicht aus UPPAAL allein.
+
+## UPPAAL und itemis CREATE
+
+Das UPPAAL-Modell dient der Verifikation, die Statecharts der Codegenerierung. Die Statecharts der Missions- und der Sicherheitssteuerung haben dieselben Zustände, Ereignisse (`step`, `tick`),
+Bedingungen und Aktionen wie die UPPAAL-Automaten. Bewiesen ist die Übereinstimmung nicht, sie wird mit Tests geprüft
+([codegen.md](codegen.md)). Die Arbitrierung ist eine zustandslose Funktion und wird von Hand geschrieben. Auch die
+Umgebung wird nicht generiert. In der Simulation ersetzen sie die Kernsimulation und später die 3D-Welt.
+
+Ein Test (`tests/test_codegen_feasibility.py`) zeigt früh, dass sich aus dem UPPAAL-Modell Code erzeugen lässt. Er
+übersetzt die Steuerungen automatisch nach Python und spielt mit der Kernsimulation alle 13 Szenarien aus
+[scenarios.md](scenarios.md) durch. Ereignisse, Messwerte und Endzustände stimmen dabei überein.
+
+## Wo steckt welche Anforderung?
+
+| Anforderung | Stelle im Modell |
+|---|---|
+| R1, R2, R3, R11 | Missionssteuerung: Bedingungen der drei Wechsel und Fahrwünsche |
+| R4 | Arbitrierung im Automaten `Environment` |
+| R5, R6, R8, R9 | Sicherheitssteuerung; Heartbeats im Automaten `Environment` |
+| R7, R12 | Bedingung der Missionssteuerung zusammen mit Nachlauf und Rückweg im Automaten `Rover` |
+| R10 | ganzer Ablauf unter Normalbedingungen, siehe Abschnitt Fortschritt |
+
+## Grenzen des Modells
+
+- Akku und Abstand ändern sich nur am Ende einer Sekunde. Bremsen, Wenden und Gelände stecken allein in den drei
+  Regeln. Ob die 3D-Welt sie einhält, müssen Integrationstests zeigen.
+- Die Regeln erlauben mehr, als die Physik kann. Zum Beispiel darf sich der Abstand durch das Runden ändern, ohne
+  dass der Akku sinkt. Für die Sicherheit ist das unbedenklich, denn das Modell prüft dann eher zu viele Abläufe als
+  zu wenige.
+- Die Abfragen in [verification.md](verification.md) sowie [codegen.md](codegen.md) und
+  [simulation.md](simulation.md) beschreiben noch V1. Sie folgen in den nächsten Stufen.
+
+`make check-model` prüft, dass UPPAAL das Modell fehlerfrei einliest.
