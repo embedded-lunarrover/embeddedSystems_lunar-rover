@@ -1,6 +1,6 @@
-"""Run all validation scenarios (S1-S11) against the generated controllers.
+"""Run all validation scenarios (S1-S13) of the core simulation against the generated controllers (V2).
 
-    python simulation/run_scenarios.py                  # = make simulate: run S1-S11 -> results/
+    python simulation/run_scenarios.py                  # = make simulate: run S1-S13 -> results/
     python simulation/run_scenarios.py --scenario S1 S4 # run specific scenarios (no default log overwrite unless --log given)
 """
 
@@ -18,18 +18,17 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from simulation.runtime import (  # noqa: E402
-    BASE_POSITION,
-    BATTERY_LOW,
     BATTERY_MAX,
     COMMAND_NAMES,
     HEARTBEAT_PERIOD,
     SIMULATION_HORIZON,
-    TARGET_POSITION,
     SimulationResult,
     controller_sha256,
     run_simulation,
 )
 from simulation.scenarios import (  # noqa: E402
+    AREA_LIMIT,
+    BATTERY_RESERVE,
     SCENARIOS,
     SCENARIOS_BY_ID,
     EvaluationReport,
@@ -54,19 +53,19 @@ def _format_transitions(transitions: tuple[tuple[int, str, str], ...]) -> str:
 
 
 def format_trace_table(result: SimulationResult) -> list[str]:
-    """Render a compact per-second trace table for human-readable logs."""
+    """Render the per-second trace table in the logging order of docs/interfaces.md."""
     lines = [
-        "  second  heartbeat  position  battery  watchdog  mission_state  safety_state    mission_request  permitted  actuator_command",
-        "  ------  ---------  --------  -------  --------  -------------  --------------  ---------------  ---------  ----------------",
+        "  second  heartbeat  driver  battery  distance  mission_state  safety_state    watchdog  mission_request  permitted  actuator_command",
+        "  ------  ---------  ------  -------  --------  -------------  --------------  --------  ---------------  ---------  ----------------",
     ]
     for record in result.records:
         lines.append(
-            f"  {record.second:>6}  {'yes' if record.heartbeat else 'no':>9}  "
-            f"{record.position:>8}  {record.battery:>7}  {record.watchdog_counter:>8}  "
-            f"{record.mission_state:<13}  {record.safety_state:<14}  "
+            f"  {record.second:>6}  {'yes' if record.heartbeat else 'no':>9}  {record.driver_input:<6}  "
+            f"{record.battery:>7}  {record.distance:>8}  "
+            f"{record.mission_state:<13}  {record.safety_state:<14}  {record.watchdog_counter:>8}  "
             f"{COMMAND_NAMES[record.mission_request]:<15}  "
             f"{'true' if record.move_permitted else 'false':<9}  "
-            f"{COMMAND_NAMES[record.actuator_command]:<16}"
+            f"{COMMAND_NAMES[record.actuator_command]}"
         )
     return lines
 
@@ -79,11 +78,10 @@ def format_log(
     all_passed = all(report.passed for _, _, report in runs)
     watchdog_timeout = runs[0][1].watchdog_timeout if runs else 0
     lines = [
-        f"# closed-loop simulation of generated controllers: {'PASS' if all_passed else 'FAIL'}",
+        f"# core simulation of generated controllers (V2): {'PASS' if all_passed else 'FAIL'}",
         f"timestamp: {dt.datetime.now().astimezone().isoformat(timespec='seconds')}",
         f"python: {platform.python_version()}",
-        f"parameters: BASE_POSITION={BASE_POSITION}, TARGET_POSITION={TARGET_POSITION}, "
-        f"BATTERY_MAX={BATTERY_MAX}, BATTERY_LOW={BATTERY_LOW}, "
+        f"parameters: AREA_LIMIT={AREA_LIMIT}, BATTERY_MAX={BATTERY_MAX}, BATTERY_RESERVE={BATTERY_RESERVE}, "
         f"HEARTBEAT_PERIOD={HEARTBEAT_PERIOD}, WATCHDOG_TIMEOUT={watchdog_timeout}, "
         f"SIMULATION_HORIZON={SIMULATION_HORIZON}",
         "random_seed: none (fully deterministic simulation)",
@@ -96,8 +94,9 @@ def format_log(
         status = "PASS" if report.passed else "FAIL"
         lines.append(
             f"{spec.scenario_id} ({spec.title}): {status} | "
-            f"initial_battery={spec.initial_battery}, missing_heartbeats={_format_missing(spec.missing_heartbeats)} | "
-            f"final={final.mission_state}/{final.safety_state}, position={final.position}, battery={final.battery}"
+            f"initial_battery={spec.initial_battery}, driver={spec.driver_text}, "
+            f"missing_heartbeats={_format_missing(spec.missing_heartbeats)} | "
+            f"final={final.mission_state}/{final.safety_state}, distance={final.distance}, battery={final.battery}"
         )
         for failure in report.failures:
             lines.append(f"  FAILURE: {failure}")
@@ -108,9 +107,13 @@ def format_log(
             "",
             f"=== {spec.scenario_id}: {spec.title} [{spec.assignment_category}] ===",
             f"status: {'PASS' if report.passed else 'FAIL'}",
-            f"inputs: initial_battery={spec.initial_battery}, missing_heartbeats={_format_missing(spec.missing_heartbeats)}, "
-            f"horizon={spec.horizon}",
-            f"init (before second 0): position={init.position}, battery={init.battery}, "
+            f"inputs: initial_battery={spec.initial_battery}, driver={spec.driver_text}, "
+            f"missing_heartbeats={_format_missing(spec.missing_heartbeats)}, horizon={spec.horizon}",
+            f"expected: mission_transitions: {_format_transitions(spec.expected_mission_transitions)}; "
+            f"safety_transitions: {_format_transitions(spec.expected_safety_transitions)}; "
+            f"final={spec.expected_final_mission_state}/{spec.expected_final_safety_state}, "
+            f"distance={spec.expected_final_distance}, battery={spec.expected_final_battery}",
+            f"init (before second 0): battery={init.battery}, distance={init.distance}, "
             f"mission_state={init.mission_state}, safety_state={init.safety_state}, "
             f"watchdog_counter={init.watchdog_counter}, mission_request={COMMAND_NAMES[init.mission_request]}, "
             f"move_permitted={init.move_permitted}, actuator_command={COMMAND_NAMES[init.actuator_command]}",
@@ -135,10 +138,9 @@ def build_json_payload(
         "python": platform.python_version(),
         "random_seed": None,
         "parameters": {
-            "BASE_POSITION": BASE_POSITION,
-            "TARGET_POSITION": TARGET_POSITION,
+            "AREA_LIMIT": AREA_LIMIT,
             "BATTERY_MAX": BATTERY_MAX,
-            "BATTERY_LOW": BATTERY_LOW,
+            "BATTERY_RESERVE": BATTERY_RESERVE,
             "HEARTBEAT_PERIOD": HEARTBEAT_PERIOD,
             "WATCHDOG_TIMEOUT": watchdog_timeout,
             "SIMULATION_HORIZON": SIMULATION_HORIZON,
@@ -152,6 +154,7 @@ def build_json_payload(
                 "passed": report.passed,
                 "failures": list(report.failures),
                 "initial_battery": spec.initial_battery,
+                "driver": spec.driver_text,
                 "missing_heartbeats": list(spec.missing_heartbeats),
                 "normal_conditions": report.normal_conditions_hold,
                 "mission_completed": result.mission_completed,
@@ -167,7 +170,7 @@ def build_json_payload(
                 "final_state": {
                     "mission_state": result.records[-1].mission_state,
                     "safety_state": result.records[-1].safety_state,
-                    "position": result.records[-1].position,
+                    "distance": result.records[-1].distance,
                     "battery": result.records[-1].battery,
                 },
                 "trace": [record.to_dict() for record in result.records],
@@ -178,12 +181,12 @@ def build_json_payload(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run closed-loop validation scenarios S1-S11.")
+    parser = argparse.ArgumentParser(description="Run the core simulation scenarios S1-S13.")
     parser.add_argument(
         "--scenario",
         nargs="+",
         choices=[spec.scenario_id for spec in SCENARIOS],
-        help="Run only specific scenario IDs (default: all S1-S11).",
+        help="Run only specific scenario IDs (default: all S1-S13).",
     )
     parser.add_argument("--log", type=Path, default=DEFAULT_LOG, help="Human-readable log output path.")
     parser.add_argument("--json", type=Path, default=DEFAULT_JSON, help="Structured JSON output path.")
@@ -198,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         result = run_simulation(
             initial_battery=spec.initial_battery,
             missing_heartbeats=spec.missing_heartbeats,
+            driver_inputs=spec.driver_inputs,
             horizon=spec.horizon,
             scenario_id=spec.scenario_id,
             description=spec.title,
@@ -207,8 +211,8 @@ def main(argv: list[str] | None = None) -> int:
         final = result.records[-1]
         status = "PASS" if report.passed else "FAIL"
         print(
-            f"{spec.scenario_id:<3} {status}  {spec.title:<38} "
-            f"final={final.mission_state}/{final.safety_state}, pos={final.position}, bat={final.battery}"
+            f"{spec.scenario_id:<3} {status}  {spec.title:<36} "
+            f"final={final.mission_state}/{final.safety_state}, distance={final.distance}, battery={final.battery}"
         )
         for failure in report.failures:
             print(f"    FAILURE: {failure}")
@@ -222,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"json: {args.json}")
 
     all_passed = all(report.passed for _, _, report in runs)
-    print("PASS: closed-loop simulation" if all_passed else "FAIL: closed-loop simulation")
+    print("PASS: core simulation" if all_passed else "FAIL: core simulation")
     return 0 if all_passed else 1
 
 

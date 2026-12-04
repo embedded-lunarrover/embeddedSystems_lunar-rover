@@ -1,7 +1,7 @@
 # Validierungsszenarien (V2)
 
-Die Szenarien für V2 sind festgelegt, aber noch nicht ausgeführt. Die Ergebnisse in [simulation.md](simulation.md)
-und [`results/simulation.log`](../results/simulation.log) gehören zu den 11 Szenarien von V1.
+Die Szenarien laufen in der Kernsimulation mit dem generierten Code (`make simulate`). Wie sie ausgeführt werden
+und was herauskam, steht in [simulation.md](simulation.md) und [`results/simulation.log`](../results/simulation.log).
 
 ## Aufbau
 

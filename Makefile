@@ -49,7 +49,7 @@ verify: ## Verify all properties of the rover model and the faulty variant with 
 generate: ## Generate the Python controllers in generated/ from models/itemis/*.ysc (itemis CREATE, headless)
 	$(VPY) generator/run_scc.py
 
-simulate: ## Run closed-loop simulation scenarios S1-S11 against generated/ and write results/simulation.{log,json}
+simulate: ## Run core simulation scenarios S1-S13 against generated/ and write results/simulation.{log,json}
 	$(VPY) simulation/run_scenarios.py
 
 model-change-demo: ## Run end-to-end WATCHDOG_TIMEOUT 3->4 demonstration (UPPAAL + itemis CREATE + simulation)

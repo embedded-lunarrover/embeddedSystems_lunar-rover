@@ -64,12 +64,20 @@ itemis CREATE writes the constant RETURN as `RETURN_VARIABLE` (Python keyword); 
 statecharts == UPPAAL templates, generated classes == statecharts, every MC step for all battery/distance values,
 boundary cases, the watchdog boundary, S1–S13, per-second equality with the UPPAAL controllers, and byte-identical
 regeneration. After a headless (CDT) import into a workspace, run Project → Clean once so the Xtext index resolves the
-.sgen references. `docs/codegen.md` explains it. The V1 runtime `simulation/runtime.py` is not yet adapted to V2, so
-`tests/test_simulation.py`, `make simulate` and `make model-change-demo` fail until Stage 05.
-Stage 05 — Simulation & Validation: completed. Hand-written runtime integration (`arbitrate()`, `RoverEnvironment`,
-1 s cycle) in `simulation/runtime.py` drives the unmodified generated controllers in `generated/`. `simulation/scenarios.py`
-and `simulation/run_scenarios.py` (`make simulate`) execute and assert S1–S11 and Requirements 1–10 at every second,
-logging to `results/simulation.log` and `results/simulation.json`. `simulation/demo_model_change.py` (`make model-change-demo`)
-demonstrates the full MDE chain on `WATCHDOG_TIMEOUT: 3 → 4` (UPPAAL + itemis CREATE + simulation) in `results/model-change.log`.
-`docs/simulation.md` documents runtime mapping, dynamics, scenario results, the compact traceability table, and the
-model-change demonstration; `tests/test_simulation.py` verifies all scenarios, negative mutation checks, and log consistency.
+.sgen references. `docs/codegen.md` explains it.
+Stage 05 — Core Simulation (V2): implemented 2026-12-04, awaiting review/approval. `simulation/runtime.py`
+(`RoverEnvironment`, `run_simulation`, 1 s cycle of `docs/interfaces.md`) drives the unmodified generated controllers via
+`simulation/controllers.py` (wrappers accept another generated class for the model-change demo); it contains no MC/SC
+logic. Core environment (`docs/assumptions.md`, Kernsimulation): integer battery and distance, no overrun, driver inputs
+HALT/WEG/HIN act only under MANUAL, RETURN moves toward the base, STOP stands, no distance limit in the environment.
+`simulation/scenarios.py` holds S1–S13 from `docs/scenarios.md` and checks R1–R12 each second; `make simulate` writes
+`results/simulation.{log,json}`. `make model-change-demo` repeats the chain for `WATCHDOG_TIMEOUT: 3 → 4` in a temp
+directory (E/P satisfied, N1 not satisfied, one-line SC diff, S4–S9/S11 pass, baseline hashes unchanged) →
+`results/model-change.log`. `docs/simulation.md` explains it. Approved.
+Stage 06 — Validation (V2): implemented 2026-12-04, awaiting review/approval. `docs/validation.md` (comparison method,
+S1–S13 results, traceability matrix R1–R12, model-change expectations vs. observations, regression run, limits). The
+oracle in `simulation/scenarios.py` uses the documented WATCHDOG_TIMEOUT = 3 (not the generated constant) and
+`MODEL_CHANGE_SCENARIOS` (expectations for 4 s, fixed before the run); `make model-change-demo` checks them, the exact
+one-line diff, identical logs of the six unaffected scenarios, and restored baseline files. The Stage 02 reference
+cycle (`tests/test_codegen_feasibility.py::run`) logs watchdog_counter before the SC step, so all trace columns are
+compared. No 3D integration.

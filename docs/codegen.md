@@ -106,7 +106,8 @@ In jeder Sekunde:
 3. Nach dem Fahren `safety.tick()`: Der Watchdog zählt weiter. Die Missionssteuerung hat kein `tick`.
 
 Den Zustand liest man mit `mission.state` und `safety.state`, z. B. `"EXPLORING"`. Die Umgebung und die Schleife
-über die Sekunden gehören zur Simulation (Stufe 05).
+über die Sekunden gehören zur Kernsimulation (Stufe 05, [simulation.md](simulation.md)). Für die Modelländerung
+nehmen beide Objekte auch eine neu erzeugte Klasse an.
 
 ## Prüfung
 
@@ -162,5 +163,3 @@ Stand 2026-12-04, macOS auf Apple Silicon, itemis CREATE 5.6.3 (Build 5.6.3.2026
   Code läuft aber ohne itemis CREATE.
 - Nach dem Erzeugen meldet der Lizenzmanager einen Fehler beim Beenden. Er betrifft weder die Ausgabe noch den
   Exit-Code.
-- Die Simulation in `simulation/runtime.py` nutzt noch die Namen aus V1 und läuft mit dem neuen Code erst nach
-  Stufe 05 wieder.

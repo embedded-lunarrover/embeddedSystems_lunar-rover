@@ -96,4 +96,4 @@ Zur Verifikation gehören außerdem:
   MC, die zu spät umkehrt. Die zweite zeigt, dass das Modell Verstöße gegen R7 und R12 überhaupt erkennen kann.
 
 Die Ergebnisse der formalen Verifikation stehen in [verification.md](verification.md), die Codegenerierung in
-[codegen.md](codegen.md). [simulation.md](simulation.md) beschreibt noch V1 und wird in Stufe 05 an V2 angepasst.
+[codegen.md](codegen.md), die Kernsimulation mit den Szenarien in [simulation.md](simulation.md).

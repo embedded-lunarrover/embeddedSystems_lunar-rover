@@ -197,7 +197,7 @@ Ein Test (`tests/test_codegen_feasibility.py`) zeigt früh, dass sich aus dem UP
 - Die Regeln erlauben mehr, als die Physik kann. Zum Beispiel darf sich der Abstand durch das Runden ändern, ohne
   dass der Akku sinkt. Für die Sicherheit ist das unbedenklich, denn das Modell prüft dann eher zu viele Abläufe als
   zu wenige.
-- [simulation.md](simulation.md) beschreibt noch V1 und folgt in Stufe 05. Die Verifikation von V2 steht in
-  [verification.md](verification.md), die Codegenerierung in [codegen.md](codegen.md).
+- Die Verifikation von V2 steht in [verification.md](verification.md), die Codegenerierung in
+  [codegen.md](codegen.md) und die Kernsimulation in [simulation.md](simulation.md).
 
 `make check-model` prüft, dass UPPAAL das Modell fehlerfrei einliest.

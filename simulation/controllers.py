@@ -14,7 +14,7 @@ generated code.
   generated (docs/codegen.md).
 
 The environment and the closed 1-second loop with the rover are not part of this module (simulation/runtime.py,
-Stage 05).
+Stage 05). For the model-change demonstration both wrappers accept another generated class.
 """
 
 from __future__ import annotations
@@ -47,10 +47,13 @@ def _active_state(machine, names: tuple[str, ...]) -> str:
 
 
 class MissionControl:
-    """The generated MissionController, in its power-on state IDLE."""
+    """The generated MissionController, in its power-on state IDLE.
 
-    def __init__(self) -> None:
-        self.machine = MissionController()
+    machine_cls is the generated class; the model-change demonstration passes a regenerated one.
+    """
+
+    def __init__(self, machine_cls: type = MissionController) -> None:
+        self.machine = machine_cls()
         self.machine.enter()
 
     @property
@@ -70,11 +73,19 @@ class MissionControl:
 
 
 class SafetyControl:
-    """The generated SafetyController, in its power-on state INIT."""
+    """The generated SafetyController, in its power-on state INIT.
 
-    def __init__(self) -> None:
-        self.machine = SafetyController()
+    machine_cls is the generated class; the model-change demonstration passes a regenerated one.
+    """
+
+    def __init__(self, machine_cls: type = SafetyController) -> None:
+        self.machine = machine_cls()
         self.machine.enter()
+
+    @property
+    def watchdog_timeout(self) -> int:
+        """The constant WATCHDOG_TIMEOUT of the generated code (read for logging only)."""
+        return self.machine.WATCHDOG_TIMEOUT
 
     @property
     def state(self) -> str:

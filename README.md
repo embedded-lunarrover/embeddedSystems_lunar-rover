@@ -37,15 +37,23 @@ that the statecharts equal the UPPAAL templates and the generated classes equal 
 Mission Controller matches the UPPAAL one for every state and every battery/distance value, the watchdog boundary,
 S1–S13, per-second equality with the UPPAAL controllers, and that regeneration gives identical code. V2 generation was
 checked headless; the GUI run was checked in V1 with an unchanged `.sgen`. Details in `docs/codegen.md` (German).
-The V1 simulation in `simulation/runtime.py` (Stage 05) still uses the V1 interface and fails until it is adapted.
 
-**Stage 05 — Simulation & Validation: completed.** Hand-written closed-loop environment simulation and stateless
-`arbitrate()` runtime integration in `simulation/` drive the unmodified generated controllers in `generated/`.
-`make simulate` runs all 11 scenarios (`S1`–`S11`), checks every requirement (1–10) at every second, and logs full
-traces to `results/simulation.log` and `results/simulation.json`. `make model-change-demo` demonstrates the complete
-MDE chain on `WATCHDOG_TIMEOUT: 3 → 4` (UPPAAL re-verification, itemis CREATE regeneration, and affected simulation
-runs) in `results/model-change.log`. Details, traceability table, and limits are documented in `docs/simulation.md`
-(German).
+**Stage 05 — Core Simulation (V2).** The hand-written core simulation in `simulation/runtime.py` drives the unmodified
+generated controllers through `simulation/controllers.py`, one cycle per simulated second. Its environment tracks
+battery and distance as integers, executes `STOP`, `MANUAL` (scripted driver input `HALT`, `WEG`, `HIN`) and `RETURN`,
+and drops the heartbeats each scenario specifies; it contains no controller logic. `make simulate` runs all 13
+scenarios (`S1`–`S13`), checks the scenario expectations and the acceptance criteria of R1–R12 at every second, and
+logs full traces to `results/simulation.log` and `results/simulation.json`. `make model-change-demo` repeats the
+chain for `WATCHDOG_TIMEOUT: 3 → 4` (UPPAAL re-verification, itemis CREATE regeneration, affected scenarios) in a
+temporary directory and records it in `results/model-change.log`. Details in `docs/simulation.md` (German).
+
+**Stage 06 — Validation (V2).** `docs/validation.md` (German) compares the expected behavior from the requirements
+and scenarios with the generated controllers in the core simulation, lists the results of S1–S13, and contains the
+traceability matrix for R1–R12 (model location, UPPAAL query, generated code, scenarios and tests, result). The
+scenario checks take the watchdog timeout from `docs/assumptions.md`, not from the code under test. The model-change
+demonstration now checks fixed expectations for the seven affected scenarios, the exact one-line code diff, identical
+logs for the six unaffected scenarios, and that the baseline files are unchanged afterwards. The 3D world is not
+part of this validation.
 
 Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
 `make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
@@ -114,7 +122,7 @@ make verify-smoke
 | `make check-model` | Let `verifyta` parse and type-check `models/uppaal/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
 | `make verify` | Verify all queries of `verification/lunar_rover.q` with `verifyta` on the rover model (all E and P must hold, N1 must fail) and on the two faulty variants (exactly the documented queries must fail; shortest counterexamples recorded). Output goes to `results/verification.log`, `results/verification-faulty.log` and `results/verification-faulty-return.log`. Fails on any deviation. |
 | `make generate` | Regenerate `generated/` from `models/itemis/*.ysc` with the official itemis CREATE Python generator, without GUI (`generator/run_scc.py`; set `ITEMIS_CREATE_APP` if the app is not in `/Applications`). Fails if generation fails. |
-| `make simulate` | Run closed-loop validation scenarios `S1`–`S11` against `generated/` (`simulation/run_scenarios.py`) and write `results/simulation.log` and `results/simulation.json`. Fails on any assertion mismatch. |
+| `make simulate` | Run the core simulation scenarios `S1`–`S13` against `generated/` (`simulation/run_scenarios.py`) and write `results/simulation.log` and `results/simulation.json`. Fails on any assertion mismatch. |
 | `make model-change-demo` | Re-run the full MDE chain (`WATCHDOG_TIMEOUT: 3 → 4`) in an isolated temp workspace using real `verifyta`, itemis CREATE, and closed-loop simulation (`simulation/demo_model_change.py`); writes `results/model-change.log`. |
 | `make verify-smoke` | Run real `verifyta` on a generic smoke model (`verification/smoke/`) and compare query outcomes to the expected ones; output goes to `results/verification-smoke.log`. Fails if verifyta is unlicensed or any result differs. |
 

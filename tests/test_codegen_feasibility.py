@@ -127,23 +127,26 @@ def always_weg(second: int) -> str:
 
 def run(gen, initial_battery: int, missing: set[int], last_second: int = 20, driver=s1_driver) -> list[dict]:
     """Minimal hand-written cycle from docs/interfaces.md around the generated code, with the core simulation
-    of docs/assumptions.md as environment (no overrun, battery and distance change in the same second)."""
+    of docs/assumptions.md as environment (no overrun, battery and distance change in the same second).
+    Each entry has the columns of docs/interfaces.md; watchdog_counter is the value before the SC step."""
     signals, mission, safety = gen.Signals(), gen.MissionController(), gen.SafetyController()
     signals.battery = initial_battery
     log = []
     for second in range(last_second + 1):
         signals.heartbeat = second >= 1 and second not in missing                             # 1. measure
+        watchdog_before_step = safety.watchdog_counter
         mission.step(signals)                                                                 # 2. compute
         safety.step(signals)
         signals.actuator_command = gen.arbitrate(signals.mission_request, signals.move_permitted)  # 3. arbitrate
         log.append(dict(
             second=second,
+            heartbeat=signals.heartbeat,
             driver_input=driver(second),
             distance=signals.distance,
             battery=signals.battery,
             mission_state=mission.state,
             safety_state=safety.state,
-            watchdog_counter=safety.watchdog_counter,
+            watchdog_counter=watchdog_before_step,
             mission_request=signals.mission_request,
             move_permitted=signals.move_permitted,
             actuator_command=signals.actuator_command,

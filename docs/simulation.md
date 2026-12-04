@@ -1,167 +1,190 @@
-# Simulation, Nachvollziehbarkeit und Modelländerung (V1)
+# Kernsimulation (V2)
 
-Hier steht, wie der aus den Statecharts erzeugte Steuerungscode in einer geschlossenen Umgebungssimulation
-validiert wird, wie Anforderungen bis zu Code und Tests verfolgt werden und welche Auswirkungen eine
-durchgängige Modelländerung (`WATCHDOG_TIMEOUT: 3 s → 4 s`) hat.
+Die Kernsimulation führt den generierten Steuerungscode in einer einfachen Umgebung aus. Die Umgebung liefert
+jede Sekunde Akkustand, Abstand und Heartbeat, führt den Befehl an den Antrieb aus und protokolliert alles. Die
+Entscheidungen trifft allein der generierte Code. So laufen die 13 Szenarien aus [scenarios.md](scenarios.md) mit
+genau dem Code, der aus den Statecharts erzeugt wurde.
 
-Die vollständigen Protokolle stehen in [`results/simulation.log`](../results/simulation.log),
+Die Protokolle stehen in [`results/simulation.log`](../results/simulation.log),
 [`results/simulation.json`](../results/simulation.json) und
-[`results/model-change.log`](../results/model-change.log). Alles lässt sich mit `make simulate`,
-`make model-change-demo` und `make test` erneut ausführen.
+[`results/model-change.log`](../results/model-change.log).
 
-## Laufzeitintegration und Abbildung der Modellsemantik
-
-Die handgeschriebene Umgebungssimulation und Laufzeitintegration liegen strikt getrennt vom generierten Code
-in [`simulation/`](../simulation):
+## Aufbau
 
 | Datei | Aufgabe |
 |---|---|
-| [`simulation/runtime.py`](../simulation/runtime.py) | `arbitrate()`, `RoverEnvironment`, 1-Sekunden-Takt, Einbindung von `generated/mission_controller.py` und `generated/safety_controller.py` |
-| [`simulation/scenarios.py`](../simulation/scenarios.py) | Definition von S1–S11 und programmatische Prüfung aller Akzeptanzkriterien (Anforderungen 1–10) in jeder Sekunde |
-| [`simulation/run_scenarios.py`](../simulation/run_scenarios.py) | Ausführbarer Lauf aller Szenarien (`make simulate`), schreibt `results/simulation.log` und `results/simulation.json` |
-| [`simulation/demo_model_change.py`](../simulation/demo_model_change.py) | Reproduzierbare Demonstration der Modelländerung über UPPAAL, itemis CREATE und Simulation (`make model-change-demo`) |
+| [`simulation/controllers.py`](../simulation/controllers.py) | Anbindung des generierten Codes und `arbitrate()` (aus Stufe 04, siehe [codegen.md](codegen.md)) |
+| [`simulation/runtime.py`](../simulation/runtime.py) | Umgebung `RoverEnvironment` und der Takt von einer Sekunde (`run_simulation`) |
+| [`simulation/scenarios.py`](../simulation/scenarios.py) | S1 bis S13 mit ihren Erwartungen und die Prüfung der Akzeptanzkriterien |
+| [`simulation/run_scenarios.py`](../simulation/run_scenarios.py) | führt die Szenarien aus und schreibt die Protokolle (`make simulate`) |
+| [`simulation/demo_model_change.py`](../simulation/demo_model_change.py) | Modelländerung über die ganze Kette (`make model-change-demo`) |
 
-Der erzeugte Code in [`generated/`](../generated) wird dabei **unverändert** importiert und nie von Hand bearbeitet.
+Aufbau, Namen und Protokollformat stammen aus der Simulation von V1. Geändert haben sich die Umgebung (Abstand
+statt Position, Eingaben des Fahrers), die Befehle (`MANUAL` und `RETURN` statt `FORWARD` und `BACKWARD`) und die
+Szenarien. Die Simulation braucht nur die Standardbibliothek von Python.
 
-### Abbildung von Modellsemantik auf Laufzeitverhalten
+## Ablauf einer Sekunde
 
-| Aspekt | Modell ([`interfaces.md`](interfaces.md)) | Implementierung ([`simulation/runtime.py`](../simulation/runtime.py)) |
-|---|---|---|
-| **Modellzeit** | Diskrete Simulationszeit in ganzen Sekunden (`t = 0 .. 20`), unabhängig von realer Rechenzeit | Deterministische Schleife `for second in range(horizon + 1)` ohne `sleep()` oder Systemuhr; reproduzierbar auf jedem Rechner |
-| **Timer / Watchdog** | Ganzzahliger Zähler `watchdog_counter` in `SafetyController`, inkrementiert am Ende jeder Sekunde über `tick` | Kein Echtzeit-Timer (`DefaultTimer = false` in `.sgen`); `safety_controller.raise_tick()` zählt nach Schritt 4 hoch |
-| **Ereignisreihenfolge** | 1. Messen → 2. `step` → 3. Arbitrierung → Protokoll → 4. Fahren → 5. `tick` | Genau diese Reihenfolge pro Schleifendurchlauf; `watchdog_counter` wird vor `raise_step()` für das Protokoll erfasst |
-| **Nebenläufigkeit** | MC und SC laufen logisch parallel, lesen aber nicht die Ausgabe der jeweils anderen Komponente | Sequentieller Aufruf `mission_controller.raise_step()` und `safety_controller.raise_step()` mit identischer Semantik; keine Threads oder Race Conditions |
-| **Prioritäten** | Sicherheit vor Mission (`arbitrate`); Timeout vor Heartbeat an der Grenze (`watchdog_counter >= WATCHDOG_TIMEOUT`) | `arbitrate()` liefert `STOP` ohne `move_permitted`; in `SafetyController` schließen sich die Guards gegenseitig aus (`< WATCHDOG_TIMEOUT` vs. `>= WATCHDOG_TIMEOUT`) |
-| **Wertebereiche** | `position ∈ [0, 5]`, `battery ∈ [0, 100]` | Eingangsprüfung in `RoverEnvironment` und Schutz gegen Überschreiten der Grenzen in `apply_command()` |
+Die Zeit ist Simulationszeit in ganzen Sekunden von 0 bis 20. Es gibt keine Systemuhr und kein Warten; ein Lauf
+dauert wenige Millisekunden und ergibt auf jedem Rechner dasselbe. Jede Sekunde läuft wie in
+[interfaces.md](interfaces.md) beschrieben:
 
-## Simulierte Dynamik und Vereinfachungen
+1. Messen: Akkustand, Abstand und Heartbeat dieser Sekunde lesen, dazu die Eingabe des Fahrers aus dem Szenario.
+2. Rechnen: `mission.step(battery, distance)` und `safety.step(heartbeat)`. Das sind die generierten Klassen
+   `MissionController` und `SafetyController`, unverändert aus [`generated/`](../generated) geladen.
+3. Arbitrieren: `arbitrate(Fahrwunsch, Freigabe)` aus `controllers.py`. Danach wird die Sekunde protokolliert.
+4. Ausführen: Die Umgebung führt den Befehl für die Sekunde aus.
+5. Weiterzählen: `safety.tick()`, der Watchdog zählt eine Sekunde weiter.
 
-Die Umgebung (`RoverEnvironment`) bildet eine geschlossene Rückkopplung: Die erzeugten Steuerungen lesen
-`position`, `battery` und `heartbeat`, berechnen über `arbitrate()` den Aktorbefehl `actuator_command`, und
-`apply_command()` verändert daraus Position und Akkustand für die nächste Sekunde.
+MC und SC werden nacheinander aufgerufen. Das ändert nichts, weil keine die Ausgabe der anderen liest. Die
+Simulation enthält keine Bedingung der Steuerungen: keine Akkugrenze, keinen Gebietsrand und keinen Timeout.
+Ändert man das Modell und erzeugt den Code neu, ändert sich das Verhalten der Simulation ohne eine Zeile in
+`simulation/`.
 
-- **Strecke & Bewegung:** Eindimensionale diskrete Felder `0` (`BASE_POSITION`) bis `5` (`TARGET_POSITION`).
-  `FORWARD` erhöht `position` um 1, `BACKWARD` verringert um 1 (jeweils 1 Energieeinheit Verbrauch), `STOP`
-  hält sofort an. Keine Trägheit, kein Bremsweg, kein Schlupf, keine Hindernisse.
-- **Akku:** Linearer Verbrauch von 1 Energieeinheit pro Fahrschritt, kein Grundverbrauch im Stand, kein Laden.
-- **Zeitbasis:** Reine Simulationszeit in 1-Sekunden-Schritten (`SIMULATION_HORIZON = 20 s`), nicht reale
-  Laufzeit.
-- **Störungsinjektion & Zufall:** Deterministische Liste ausgelassener Heartbeats je Szenario; keine
-  Zufallszahlen, daher **kein Seed** erforderlich.
+## Umgebung
 
-## Validierungsszenarien (S1–S11)
+Die Umgebung ist der einfachste Fall der Regeln aus [assumptions.md](assumptions.md): kein Nachlauf und kein
+Versatz beim Runden. Akkustand und Abstand ändern sich in derselben Sekunde.
 
-Alle 11 Szenarien aus [`scenarios.md`](scenarios.md) wurden mit den unveränderten generierten Steuerungen
-ausgeführt (`make simulate`, Python 3.14.2, `WATCHDOG_TIMEOUT = 3 s`, `SIMULATION_HORIZON = 20 s`). Für jedes
-Szenario prüft [`simulation/scenarios.py`](../simulation/scenarios.py) per Assertions:
+| Befehl | Wirkung in der Sekunde |
+|---|---|
+| `STOP` | Der Rover steht. Akkustand und Abstand bleiben gleich. |
+| `MANUAL` mit `HALT` | Der Rover steht. |
+| `MANUAL` mit `WEG` | Akkustand −1, Abstand +1 |
+| `MANUAL` mit `HIN` | Akkustand −1, Abstand −1; an der Basis (Abstand 0) wie `HALT` |
+| `RETURN` | Akkustand −1, Abstand −1, egal was der Fahrer eingibt; an der Basis steht der Rover |
 
-1. den Einschaltzustand vor Sekunde 0 (`position = 0`, `battery = BATTERY_INITIAL`, `IDLE`, `INIT`,
-   `watchdog_counter = 0`, `move_permitted = False`, `STOP`),
-2. sämtliche erwarteten Zustandswechsel (ohne unerwartete Zusatzwechsel) und den Endzustand bei Sekunde 20,
-3. alle zutreffenden Akzeptanzkriterien der Anforderungen 1–10 in jeder einzelnen Sekunde.
+Weitere Regeln:
+
+- Beim Einschalten steht der Rover an der Basis (Abstand 0) mit dem Startakku des Szenarios.
+- Mit leerem Akku fährt der Rover nicht.
+- Heartbeats kommen in jeder Sekunde ab Sekunde 1, außer in den Sekunden, die das Szenario auslässt.
+- Die Umgebung kennt weder den Gebietsrand noch die Reserve und begrenzt den Abstand nicht. Würde die Steuerung
+  zu spät umkehren, stiege der Abstand über 4, und die Prüfung von R7 schlüge fehl.
+
+Es gibt keine Koordinaten, keine Fahrphysik, keinen Bremsweg und keinen Zufall. Ein Seed ist deshalb nicht nötig.
+Den Nachlauf und die Rundung deckt das UPPAAL-Modell ab, die echte Physik später die Integrationstests in der
+3D-Welt.
+
+## Szenarien
+
+[`simulation/scenarios.py`](../simulation/scenarios.py) enthält S1 bis S13 so, wie sie in
+[scenarios.md](scenarios.md) stehen: Startakku, Eingabe des Fahrers für jede Sekunde, ausgelassene Heartbeats,
+erwartete Zustandswechsel, die Messwerte bei den genannten Ereignissen und den Endzustand. Jeder Lauf geht von
+Sekunde 0 bis 20. Danach wird geprüft:
+
+- der Einschaltzustand vor Sekunde 0;
+- jeder Zustandswechsel von MC und SC genau in der erwarteten Sekunde, ohne weitere Wechsel;
+- Akkustand und Abstand bei den Ereignissen aus [scenarios.md](scenarios.md);
+- nach dem letzten Ereignis in jeder Sekunde `STOP`;
+- der Endzustand in Sekunde 20;
+- die Akzeptanzkriterien von R1 bis R12 aus [requirements.md](requirements.md) in jeder Sekunde.
+
+Für die Prüfung verwendet `scenarios.py` die Werte aus [assumptions.md](assumptions.md), auch den Timeout von 3 s.
+Sie liest nichts aus dem generierten Code. Für die Modelländerung bekommt sie den erwarteten Timeout von 4 s
+ausdrücklich übergeben.
 
 ### Ergebnisse
 
-Ausgangszustand in jedem Lauf vor Sekunde 0: `position = 0`, `battery = Startakku`, `IDLE / INIT`,
-`watchdog_counter = 0`, `move_permitted = false`, `actuator_command = STOP`.
+Alle 13 Szenarien bestehen (Stand 2026-12-04, Python 3.14.6, `WATCHDOG_TIMEOUT = 3`). Die Zahlen sind die
+Sekunden der Wechsel. Der Endzustand nennt MC / SC, Abstand und Akkustand in Sekunde 20.
 
-| ID | Pflichtkategorie | Startakku | Ausgelassene Heartbeats | Erwartetes / beobachtetes Verhalten (Übergänge & Endzustand t=20) | Ergebnis |
+| ID | Szenario | Wechsel der MC | Wechsel der SC | Endzustand | Ergebnis |
 |---|---|---|---|---|---|
-| **S1** | **Normalbetrieb** | 100 | keine | MC: `t=0 IDLE→EXPLORING`, `t=6 →RETURNING`, `t=11 →COMPLETED`; SC: `t=1 INIT→OPERATIONAL`. Ende: `COMPLETED / OPERATIONAL`, Feld 0, Akku 90 | **PASS** |
-| S2 | Störfall 2 (zusätzlich) | 9 | keine | MC: `t=0 →EXPLORING`, `t=4 →RETURNING` (Akku 6), `t=7 →COMPLETED`; SC: `t=1 →OPERATIONAL`. Ende: `COMPLETED / OPERATIONAL`, Feld 0, Akku 3 | **PASS** |
-| S3 | Grenzfall | 11 | keine | MC: `t=6 →RETURNING` (Feld 5 und Akku 6 zugleich, genau eine Umkehr), `t=11 →COMPLETED`. Ende: `COMPLETED / OPERATIONAL`, Feld 0, Akku 1 (Mindestreserve) | **PASS** |
-| **S4** | **Störfall 1** | 100 | 8–12 | Letzter angenommener HB bei `t=7`; `t=10 OPERATIONAL→EMERGENCY_STOP` auf Feld 1; HBs ab `t=13` ignoriert, kein automatischer Wiederanlauf. Ende: `RETURNING / EMERGENCY_STOP`, Feld 1, Akku 91 | **PASS** |
-| **S5** | **Störfall 2 (kritische Interaktion)** | 9 | 2–20 | Bei `t=4` treten Akku-Umkehr (`EXPLORING→RETURNING`) und Timeout (`OPERATIONAL→EMERGENCY_STOP`) in derselben Sekunde ein; `STOP` gewinnt. Ende: `RETURNING / EMERGENCY_STOP`, Feld 3, Akku 6 | **PASS** |
-| **S6** | **Zeitlicher Grenzfall (vor Grenze)** | 100 | 3 | HB bei `t=4` (2 s nach `t=2`, `watchdog_counter = 2 < 3`) wird angenommen; bei `t=5` ist `watchdog_counter = 1`. Ende: `COMPLETED / OPERATIONAL`, Feld 0, Akku 90 | **PASS** |
-| **S7** | **Zeitlicher Grenzfall (an Grenze)** | 100 | 3, 4 | HB bei `t=5` (exakt 3 s nach `t=2`, `watchdog_counter = 3 >= 3`) kommt zu spät: Timeout gewinnt, `EMERGENCY_STOP` auf Feld 4, HB ignoriert. Ende: `EXPLORING / EMERGENCY_STOP`, Feld 4, Akku 96 | **PASS** |
-| **S8** | **Zeitlicher Grenzfall (nach Grenze)** | 100 | 3, 4, 5 | `EMERGENCY_STOP` bei `t=5` auf Feld 4; verspäteter HB bei `t=6` (4 s nach `t=2`) wird ignoriert. Ausgaben identisch zu S7. Ende: `EXPLORING / EMERGENCY_STOP`, Feld 4, Akku 96 | **PASS** |
-| S9 | Grenzfall | 100 | 1–20 | Kein HB nach Einschalten: `t=3 INIT→EMERGENCY_STOP` auf Feld 0; Rover bewegt sich nie. Ende: `EXPLORING / EMERGENCY_STOP`, Feld 0, Akku 100 | **PASS** |
-| S10 | Grenzfall | 6 | keine | Startakku ≤ 6: Mission startet nie, obwohl `t=1 INIT→OPERATIONAL` Freigabe erteilt. Ende: `IDLE / OPERATIONAL`, Feld 0, Akku 6 | **PASS** |
-| S11 | Grenzfall | 100 | 9–20 | Bei `t=11` treten Basisankunft (`COMPLETED`) und Timeout (`EMERGENCY_STOP`) gleichzeitig ein; beide Ergebnisse werden getrennt gemeldet. Ende: `COMPLETED / EMERGENCY_STOP`, Feld 0, Akku 90 | **PASS** |
+| S1 | Normalbetrieb | 0 `EXPLORING`, 7 `RETURNING`, 10 `COMPLETED` | 1 `OPERATIONAL` | `COMPLETED` / `OPERATIONAL`, 0, 2 | bestanden |
+| S2 | Fahrer will zu weit | 0 `EXPLORING`, 3 `RETURNING`, 5 `COMPLETED` | 1 `OPERATIONAL` | `COMPLETED` / `OPERATIONAL`, 0, 2 | bestanden |
+| S3 | Energiegrenze genau am Gebietsrand | 0 `EXPLORING`, 5 `RETURNING`, 9 `COMPLETED` | 1 `OPERATIONAL` | `COMPLETED` / `OPERATIONAL`, 0, 1 | bestanden |
+| S4 | Heartbeat-Ausfall auf der Rückfahrt | 0 `EXPLORING`, 7 `RETURNING` | 1 `OPERATIONAL`, 9 `EMERGENCY_STOP` | `RETURNING` / `EMERGENCY_STOP`, 1, 3 | bestanden |
+| S5 | Rückfahrt und Timeout gleichzeitig | 0 `EXPLORING`, 7 `RETURNING` | 1 `OPERATIONAL`, 7 `EMERGENCY_STOP` | `RETURNING` / `EMERGENCY_STOP`, 3, 5 | bestanden |
+| S6 | Timeout-Grenze: 1 s davor | 0 `EXPLORING`, 7 `RETURNING`, 10 `COMPLETED` | 1 `OPERATIONAL` | `COMPLETED` / `OPERATIONAL`, 0, 2 | bestanden |
+| S7 | Timeout-Grenze: genau daran | 0 `EXPLORING` | 1 `OPERATIONAL`, 5 `EMERGENCY_STOP` | `EXPLORING` / `EMERGENCY_STOP`, 1, 7 | bestanden |
+| S8 | Timeout-Grenze: 1 s danach | 0 `EXPLORING` | 1 `OPERATIONAL`, 5 `EMERGENCY_STOP` | `EXPLORING` / `EMERGENCY_STOP`, 1, 7 | bestanden |
+| S9 | Kein Heartbeat nach dem Einschalten | 0 `EXPLORING` | 3 `EMERGENCY_STOP` | `EXPLORING` / `EMERGENCY_STOP`, 0, 10 | bestanden |
+| S10 | Akku beim Start zu niedrig | keine | 1 `OPERATIONAL` | `IDLE` / `OPERATIONAL`, 0, 2 | bestanden |
+| S11 | Ankunft und Timeout gleichzeitig | 0 `EXPLORING`, 7 `RETURNING`, 10 `COMPLETED` | 1 `OPERATIONAL`, 10 `EMERGENCY_STOP` | `COMPLETED` / `EMERGENCY_STOP`, 0, 2 | bestanden |
+| S12 | Fahrer will das Gebiet verlassen | 0 `EXPLORING`, 5 `RETURNING`, 9 `COMPLETED` | 1 `OPERATIONAL` | `COMPLETED` / `OPERATIONAL`, 0, 12 | bestanden |
+| S13 | Kleinster Startakku | 0 `EXPLORING`, 2 `RETURNING`, 3 `COMPLETED` | 1 `OPERATIONAL` | `COMPLETED` / `OPERATIONAL`, 0, 1 | bestanden |
 
-**Begründung des zeitlichen Grenzfalls (S6–S8):** Die Zeitauflösung beträgt 1 s, die Frist ist
-`WATCHDOG_TIMEOUT = 3 s`. Nach dem letzten angenommenen Heartbeat bei `t = 2` sind `t = 4` (Abstand 2 s,
-S6), `t = 5` (Abstand 3 s, S7) und `t = 6` (Abstand 4 s, S8) genau die Fälle unmittelbar vor, an und nach der
-Grenze. Laut Ausführungssemantik ([`interfaces.md`](interfaces.md)) gewinnt an der Grenze der Timeout
-(`watchdog_counter >= WATCHDOG_TIMEOUT` schließt `heartbeat && watchdog_counter < WATCHDOG_TIMEOUT` aus),
-weshalb S6 fortfährt und S7/S8 bei `t = 5` in `EMERGENCY_STOP` wechseln.
+Das entspricht in jedem Punkt den Erwartungen aus [scenarios.md](scenarios.md). In S6 ist der protokollierte
+`watchdog_counter` in Sekunde 4 gleich 2 und in Sekunde 5 gleich 1. Warum S6 bis S8 so ausgehen, steht dort im
+Abschnitt zur Timeout-Grenze.
 
-Die vollständigen Sekunde-für-Sekunde-Protokolle (Zeitstempel, Eingaben, Zustände, Watchdog, Ausgaben) stehen
-in [`results/simulation.log`](../results/simulation.log) und maschinenlesbar in
-[`results/simulation.json`](../results/simulation.json).
+## Ausführen
 
-## Nachvollziehbarkeit (Zuordnungstabelle)
+```sh
+make simulate                                           # S1 bis S13, schreibt results/simulation.log und .json
+.venv/bin/python simulation/run_scenarios.py --scenario S4 S7 --no-write   # einzelne Szenarien, nur Ausgabe
+make test                                               # alle Tests, darunter tests/test_simulation.py
+make model-change-demo                                  # Modelländerung, braucht verifyta und itemis CREATE
+```
 
-| Anforderung | Modellstelle | Eigenschaft | Codebezug | Szenario |
-|---|---|---|---|---|
-| R1 | `MissionController`: `IDLE → EXPLORING` (`battery > BATTERY_LOW`) | `E4`, `P1` (UPPAAL) | `MissionController.__main_region_idle_react` ([`mission_controller.py`](../generated/mission_controller.py)) | S1, S10 |
-| R2 | `MissionController`: `EXPLORING → RETURNING` (`battery <= BATTERY_LOW \|\| position >= TARGET_POSITION`) | `E4`, `P2`, `P3` (UPPAAL) + Inspektion (eine Umkehrkante) | `MissionController.__main_region_exploring_react` ([`mission_controller.py`](../generated/mission_controller.py)) | S1, S2, S3, S5, S6 |
-| R3 | `MissionController`: `RETURNING → COMPLETED` (`position <= BASE_POSITION`), kein Ausgang aus `COMPLETED` | `E4` (UPPAAL) + Inspektion (Endzustand ohne Ausgang) | `MissionController.__main_region_returning_react` ([`mission_controller.py`](../generated/mission_controller.py)) | S1, S2, S3, S6, S11 |
-| R4 | `Environment`: `ARBITRATE → EXECUTE` (`arbitrate(mission_request, move_permitted)`) | `E2`, `P4`, `P5` (UPPAAL) + Gegenbeispiel (`lunar_rover_faulty.xml`) | `arbitrate()` ([`simulation/runtime.py`](../simulation/runtime.py)) | alle (S1–S11), `test_arbitrate_truth_table` |
-| R5 | `SafetyController`: Start `INIT` (`move_permitted = false`), `INIT → OPERATIONAL` | `E2`, `P4` (UPPAAL) | `SafetyController.enter`, `__main_region_init_react` ([`safety_controller.py`](../generated/safety_controller.py)) | alle (S1–S11) |
-| R6 | `SafetyController`: `EMERGENCY_STOP` ohne ausgehende Transition | `E2`, `P5` (UPPAAL) + Inspektion (kein Ausgang) | `SafetyController.__main_region_operational_react` / `__enter_sequence_main_region_emergency_stop_default` ([`safety_controller.py`](../generated/safety_controller.py)) | S4, S5, S7, S8, S9, S11 |
-| R7 | `MissionController`: Umkehr an `TARGET_POSITION`, Halt an `BASE_POSITION` | `E3`, `P2` (UPPAAL) | `MissionController.__main_region_exploring_react`, `__main_region_returning_react` ([`mission_controller.py`](../generated/mission_controller.py)) | alle (S1–S11) |
-| R8 | `SafetyController`: `INIT / OPERATIONAL → EMERGENCY_STOP` (`watchdog_counter >= WATCHDOG_TIMEOUT`) und `tick` (`watchdog_counter + 1`) | `E5`, `P6` (UPPAAL); „nicht zu früh“ über `E6` begründet + simuliert | `SafetyController.__main_region_init_react`, `__main_region_operational_react`, `raise_tick` ([`safety_controller.py`](../generated/safety_controller.py)) | S4, S5, S7, S8, S9, S11 |
-| R9 | `SafetyController`: `INIT / OPERATIONAL` bei `heartbeat && watchdog_counter < WATCHDOG_TIMEOUT` (`watchdog_counter = 0`) | `E6`, `P7` (UPPAAL); exakte Grenze (`t = 3 s`) per Inspektion + Simulation | `SafetyController.__main_region_init_react`, `__main_region_operational_react` ([`safety_controller.py`](../generated/safety_controller.py)) | S1, S2, S3, S6, S7, S8, S10 |
-| R10 | `MissionController` (gesamter Ablauf) + `Environment` (`heartbeats_timely`) | `E7`, `P7` (UPPAAL, Rückkehr); konkrete Zeitgrenzen (≤ 7 s / +5 s) per Simulation | `MissionController.raise_step`, `SafetyController.raise_step` ([`mission_controller.py`](../generated/mission_controller.py), [`safety_controller.py`](../generated/safety_controller.py)) | S1, S2, S3, S6 |
+`make simulate` endet mit Exit-Code 1, sobald eine Prüfung in einem Szenario fehlschlägt.
 
-*Zusätzlich formal verifiziert:* `E1` (Deadlock-Freiheit des Gesamtsystems mit Umgebung, alle Anforderungen).
+## Protokolle
 
-**Abgrenzung Verifikation vs. Simulation und verbleibende Grenzen:**
-- **Formal verifiziert (UPPAAL):** `E1`–`E7` gelten für *alle* erreichbaren Abläufe des UPPAAL-Modells (jeder
-  Startakku 0–100, jedes Ausfallmuster, unbegrenzter Zeithorizont), beweisen aber nicht direkt den
-  generierten Python-Code.
-- **Nur per Simulation (und Inspektion) geprüft:**
-  - Exakte Ablehnung eines Heartbeats genau an der Timeout-Grenze (R9 / S7, weil `heartbeat_clock` in UPPAAL
-    vor dem Schritt der SC zurückgesetzt wird).
-  - „Nicht zu früh“ bei R8 für Läufe mit späteren Ausfällen (in UPPAAL nur indirekt über `E6` begründet;
-    direkt in S6–S8 getestet).
-  - Konkrete obere Zeitschranken aus R10 (Umkehr ≤ Sekunde 7, Rückkehr ≤ 5 s danach; `E7` beweist nur
-    endliche Rückkehr).
-  - Korrektheit der generierten Python-Klassen und der handgeschriebenen Laufzeitintegration (`arbitrate()`,
-    `RoverEnvironment`). Die Simulation deckt jedoch nur die geprüften Szenarien und den Horizont bis 20 s ab
-    (ergänzt durch 1024 Heartbeat-Muster in [`tests/test_itemis_codegen.py`](../tests/test_itemis_codegen.py)).
+[`results/simulation.log`](../results/simulation.log) beginnt mit Gesamtergebnis, Zeitstempel, Python-Version,
+Parametern, dem Hinweis auf fehlenden Zufall und den SHA-256-Werten der beiden generierten Dateien. Daran sieht
+man, mit welchem Code die Läufe gemacht wurden. Danach folgt je Szenario:
 
-## Durchgängige Modelländerung (`WATCHDOG_TIMEOUT: 3 s → 4 s`)
+- Eingaben (Startakku, Fahrer, ausgelassene Heartbeats) und das erwartete Ergebnis;
+- der Einschaltzustand und die beobachteten Zustandswechsel;
+- bestanden oder nicht, bei Fehlern mit der verletzten Prüfung;
+- eine Tabelle mit einer Zeile je Sekunde in der Reihenfolge aus [interfaces.md](interfaces.md): Sekunde,
+  Heartbeat, Eingabe des Fahrers, Akkustand, Abstand, Zustand der MC, Zustand der SC, `watchdog_counter` vor dem
+  Schritt der SC, Fahrwunsch, Freigabe und Befehl.
 
-Um die gesamte Entwicklungskette erneut zu demonstrieren, ändert [`simulation/demo_model_change.py`](../simulation/demo_model_change.py)
-(`make model-change-demo`) `WATCHDOG_TIMEOUT` in isolierten Arbeitskopien von `3` auf `4` (die Bedingung
-`HEARTBEAT_PERIOD < WATCHDOG_TIMEOUT − 1` bleibt erfüllt: `1 < 3`), lässt die V1-Basisdateien im Repository
-unverändert und führt alle vier Schritte mit den echten Werkzeugen aus:
+[`results/simulation.json`](../results/simulation.json) enthält dasselbe maschinenlesbar.
+`tests/test_simulation.py` prüft, dass beide Dateien zum aktuellen generierten Code gehören.
 
-1. **Modell ändern:**
-   - UPPAAL (`lunar_rover.xml`): `const int WATCHDOG_TIMEOUT = 3;` → `const int WATCHDOG_TIMEOUT = 4;`
-   - itemis CREATE (`safety_controller.ysc`): `const WATCHDOG_TIMEOUT: integer = 3` → `const WATCHDOG_TIMEOUT: integer = 4`
-2. **Verifikation wiederholen (UPPAAL 5.0.0):** Alle 14 Abfragen (`E1`–`E7`, `P1`–`P7`) bleiben **erfüllt**,
-   da `verification/lunar_rover.q` symbolisch gegen `WATCHDOG_TIMEOUT` prüft (u. a. `E5`, `E6`, `E7`, `P6`, `P7`).
-3. **Code neu generieren (itemis CREATE 5.6.3):**
-   - `mission_controller.py`: **Byte für Byte unverändert** (wie erwartet, da MC den Watchdog nicht kennt).
-   - `safety_controller.py`: genau **eine Codezeile** ändert sich:
-     ```diff
-     -		self.WATCHDOG_TIMEOUT = 3
-     +		self.WATCHDOG_TIMEOUT = 4
-     ```
-4. **Betroffene Simulationsszenarien wiederholen (S4, S5, S6, S7, S8, S9, S11):** Alle 7 Läufe erfüllen die
-   auf `WATCHDOG_TIMEOUT = 4` bezogenen Anforderungen 1–10 (`PASS`).
+## Modelländerung: `WATCHDOG_TIMEOUT` von 3 auf 4
 
-### Erwartete vs. beobachtete Auswirkungen
+Die in [assumptions.md](assumptions.md) geplante Änderung läuft mit `make model-change-demo` durch die ganze
+Kette. Alle Änderungen entstehen in einem temporären Verzeichnis:
 
-| Szenario | Basis (`WATCHDOG_TIMEOUT = 3 s`) | Erwartet & beobachtet (`WATCHDOG_TIMEOUT = 4 s`) |
+1. Modell ändern: `WATCHDOG_TIMEOUT = 4` im UPPAAL-Modell und in `safety_controller.ysc`.
+   `HEARTBEAT_PERIOD < WATCHDOG_TIMEOUT − 1` gilt weiter (1 < 3).
+2. Eigenschaften prüfen: `verifyta` mit allen Abfragen aus `verification/lunar_rover.q`.
+3. Code neu erzeugen: itemis CREATE über `generator/run_scc.py`, danach Vergleich mit `generated/`.
+4. Szenarien wiederholen: alle 13 Szenarien mit dem neu erzeugten Code in der Kernsimulation. Die betroffenen
+   Szenarien S4 bis S9 und S11 werden mit den vorher festgelegten Erwartungen für 4 s und mit R1 bis R12 geprüft,
+   die übrigen sechs müssen dasselbe Protokoll ergeben wie vorher (seit Stufe 06, siehe
+   [validation.md](validation.md)).
+
+Ergebnis vom 2026-12-04 (UPPAAL 5.0.0, itemis CREATE 5.6.3):
+
+- E1 bis E8 und P1 bis P10 sind erfüllt, N1 ist wie beim Basismodell nicht erfüllt.
+- `mission_controller.py` bleibt Byte für Byte gleich. In `safety_controller.py` ändert sich genau eine Zeile:
+  `self.WATCHDOG_TIMEOUT = 3` wird zu `self.WATCHDOG_TIMEOUT = 4`.
+- Alle sieben Szenarien erfüllen R1 bis R12.
+- Modelle, Abfragen und `generated/` haben danach dieselben SHA-256-Werte wie vorher.
+
+Die Auswirkungen folgen direkt aus dem um eine Sekunde späteren Timeout. In Stufe 05 haben wir sie nach dem Lauf
+beobachtet und jede Zeile von Hand nachgerechnet. Seit Stufe 06 stehen sie als Erwartung vor dem Lauf fest
+([validation.md](validation.md)):
+
+| Szenario | Timeout 3 s | Timeout 4 s |
 |---|---|---|
-| **S4** (Ausfall t=8–12) | `EMERGENCY_STOP` bei `t=10` auf Feld 1 (`RETURNING / EMERGENCY_STOP`, Akku 91) | Timeout erst bei `t=11`: Rover fährt bei `t=10` noch 1 Feld bis zur Basis (`t=11`: `COMPLETED` und `EMERGENCY_STOP` gleichzeitig, Feld 0, Akku 90) |
-| **S5** (Akku 9, Ausfall ab t=2) | Umkehr und `EMERGENCY_STOP` gleichzeitig bei `t=4` (Feld 3, Akku 6) | Umkehr bei `t=4` (fährt 1 Schritt zurück), `EMERGENCY_STOP` erst bei `t=5` auf Feld 2 (Akku 5) |
-| **S6** (Ausfall t=3) | `COMPLETED / OPERATIONAL` (Feld 0, Akku 90) | Unverändert `COMPLETED / OPERATIONAL` (Abstand 2 s liegt noch weiter vor der Grenze 4 s) |
-| **S7** (Ausfall t=3, 4; HB bei t=5) | `t=5` ist genau an der Grenze 3 s → `EMERGENCY_STOP` auf Feld 4 | **Kippt zu Normalabschluss:** `t=5` liegt jetzt 1 s *vor* der Grenze (`watchdog_counter = 3 < 4`), HB wird angenommen → `COMPLETED / OPERATIONAL`, Feld 0, Akku 90 |
-| **S8** (Ausfall t=3, 4, 5; HB bei t=6) | `EMERGENCY_STOP` bei `t=5` auf Feld 4 (`EXPLORING`) | **Wird neuer exakter Grenzfall:** `t=6` ist genau 4 s nach `t=2` → Rover erreicht bei `t=6` Feld 5 (`RETURNING`) und löst gleichzeitig `EMERGENCY_STOP` aus (Feld 5, Akku 95) |
-| **S9** (kein HB) | `EMERGENCY_STOP` bei `t=3` (Feld 0, Akku 100) | `EMERGENCY_STOP` um 1 s später bei `t=4` (Feld 0, Akku 100) |
-| **S11** (Ausfall ab t=9) | `COMPLETED` und `EMERGENCY_STOP` gleichzeitig bei `t=11` | `COMPLETED` bei `t=11`, `EMERGENCY_STOP` 1 s später bei `t=12` (gleicher Endzustand Feld 0, Akku 90) |
+| S4 | Notabschaltung in Sekunde 9 bei Abstand 1 | Notabschaltung in Sekunde 10. Der Rover erreicht die Basis in derselben Sekunde (`COMPLETED` / `EMERGENCY_STOP`, 0, 2). |
+| S5 | Rückfahrt und Notabschaltung in Sekunde 7 bei Abstand 3 | Notabschaltung erst in Sekunde 8, nach einer Sekunde Rückfahrt (Abstand 2, Akku 4) |
+| S6 | Heartbeat nach 2 s angenommen | unverändert |
+| S7 | Heartbeat nach 3 s kommt zu spät, Notabschaltung in Sekunde 5 | Heartbeat nach 3 s wird angenommen, Ablauf wie S1 |
+| S8 | Notabschaltung in Sekunde 5 bei Abstand 1 | Notabschaltung in Sekunde 6 bei Abstand 2, Akku 6. S8 ist jetzt der Fall genau an der Grenze. |
+| S9 | Notabschaltung in Sekunde 3 | Notabschaltung in Sekunde 4, der Rover bewegt sich weiter nie |
+| S11 | Ankunft und Notabschaltung in Sekunde 10 | Ankunft in Sekunde 10, Notabschaltung in Sekunde 11 |
 
-Alle real erzeugten Werkzeugausgaben, SHA-256-Prüfsummen, der Code-Diff und die vollständigen
-Sekundenprotokolle zu S4, S7, S8 und S9 sind in [`results/model-change.log`](../results/model-change.log)
-dokumentiert.
+Das Protokoll mit Verifikationsergebnissen, Code-Diff, Vergleich und den Sekundentabellen von S4, S7, S8 und S9
+steht in [`results/model-change.log`](../results/model-change.log).
 
-## Optionale Hardwareausführung
+## Grenzen
 
-Eine Ausführung auf realer Roboterhardware ist gemäß Aufgabenstellung freiwillig und im Rahmen von V1
-bewusst ausgeschlossen ([`system-boundary.md`](system-boundary.md)). Alle verpflichtenden Nachweise werden
-vollständig über die geschlossene Simulation erbracht.
+- Die Simulation zeigt das Verhalten des generierten Codes nur für die 13 Szenarien und bis Sekunde 20. Ein
+  Beweis ist sie nicht. Aussagen für alle Abläufe macht die Verifikation, und zwar über das UPPAAL-Modell
+  ([verification.md](verification.md)).
+- Die Umgebung ist bewusst einfacher als das UPPAAL-Modell. Fälle mit Nachlauf oder Versatz beim Runden kommen
+  hier nicht vor.
+- Die Prüfung in `scenarios.py` schreibt die Akzeptanzkriterien ein zweites Mal auf. Ein Fehler, der in
+  Anforderung und Prüfung gleich steckt, fiele nicht auf. Die Tests zeigen aber, dass absichtlich fehlerhafte
+  Steuerungen (Gebietsrand 5, Reserve 0, Timeout 4) und veränderte Protokolle erkannt werden.
+- Die Zuordnungstabelle von Anforderung, Modellstelle, Eigenschaft, Codebezug und Test steht in
+  [validation.md](validation.md).
+- Eine Ausführung auf echter Hardware ist freiwillig und nicht vorgesehen ([system-boundary.md](system-boundary.md)).

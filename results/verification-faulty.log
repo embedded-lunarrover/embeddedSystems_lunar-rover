@@ -1,5 +1,5 @@
 # verifyta verification of models/uppaal/lunar_rover_faulty.xml: PASS (PASS = every result below is as expected)
-timestamp: 2026-12-04T14:39:46+01:00
+timestamp: 2026-12-04T15:42:50+01:00
 model: models/uppaal/lunar_rover_faulty.xml
 model sha256: 816ea25fb988231f3143ac6f2a520cb096a0370882944a936ea35c938b622f23
 queries: verification/lunar_rover.q

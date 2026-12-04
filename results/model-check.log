@@ -1,5 +1,5 @@
 # verifyta model syntax check: PASS
-timestamp: 2026-12-04T14:38:57+01:00
+timestamp: 2026-12-04T15:42:03+01:00
 model: models/uppaal/lunar_rover.xml
 model sha256: cee8b4b8cf8327d5cd37eaf6a2f584cb26b8ca361cae9958d9e4dde12f07dce3
 command: verifyta -q -s models/uppaal/lunar_rover.xml /dev/null
