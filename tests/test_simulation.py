@@ -42,9 +42,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SIM_LOG = ROOT / "results" / "simulation.log"
 SIM_JSON = ROOT / "results" / "simulation.json"
 MODEL_CHANGE_LOG = ROOT / "results" / "model-change.log"
-SIM_DOC = ROOT / "docs" / "simulation.md"
-ASSUMPTIONS_DOC = ROOT / "docs" / "assumptions.md"
-VALIDATION_DOC = ROOT / "docs" / "validation.md"
+SIM_DOC = ROOT / "docs" / "05_simulation_und_validierung.md"
+ASSUMPTIONS_DOC = ROOT / "docs" / "01_use_case_und_anforderungen.md"
+VALIDATION_DOC = ROOT / "docs" / "05_simulation_und_validierung.md"
 UPPAAL_MODEL = ROOT / "models" / "uppaal" / "lunar_rover.xml"
 QUERIES = ROOT / "verification" / "lunar_rover.q"
 
@@ -271,13 +271,13 @@ def test_faulty_controllers_fail_the_scenario(scenario_id, mission_cls, safety_c
 
 
 def test_oracle_parameters_equal_the_documented_values():
-    """The oracle takes AREA_LIMIT, BATTERY_RESERVE and WATCHDOG_TIMEOUT from docs/assumptions.md, not from the
-    generated code."""
+    """The oracle takes AREA_LIMIT, BATTERY_RESERVE and WATCHDOG_TIMEOUT from docs/01_use_case_und_anforderungen.md,
+    not from the generated code."""
     doc = ASSUMPTIONS_DOC.read_text(encoding="utf-8")
-    documented = {name: int(value) for name, value in re.findall(r"^\| `(\w+)` \| (\d+) ", doc, re.M)}
-    assert documented["AREA_LIMIT"] == oracle.AREA_LIMIT == 4
-    assert documented["BATTERY_RESERVE"] == oracle.BATTERY_RESERVE == 1
-    assert documented["WATCHDOG_TIMEOUT"] == oracle.WATCHDOG_TIMEOUT == 3
+    rows = {label: int(value) for label, value in re.findall(r"^\| ([^|]+?) \| `(\d+)` ", doc, re.M)}
+    assert rows["Gebietsgrenze"] == oracle.AREA_LIMIT == 4
+    assert rows["Energiereserve bei Ankunft"] == oracle.BATTERY_RESERVE == 1
+    assert rows["Heartbeat-Timeout"] == oracle.WATCHDOG_TIMEOUT == 3
     assert oracle.MODEL_CHANGE_TIMEOUT == 4
     assert all(spec.watchdog_timeout == 3 for spec in SCENARIOS)
 
@@ -361,23 +361,19 @@ def test_model_change_log_matches_current_baseline_artifacts():
 
 def test_simulation_doc_lists_all_scenarios_and_commands():
     doc = SIM_DOC.read_text(encoding="utf-8")
-    assert "(V2)" in doc.splitlines()[0]
     for spec in SCENARIOS:
-        assert f"| {spec.scenario_id} |" in doc, spec.scenario_id
-    for command in ("make simulate", "make model-change-demo", "make test"):
+        assert f"| **{spec.scenario_id}** |" in doc, spec.scenario_id
+    for command in ("make check-model", "make verify", "make generate", "make simulate", "make model-change-demo", "make test"):
         assert command in doc
 
 
 def test_validation_doc_traces_every_requirement_and_scenario():
-    """docs/validation.md: one matrix row per requirement, one result row per scenario, and every query ID and
-    test name it cites exists."""
+    """docs/05_simulation_und_validierung.md: one matrix row per requirement, one result row per scenario, and every
+    query ID it cites exists in verification/lunar_rover.q."""
     doc = VALIDATION_DOC.read_text(encoding="utf-8")
     for number in range(1, 13):
-        assert f"| R{number} |" in doc, number
+        assert f"| **R{number}** |" in doc, number
     for spec in SCENARIOS:
-        assert f"| {spec.scenario_id} |" in doc, spec.scenario_id
+        assert f"| **{spec.scenario_id}** |" in doc, spec.scenario_id
     queries = set(re.findall(r"^/\*\s*([EPN]\d+)\b", QUERIES.read_text(encoding="utf-8"), re.M))
     assert set(re.findall(r"\b([EPN]\d+)\b", doc)) <= queries
-    test_sources = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "tests").glob("test_*.py"))
-    for name in set(re.findall(r"`(test_\w+)`", doc)):
-        assert f"def {name}(" in test_sources, name

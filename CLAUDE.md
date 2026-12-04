@@ -40,19 +40,19 @@ environment and runtime integration · `tests/` pytest · `results/` verificatio
   crashes, so headless generation goes through `generator/run_scc.py` (`make generate`).
 
 ## Current stage
-Stage 01 — Requirements Engineering: completed (documentation in `docs/`; the execution semantics and
-event priorities are authoritative in `docs/interfaces.md`).
+Stage 01 — Requirements Engineering: completed (`docs/01_use_case_und_anforderungen.md`).
 Stage 02 — Formal Modeling (V2): completed. `models/uppaal/lunar_rover.xml` is the single source of truth for MC
 (IDLE, EXPLORING, RETURNING, COMPLETED; inputs battery and distance; return when battery <= distance + 2 or distance >=
 AREA_LIMIT; requests STOP/MANUAL/RETURN) and SC (INIT, OPERATIONAL, EMERGENCY_STOP; unchanged from V1), with the
-environment templates Environment and Rover (three movement rules, assumption A8). `docs/models.md` explains it;
-`tests/test_model.py` keeps its diagrams structurally identical to the model; `tests/test_codegen_feasibility.py` shows
-MC/SC can be translated from it and reproduce S1–S13 (feasibility only, not the Stage 04 generator).
+environment templates ClockAndHeartbeat and RoverPhysics (three movement rules, progress assumption).
+`docs/02_architektur_und_modelle.md` explains architecture, statecharts, execution semantics, UPPAAL model and mapping;
+`tests/test_model.py` checks model structure and doc consistency; `tests/test_codegen_feasibility.py` shows MC/SC can
+be translated from it and reproduce S1–S13 (feasibility only, not the Stage 04 generator).
 Stage 03 — Formal Verification (V2): completed. Properties E1–E8, reachability checks P1–P10 and the necessity check N1
 in `verification/lunar_rover.q`; `make verify` runs them on the model (all E and P satisfied, N1 not satisfied as
 expected) and on two faulty variants: `models/uppaal/lunar_rover_faulty.xml` (arbitration without safety check; E2, E6
 violated) and `models/uppaal/lunar_rover_faulty_return.xml` (MC returns one second too late; E3, E4, E5 violated);
-logs with model/query SHA-256 in `results/verification*.log`. `docs/verification.md` explains results and limits.
+logs with model/query SHA-256 in `results/verification*.log`. `docs/03_verifikation.md` explains results and limits.
 Stage 04 — Code Generation (V2): completed, approved 2026-12-04 (V2 generated headless; GUI generation checked in V1
 with the unchanged `.sgen`). Eclipse/itemis CREATE project `lunar_rover` in `models/itemis/` (`.project` links its
 folder `generated` to `<repo>/generated`): statecharts `mission_controller.ysc` (4 states) and `safety_controller.ysc`
@@ -64,20 +64,15 @@ itemis CREATE writes the constant RETURN as `RETURN_VARIABLE` (Python keyword); 
 statecharts == UPPAAL templates, generated classes == statecharts, every MC step for all battery/distance values,
 boundary cases, the watchdog boundary, S1–S13, per-second equality with the UPPAAL controllers, and byte-identical
 regeneration. After a headless (CDT) import into a workspace, run Project → Clean once so the Xtext index resolves the
-.sgen references. `docs/codegen.md` explains it.
-Stage 05 — Core Simulation (V2): implemented 2026-12-04, awaiting review/approval. `simulation/runtime.py`
-(`RoverEnvironment`, `run_simulation`, 1 s cycle of `docs/interfaces.md`) drives the unmodified generated controllers via
+.sgen references. `docs/04_codegenerierung.md` explains it.
+Stage 05 — Core Simulation & Validation (V2): completed (`docs/05_simulation_und_validierung.md`). `simulation/runtime.py`
+(`RoverEnvironment`, `run_simulation`, 1 s cycle) drives the unmodified generated controllers via
 `simulation/controllers.py` (wrappers accept another generated class for the model-change demo); it contains no MC/SC
-logic. Core environment (`docs/assumptions.md`, Kernsimulation): integer battery and distance, no overrun, driver inputs
-HALT/WEG/HIN act only under MANUAL, RETURN moves toward the base, STOP stands, no distance limit in the environment.
-`simulation/scenarios.py` holds S1–S13 from `docs/scenarios.md` and checks R1–R12 each second; `make simulate` writes
-`results/simulation.{log,json}`. `make model-change-demo` repeats the chain for `WATCHDOG_TIMEOUT: 3 → 4` in a temp
-directory (E/P satisfied, N1 not satisfied, one-line SC diff, S4–S9/S11 pass, baseline hashes unchanged) →
-`results/model-change.log`. `docs/simulation.md` explains it. Approved.
-Stage 06 — Validation (V2): implemented 2026-12-04, awaiting review/approval. `docs/validation.md` (comparison method,
-S1–S13 results, traceability matrix R1–R12, model-change expectations vs. observations, regression run, limits). The
-oracle in `simulation/scenarios.py` uses the documented WATCHDOG_TIMEOUT = 3 (not the generated constant) and
-`MODEL_CHANGE_SCENARIOS` (expectations for 4 s, fixed before the run); `make model-change-demo` checks them, the exact
-one-line diff, identical logs of the six unaffected scenarios, and restored baseline files. The Stage 02 reference
-cycle (`tests/test_codegen_feasibility.py::run`) logs watchdog_counter before the SC step, so all trace columns are
-compared. No 3D integration.
+logic. Core environment: integer battery and distance, no overrun, driver inputs HALT/WEG/HIN act only under MANUAL,
+RETURN moves toward the base, STOP stands, no distance limit in the environment. `simulation/scenarios.py` holds S1–S13
+and checks R1–R12 each second against the documented WATCHDOG_TIMEOUT = 3 (not the generated constant); `make simulate`
+writes `results/simulation.{log,json}`. `make model-change-demo` repeats the chain for `WATCHDOG_TIMEOUT: 3 → 4` in a
+temp directory (E/P satisfied, N1 not satisfied, one-line SC diff, S4–S9/S11 pass, six unaffected scenarios identical,
+baseline hashes unchanged) → `results/model-change.log`. The Stage 02 reference cycle (`tests/test_codegen_feasibility.py::run`)
+logs watchdog_counter before the SC step, so all trace columns are compared. No 3D integration.
+Documentation index: `docs/README.md` (`docs/01_use_case_und_anforderungen.md` .. `docs/05_simulation_und_validierung.md` + `docs/images/`).

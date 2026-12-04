@@ -16,8 +16,9 @@ code generation with itemis CREATE, and a simulation in Python. The official ass
 ## Where to start reading
 
 The documentation is in German and lives in `docs/`. Start with
-[docs/einfuehrung.md](docs/einfuehrung.md). It explains the project without assuming knowledge of embedded systems,
-lists the technical terms and gives a reading order for the other documents.
+[docs/README.md](docs/README.md). It explains the project in plain language, includes a 30-minute quick-start reading
+guide for teammates, and links to the five chapters following `reference/assignment.pdf` (`01_use_case_und_anforderungen.md`
+through `05_simulation_und_validierung.md`).
 
 ## Status
 

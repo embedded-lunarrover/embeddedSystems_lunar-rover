@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "verification"))
 import verify_model  # noqa: E402
 
 QUERIES = ROOT / "verification" / "lunar_rover.q"
-VERIFICATION_DOC = ROOT / "docs" / "verification.md"
+VERIFICATION_DOC = ROOT / "docs" / "03_verifikation.md"
 ID_RE = re.compile(r"^/\*\s*([EPN]\d+)\b", re.M)
 HEADER_RE = re.compile(r"<!--.*?-->", re.S)  # first XML comment: description of the file
 
@@ -82,9 +82,12 @@ def test_script_expects_the_documented_violations():
 
 def test_documentation_lists_exactly_the_queries():
     queries = _ids()
-    documented = re.findall(r"^\| ([EPN]\d+) \|", VERIFICATION_DOC.read_text(), re.M)
+    doc = VERIFICATION_DOC.read_text(encoding="utf-8")
     assert len(queries) == len(set(queries))
-    assert documented == queries
+    table_e = re.findall(r"^\| \*\*(E\d+)\*\* \|", doc, re.M)
+    assert table_e == [q for q in queries if q.startswith("E")]
+    cited = set(re.findall(r"\b([EPN]\d+)\b", doc))
+    assert cited == set(queries)
 
 
 def _sha256(path) -> str:
