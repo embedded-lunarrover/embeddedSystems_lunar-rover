@@ -26,14 +26,13 @@ class MissionController:
 		""" Declares all necessary variables including list of states, histories etc. 
 		"""
 		
-		self.BASE_POSITION = 0
-		self.TARGET_POSITION = 5
-		self.BATTERY_LOW = 6
+		self.AREA_LIMIT = 4
+		self.BATTERY_RESERVE = 1
 		self.STOP = 0
-		self.FORWARD = 1
-		self.BACKWARD = 2
-		self.position = None
+		self.MANUAL = 1
+		self.RETURN_VARIABLE = 2
 		self.battery = None
+		self.distance = None
 		self.mission_request = None
 		self.step = None
 		
@@ -47,8 +46,8 @@ class MissionController:
 		
 		# initializations:
 		#Default init sequence for statechart MissionController
-		self.position = 0
 		self.battery = 0
+		self.distance = 0
 		self.mission_request = self.STOP
 		self.__is_executing = False
 	
@@ -180,9 +179,9 @@ class MissionController:
 		#The reactions of state IDLE.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.battery > self.BATTERY_LOW):
+			if (self.step) and (self.battery > ((self.distance + self.BATTERY_RESERVE) + 1) and self.distance < self.AREA_LIMIT):
 				self.__exit_sequence_main_region_idle()
-				self.mission_request = self.FORWARD
+				self.mission_request = self.MANUAL
 				self.__enter_sequence_main_region_exploring_default()
 				transitioned_after = 0
 		#If no transition was taken
@@ -198,9 +197,9 @@ class MissionController:
 		#The reactions of state EXPLORING.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.battery <= self.BATTERY_LOW or self.position >= self.TARGET_POSITION):
+			if (self.step) and (self.battery <= ((self.distance + self.BATTERY_RESERVE) + 1) or self.distance >= self.AREA_LIMIT):
 				self.__exit_sequence_main_region_exploring()
-				self.mission_request = self.BACKWARD
+				self.mission_request = self.RETURN_VARIABLE
 				self.__enter_sequence_main_region_returning_default()
 				transitioned_after = 0
 		#If no transition was taken
@@ -216,7 +215,7 @@ class MissionController:
 		#The reactions of state RETURNING.
 		transitioned_after = transitioned_before
 		if transitioned_after < 0:
-			if (self.step) and (self.position <= self.BASE_POSITION):
+			if (self.step) and (self.distance == 0):
 				self.__exit_sequence_main_region_returning()
 				self.mission_request = self.STOP
 				self.__enter_sequence_main_region_completed_default()

@@ -1,126 +1,166 @@
-# Codegenerierung (V1)
+# Codegenerierung (V2)
 
-Hier steht, wie aus den Steuerungen Python-Code wird. Werkzeug ist **itemis CREATE 5.6.3** mit seinem offiziellen
-Python-Generator (`create::python`). Der erzeugte Code liegt in [`generated/`](../generated) und wird nie von Hand
-geändert. Ändert sich das Verhalten, ändert man das Statechart und erzeugt den Code neu.
+Die beiden Steuerungen laufen als Python-Code, den das Werkzeug **itemis CREATE 5.6.3** erzeugt. Dieser Code liegt in
+[`generated/`](../generated) und wird nie von Hand geschrieben oder geändert. Soll sich das Verhalten ändern, ändert
+man das Statechart und erzeugt den Code neu.
 
-## Kette
+## Woher der Code kommt
 
 ```mermaid
 flowchart LR
   XML["UPPAAL-Modell<br/>lunar_rover.xml<br/>(verifiziert, Stufe 03)"] -- "1:1 übertragen,<br/>per Test geprüft" --> YSC["Statecharts<br/>mission_controller.ysc<br/>safety_controller.ysc"]
-  YSC --> SGEN["Generatormodell<br/>lunar_rover.sgen"]
-  SGEN -- "itemis CREATE<br/>create::python" --> PY["generated/<br/>mission_controller.py<br/>safety_controller.py"]
+  YSC -- "itemis CREATE<br/>lunar_rover.sgen" --> PY["generated/<br/>mission_controller.py<br/>safety_controller.py"]
+  PY --> INT["von Hand:<br/>simulation/controllers.py"]
 ```
 
-Das UPPAAL-Modell bleibt die verifizierte Quelle der Wahrheit. Die Statecharts sind seine Übertragung in das
-Werkzeug, das den Code erzeugt. Dass beide gleich sind, prüft `tests/test_itemis_codegen.py` (siehe unten).
+Das UPPAAL-Modell ist die verifizierte Quelle der Wahrheit ([verification.md](verification.md)). Seine beiden
+Steuerungen sind als Statecharts in itemis CREATE übertragen, mit denselben Zuständen, Bedingungen und Aktionen
+([models.md](models.md)). Aus den Statecharts erzeugt der offizielle Python-Generator von itemis CREATE
+(`create::python`) je Steuerung eine Python-Klasse.
 
-## Dateien
+Gegenüber V1 hat sich nur die Missionssteuerung geändert. Sie liest Akkustand und Abstand statt Position und Akku,
+rechnet den Energiebedarf selbst aus und wünscht `MANUAL` oder `RETURN` statt `FORWARD` oder `BACKWARD`. Für die
+Sicherheitssteuerung erzeugt der Generator Byte für Byte denselben Code wie in V1.
 
-| Datei | Rolle |
+## Erzeugte und handgeschriebene Dateien
+
+| Datei | Herkunft |
 |---|---|
-| `models/itemis/.project` | Eclipse-Projekt `lunar_rover` für itemis CREATE. Der Ordner `generated` im Projekt ist mit `<Repository>/generated` verknüpft. |
-| `models/itemis/mission_controller.ysc` | Statechart `MissionController` (MC), 4 Zustände |
-| `models/itemis/safety_controller.ysc` | Statechart `SafetyController` (SC), 3 Zustände |
+| `models/itemis/mission_controller.ysc`, `safety_controller.ysc` | Statecharts mit 4 und 3 Zuständen, von Hand aus dem UPPAAL-Modell übertragen |
 | `models/itemis/lunar_rover.sgen` | Generatormodell: beide Statecharts → Python in den Ordner `generated` |
-| `generator/run_scc.py` | startet den offiziellen Generator ohne GUI (`make generate`) |
-| `generated/*.py` | erzeugter Code, nie von Hand ändern |
+| `models/itemis/.project` | Eclipse-Projekt `lunar_rover`; sein Ordner `generated` ist mit `<Repository>/generated` verknüpft |
+| `generator/run_scc.py` | startet den Generator ohne GUI (`make generate`) |
+| `generated/mission_controller.py`, `generated/safety_controller.py` | **erzeugt**, nie von Hand ändern |
+| `simulation/controllers.py` | von Hand: verbindet den erzeugten Code mit der Umgebung und enthält die Arbitrierung |
 
-## Vom UPPAAL-Automaten zum Statechart
+Die Aufgabe erlaubt, Sensor- und Aktoranbindung, Simulationsumgebung und Laufzeitintegration von Hand zu schreiben.
+`simulation/controllers.py` trifft aber keine Entscheidung der Steuerungen. Die Datei setzt die Messwerte, löst den
+Schritt aus und liest die Ausgaben. Den Energiebedarf und die Rückfahrt berechnet allein der erzeugte Code.
 
-| UPPAAL ([`lunar_rover.xml`](../models/uppaal/lunar_rover.xml)) | itemis CREATE |
-|---|---|
-| Template `MissionController`, `SafetyController` | gleichnamiges Statechart mit einer Region |
-| Location, Startlocation | Zustand gleichen Namens, Startpunkt mit Pfeil auf den Startzustand |
-| Kante `guard / sync? / assignment` | Transition `Ereignis [Bedingung] / Aktion` |
-| Kanal `step?` (Steuerungen rechnen), `tick?` (eine Sekunde ist vergangen) | Eingangsereignisse `in event step`, `in event tick` |
-| `and`, `or`, Zuweisungen mit `,` | `&&`, `\|\|`, Zuweisungen mit `;` |
-| Konstanten (`BATTERY_LOW`, `TARGET_POSITION`, `BASE_POSITION`, `WATCHDOG_TIMEOUT`, `STOP`, `FORWARD`, `BACKWARD`) | `const` mit gleichem Wert |
-| Ausgaben `mission_request`, `move_permitted` und Watchdog `watchdog_counter` | `var` mit gleichem Startwert (`STOP`, `false`, `0`) |
-| Eingänge `position`, `battery`, `heartbeat` | `var` ohne Startwert; die Umgebung setzt sie vor jedem Schritt |
-| Eine Steuerung wechselt pro Schritt höchstens einmal | `@EventDriven`, `@SuperSteps(no)`: Ein Ereignis löst genau einen Schritt mit höchstens einem Wechsel aus |
+## Wie die Generierung funktioniert
 
-Jede UPPAAL-Kante ist genau eine Transition mit denselben Bedingungen und Aktionen. Es gibt keine zusätzlichen
-Zustände, Transitionen oder Steuerungen. Die Bedingungen der Kanten eines Zustands schließen sich gegenseitig aus.
-Die Reihenfolge, in der itemis CREATE sie prüft (die Zahlen an den Pfeilen), ändert also nichts.
+Die Übertragung vom UPPAAL-Automaten ins Statechart folgt festen Regeln:
 
-**Arbitrierung.** Sie bleibt, was sie im Modell ist: die zustandslose Funktion `arbitrate()` ohne eigenen Zustand
-([architecture.md](architecture.md)). itemis CREATE erzeugt Code nur aus Statecharts. Ein eigenes Statechart für die
-Arbitrierung wäre eine dritte Steuerung, und in MC oder SC eingebaut müsste eine Steuerung die Ausgabe der anderen
-lesen. Beides widerspricht der Architektur. Die Arbitrierung wird deshalb nicht von itemis CREATE erzeugt. In Python
-gehört sie zur handgeschriebenen Laufzeitintegration ([`simulation/runtime.py`](../simulation/runtime.py), Stufe 05). Das passt zur Aufgabe: Generiert werden muss die wesentliche
-zustandsbasierte Steuerungslogik, und handgeschriebener Code darf die Aktoranbindung und die Laufzeitintegration
-übernehmen. Die Arbitrierung hat keinen Zustand; ihr Verhalten ist mit UPPAAL verifiziert (E2) und über alle 6
-Eingangskombinationen getestet (`tests/test_simulation.py`).
+- Jeder Zustand wird ein Zustand gleichen Namens, jede Kante eine Transition. Bedingungen und Aktionen bleiben
+  gleich, nur die Schreibweise ändert sich (`and` → `&&`, `or` → `||`).
+- Die Taktsignale `step` (rechnen) und `tick` (eine Sekunde ist vorbei) werden Eingangsereignisse.
+- Die Konstanten `AREA_LIMIT`, `BATTERY_RESERVE`, `WATCHDOG_TIMEOUT`, `STOP`, `MANUAL` und `RETURN` haben dieselben
+  Werte wie im UPPAAL-Modell.
+- Akkustand, Abstand und Heartbeat sind Eingänge. Der Fahrwunsch, die Freigabe und der Watchdog-Zähler starten mit
+  denselben Werten wie im Modell (`STOP`, `false`, `0`).
+
+Die Einstellungen sind:
+
+| Wo | Einstellung | Wirkung |
+|---|---|---|
+| Statechart | `@EventDriven` | Die Steuerung rechnet nur, wenn ein Ereignis (`step` oder `tick`) kommt. |
+| Statechart | `@SuperSteps(no)` | Ein Ereignis löst höchstens einen Zustandswechsel aus. |
+| `.sgen` | `DefaultTimer = false`, `RuntimeTemplate = false` | Keine Timer-Klasse und keine Vorlage für eine Laufzeitschleife; beides wird nicht gebraucht. |
+| `.sgen` | `targetProject`, `targetFolder` | Ausgabe in den verknüpften Ordner `generated` |
+
+**Zeit, Ereignisse und Nebenläufigkeit.** Der erzeugte Code kennt keine Uhr und keine Timer. Eine Sekunde besteht
+aus einem `step` und, nach dem Fahren, einem `tick` (Ablauf in [interfaces.md](interfaces.md)). Der Watchdog ist
+ein Zähler, den jeder `tick` um 1 erhöht, wie im UPPAAL-Modell. Ein Ereignis wird in eine Warteschlange gelegt und
+sofort vollständig abgearbeitet, bevor der Aufruf zurückkehrt. Es gibt keine Threads. Die Reihenfolge von
+Missions- und Sicherheitssteuerung innerhalb einer Sekunde ist egal, weil keine die Ausgabe der anderen liest.
+
+**Der Name `RETURN_VARIABLE`.** `return` ist in Python ein Schlüsselwort. Der Generator hängt deshalb an
+Namen, die einem Schlüsselwort entsprechen, `_variable` an und schreibt Konstanten groß. Aus der Konstante `RETURN`
+wird im erzeugten Code `RETURN_VARIABLE`. Das ist eine feste Regel des Generators (`Naming.xtend` im
+Python-Generator von itemis CREATE), kein Fehler im Modell. Modell, Statechart und Dokumentation sprechen weiter von
+`RETURN`. Nur `simulation/controllers.py` kennt den erzeugten Namen und übersetzt ihn zurück. Ein Test prüft, dass
+dies der einzige Unterschied zwischen den Namen im Statechart und im erzeugten Code ist.
+
+**Arbitrierung.** Sie ist im Modell eine zustandslose Funktion und wird nicht erzeugt. itemis CREATE erzeugt nur
+Code aus Statecharts. Ein eigenes Statechart für die Arbitrierung wäre eine dritte Steuerung, und eingebaut in eine
+der beiden müsste diese die Ausgabe der anderen lesen ([architecture.md](architecture.md)). `arbitrate()` in
+`simulation/controllers.py` ist deshalb von Hand geschrieben und entspricht der Funktion im UPPAAL-Modell: ohne
+Freigabe `STOP`, sonst der Fahrwunsch. Die Notabschaltung hat damit Vorrang vor allem anderen. Ob der Rover
+zurückfährt oder frei fährt, entscheidet die Missionssteuerung über ihren Zustand. Sie wünscht `RETURN` nur auf der
+Rückfahrt und `MANUAL` nur in der Erkundung; beides zugleich gibt es nicht.
 
 ## Code erzeugen
 
-**In der GUI (ein Klick):** In itemis CREATE im Projekt `lunar_rover` auf `lunar_rover.sgen` rechtsklicken →
+**In der GUI:** In itemis CREATE im Projekt `lunar_rover` auf `lunar_rover.sgen` rechtsklicken →
 **Generate Code Artifacts**. Der Code landet über den verknüpften Ordner direkt in `<Repository>/generated`.
 
-**Ohne GUI:** `make generate` (ruft `generator/run_scc.py` auf). Das Skript startet denselben offiziellen Generator.
-Es umgeht nur einen Fehler des mitgelieferten macOS-Startskripts `scc` (Absturz, weil es auf einen Launcher und eine
-x86_64-Java-Laufzeit verweist, die im arm64-Paket fehlen). Der Generator arbeitet in einem temporären Ordner. Ins
-Repository schreibt das Skript nur die erzeugten Dateien. Liegt itemis CREATE nicht unter `/Applications`, gibt man
-den Ort mit `ITEMIS_CREATE_APP` an.
+**Ohne GUI:** `make generate`. Das ruft `generator/run_scc.py` auf, das denselben offiziellen Generator startet. Das
+Skript umgeht nur einen Fehler des mitgelieferten macOS-Startskripts `scc`: Es stürzt ab, weil es auf einen
+Launcher und eine x86_64-Java-Laufzeit verweist, die im arm64-Paket fehlen. Der Generator arbeitet in einem
+temporären Ordner; ins Repository schreibt das Skript nur die beiden erzeugten Dateien. Liegt itemis CREATE nicht
+unter `/Applications`, gibt man den Ort mit `ITEMIS_CREATE_APP` an.
 
 **Projekt in einen Workspace aufnehmen:** File → Import… → General → Existing Projects into Workspace → Select root
-directory: `<Repository>/models/itemis` → **Copy projects into workspace nicht anhaken** → Finish. Wurde das Projekt ohne
-GUI registriert (z. B. mit dem Headless-Import von CDT, der dabei das automatische Bauen abschaltet), einmal
-**Project → Clean…** für `lunar_rover` ausführen. Erst dieser Build nimmt die Statecharts in den Index auf, über den
-`lunar_rover.sgen` sie findet; vorher meldet „Generate Code Artifacts“ „Could not resolve reference to model“.
+directory: `<Repository>/models/itemis` → **Copy projects into workspace nicht anhaken** → Finish. Wurde das Projekt
+ohne GUI aufgenommen (z. B. mit dem Headless-Import von CDT), einmal **Project → Clean…** für `lunar_rover`
+ausführen. Vorher findet `lunar_rover.sgen` die Statecharts nicht („Could not resolve reference to model“).
 
-## Generierten Code verwenden
+## Erzeugten Code verwenden
 
-Je Steuerung ein Objekt. `enter()` setzt den Einschaltzustand. In jeder Sekunde (Ablauf aus
-[interfaces.md](interfaces.md)):
+`simulation/controllers.py` stellt je Steuerung ein Objekt bereit, das beim Anlegen im Einschaltzustand steht.
+In jeder Sekunde:
 
-1. Messwerte setzen: `mc.position`, `mc.battery`, `sc.heartbeat`.
-2. `mc.raise_step()`, `sc.raise_step()`: je ein Schritt.
-3. Ausgaben lesen: `mc.mission_request`, `sc.move_permitted`; daraus `arbitrate()` den Befehl.
-4. Nach dem Fahren `sc.raise_tick()`: Der Watchdog zählt weiter. Die MC hat kein `tick`.
+1. `mission.step(battery, distance)` und `safety.step(heartbeat)`: je ein Schritt, Rückgabe sind Fahrwunsch und
+   Freigabe.
+2. `arbitrate(Fahrwunsch, Freigabe)` ergibt den Befehl an den Antrieb.
+3. Nach dem Fahren `safety.tick()`: Der Watchdog zählt weiter. Die Missionssteuerung hat kein `tick`.
 
-Zustände fragt man mit `is_state_active(...)` ab, z. B. `SafetyController.State.main_region_emergency_stop`. Der
-Code braucht nur die Python-Standardbibliothek.
+Den Zustand liest man mit `mission.state` und `safety.state`, z. B. `"EXPLORING"`. Die Umgebung und die Schleife
+über die Sekunden gehören zur Simulation (Stufe 05).
 
 ## Prüfung
 
-`tests/test_itemis_codegen.py` (Teil von `make test`):
+Die Tests in `tests/test_itemis_codegen.py` laufen mit `make test`. Sie prüfen Struktur und Verhalten. Ein Beweis,
+dass der erzeugte Code korrekt ist, sind sie nicht.
 
-| Prüfung | Was sie zeigt |
-|---|---|
-| Struktur | Zustände, Startzustand und Transitionen (Ereignis, Bedingung, Aktion) jedes Statecharts sind genau die des UPPAAL-Templates. Konstanten und Startwerte stimmen mit dem UPPAAL-Modell überein. |
-| Konfiguration | `.sgen`, Eclipse-Projekt und verknüpfter Ordner passen zusammen; in `generated/` liegt nur Generatorausgabe. |
-| Szenarien | Der erzeugte Code reproduziert mit dem Ablauf aus [interfaces.md](interfaces.md) die Ereignisse und Endzustände von S1 bis S11 ([scenarios.md](scenarios.md)). |
-| Gleichheit mit dem Modell | Für jedes Muster ausfallender Heartbeats in den Sekunden 1 bis 10 (1024 Muster) und die Startakkus 0, 6, 7, 9, 11, 12, 100 ist das Protokoll jeder Sekunde (Zustände, `watchdog_counter`, Position, Akku, Fahrwunsch, Freigabe, Befehl) gleich dem der aus UPPAAL übersetzten Steuerungen. |
-| Reproduzierbarkeit | Ein neuer Lauf des Generators ergibt Byte für Byte den Inhalt von `generated/`. Wird übersprungen, wenn itemis CREATE nicht installiert ist. |
+- **Struktur:** Jedes Statechart hat genau die Zustände, Transitionen, Konstanten und Startwerte seines
+  UPPAAL-Automaten. Die erzeugte Klasse hat genau die Konstanten, Eingänge, Ausgaben und Ereignisse des Statecharts,
+  bis auf `RETURN_VARIABLE`. Es gibt zwei Steuerungen mit zusammen sieben Zuständen.
+- **Missionssteuerung:** Für jeden Zustand und jede Kombination aus Akkustand 0 bis 100 und Abstand 0 bis 5 ergibt
+  ein Schritt denselben Folgezustand und Fahrwunsch wie im Modell. Dazu kommen die Grenzfälle aus
+  [interfaces.md](interfaces.md): Startakku 2 und 3, beide Gründe für die Rückfahrt einzeln und zusammen, Akkustand
+  und Abstand ändern sich jeweils allein, Rückfahrt ab der Basis, „Mission erfüllt“ bleibt für alle Eingaben.
+- **Sicherheitssteuerung:** Heartbeat eine Sekunde vor, genau bei und nach dem Timeout, im Fahrbetrieb und vor dem
+  ersten Heartbeat.
+- **Zusammenspiel:** Beide Steuerungen wechseln in derselben Sekunde, der Befehl ist `STOP`. Die Arbitrierung
+  ergibt für alle 6 Eingaben dasselbe wie im Modell.
+- **Szenarien:** S1 bis S13 aus [scenarios.md](scenarios.md) mit derselben vereinfachten Umgebung wie der
+  Machbarkeitstest aus Stufe 02 (`tests/test_codegen_feasibility.py`). Das ist noch nicht die Simulation aus
+  Stufe 05.
+- **Gleichheit über ganze Abläufe:** Das Protokoll jeder Sekunde ist gleich dem der Steuerungen, die der
+  Machbarkeitstest unabhängig davon direkt aus dem UPPAAL-Modell übersetzt. Geprüft für alle 1024 Muster
+  ausfallender Heartbeats in den Sekunden 1 bis 10, zehn Startakkus und zwei Fahrweisen, außerdem für 500 zufällige
+  Abläufe, in denen Akkustand, Abstand und Heartbeat unabhängig voneinander gewählt werden.
+- **Reproduzierbarkeit:** Ein neuer Lauf des Generators ergibt Byte für Byte den Inhalt von `generated/`. Der Test
+  wird übersprungen, wenn itemis CREATE nicht installiert ist.
 
-Dass die Tests Fehler finden, wurde einmalig von Hand ausprobiert. Eine geänderte Watchdog-Grenze, eine
-geänderte Umkehrbedingung im erzeugten Code und eine geänderte Bedingung im Statechart fielen jeweils auf.
+Dass die Tests Fehler finden, wurde an einer Kopie des Repositorys ausprobiert. Acht absichtlich eingebaute Fehler
+fielen alle auf, darunter eine Reserve von 0 statt 1, `>` statt `≥` am Gebietsrand, ein Timeout von 4 statt 3 und
+eine Arbitrierung, die `RETURN` ohne Freigabe durchlässt.
 
 ## Ergebnisse
 
-Stand 2026-12-03, macOS auf Apple Silicon, itemis CREATE 5.6.3 (Build 5.6.3.202607291250):
+Stand 2026-12-04, macOS auf Apple Silicon, itemis CREATE 5.6.3 (Build 5.6.3.202607291250):
 
-- `make generate`: Exit-Code 0, „MissionController done.“, „SafetyController done.“, etwa 3 s. Zweimal
-  hintereinander erzeugt ergibt Byte für Byte dieselben Dateien.
-- GUI (von Hand geprüft): Beide Statecharts öffnen sich in itemis CREATE und wurden als Diagramme durchgesehen.
-  „Generate Code Artifacts“ auf `lunar_rover.sgen` erzeugt beide Steuerungen. Dafür war nach dem
-  Headless-Import einmal **Project → Clean…** nötig (siehe „Projekt in einen Workspace aufnehmen“).
-- Die Ausgabe der GUI ist gleich der von `make generate` (Reproduzierbarkeitstest grün nach dem GUI-Lauf).
-- `make test`: 58 von 58 Tests bestanden, davon 30 in `tests/test_itemis_codegen.py`.
-- Die Umsetzung mit itemis CREATE wurde am 2026-12-03 abgenommen.
+- `make generate`: Exit-Code 0, „MissionController done.“, „SafetyController done.“. Zwei Läufe ergeben Byte für
+  Byte dieselben Dateien.
+- `tests/test_itemis_codegen.py`: 82 von 82 Tests bestanden, einschließlich Reproduzierbarkeit.
+- UPPAAL-Modell und Abfragen sind seit Stufe 03 unverändert; ihre SHA-256-Werte stimmen mit dem
+  Verifikationsprotokoll überein. Die Ergebnisse aus [verification.md](verification.md) gelten also weiter.
+- Die Generierung in der GUI wurde für V2 nicht erneut von Hand ausgeführt. In V1 ergab sie dieselben Dateien wie
+  `make generate`; `.sgen` und `.project` sind seitdem unverändert.
 
 ## Grenzen
 
-- Die Verifikation aus Stufe 03 gilt für das UPPAAL-Modell. Für die Statecharts stützt sie sich auf die
-  strukturelle Gleichheit und die Tests oben. Die Gleichheit des Verhaltens ist nur für begrenzte Abläufe
-  (Sekunden 0 bis 14, gewählte Startakkus) getestet, nicht bewiesen.
-- In UPPAAL haben `position`, `battery` und `watchdog_counter` Wertebereiche. Python-Ganzzahlen sind unbeschränkt. Die
-  Bereiche hält die Laufzeitintegration ein, und UPPAAL hat gezeigt, dass das Modell sie nie verlässt.
+- Die Verifikation gilt für das UPPAAL-Modell. Für die Statecharts und den erzeugten Code stützt sie sich auf die
+  strukturelle Gleichheit und die Tests oben. Bewiesen ist die Gleichheit nicht.
+- Im UPPAAL-Modell haben Akkustand (0 bis 100), Abstand (0 bis 5) und Watchdog-Zähler (0 bis 3) feste
+  Wertebereiche. Python-Ganzzahlen sind unbeschränkt. Die Bereiche muss die Umgebung einhalten; die Tests decken
+  genau diese Bereiche ab.
 - Die Arbitrierung wird nicht von itemis CREATE erzeugt (siehe oben).
-- itemis CREATE läuft mit einer Testlizenz bis 2027-01-02. Ohne Lizenz lässt sich nicht neu erzeugen; der
-  erzeugte Code läuft aber ohne itemis CREATE.
-- Nach dem Erzeugen meldet der Lizenzmanager eine `NullPointerException`. Sie betrifft weder die Ausgabe noch den
+- itemis CREATE läuft mit einer Testlizenz bis 2027-01-02. Ohne Lizenz lässt sich nicht neu erzeugen; der erzeugte
+  Code läuft aber ohne itemis CREATE.
+- Nach dem Erzeugen meldet der Lizenzmanager einen Fehler beim Beenden. Er betrifft weder die Ausgabe noch den
   Exit-Code.
+- Die Simulation in `simulation/runtime.py` nutzt noch die Namen aus V1 und läuft mit dem neuen Code erst nach
+  Stufe 05 wieder.

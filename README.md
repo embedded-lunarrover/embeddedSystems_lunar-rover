@@ -28,13 +28,16 @@ E6, `models/uppaal/lunar_rover_faulty_return.xml` (the Mission Controller return
 E4 and E5; their counterexamples are logged. Results, assumptions and limits are explained in `docs/verification.md`
 (German).
 
-**Stage 04 — Code Generation: completed (approved 2026-12-03).** The two controllers are itemis CREATE statecharts
+**Stage 04 — Code Generation (V2).** The two controllers are itemis CREATE statecharts
 (`models/itemis/mission_controller.ysc`, `models/itemis/safety_controller.ysc`), transferred one-to-one from the UPPAAL model. The
 official itemis CREATE Python generator turns them into `generated/` (`make generate`, or one click in the itemis
-CREATE GUI). `tests/test_itemis_codegen.py` checks that the statecharts equal the UPPAAL templates, that the generated
-code reproduces S1–S11 and matches the UPPAAL controllers second by second, and that regeneration gives identical
-code. Generation was checked headless and with one click in the itemis CREATE GUI; both give identical code.
-Details in `docs/codegen.md` (German).
+CREATE GUI). The hand-written `simulation/controllers.py` connects the generated code (inputs, outputs, the generated
+name `RETURN_VARIABLE` for `RETURN`) and contains the stateless `arbitrate()`. `tests/test_itemis_codegen.py` checks
+that the statecharts equal the UPPAAL templates and the generated classes equal the statecharts, that the generated
+Mission Controller matches the UPPAAL one for every state and every battery/distance value, the watchdog boundary,
+S1–S13, per-second equality with the UPPAAL controllers, and that regeneration gives identical code. V2 generation was
+checked headless; the GUI run was checked in V1 with an unchanged `.sgen`. Details in `docs/codegen.md` (German).
+The V1 simulation in `simulation/runtime.py` (Stage 05) still uses the V1 interface and fails until it is adapted.
 
 **Stage 05 — Simulation & Validation: completed.** Hand-written closed-loop environment simulation and stateless
 `arbitrate()` runtime integration in `simulation/` drive the unmodified generated controllers in `generated/`.
