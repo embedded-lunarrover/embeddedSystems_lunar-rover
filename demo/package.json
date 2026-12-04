@@ -1,0 +1,28 @@
+{
+  "name": "lunar-rover-visualization",
+  "private": true,
+  "version": "0.0.0",
+  "description": "3D world of the Lunar Rover embedded systems project with its generated controllers in the loop, adapted from Bruno Simon's folio-2025.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test && python3 -I adapter/test_bridge.py",
+    "check-runs": "python3 -I adapter/check_runs.py",
+    "prepare-assets": "node scripts/prepare-assets.js"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
+    "gsap": "3.15.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.1"
+  }
+}

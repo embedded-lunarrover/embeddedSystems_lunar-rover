@@ -1,0 +1,691 @@
+:root
+{
+    --text: #ebe8e3;
+    --dim: #8f8c87;
+    --faint: rgba(235, 232, 227, 0.14);
+    --panel: rgba(6, 6, 6, 0.62);
+    --alert: #ff5a4a;
+    --return: #f2b84b;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+*
+{
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body
+{
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: var(--text);
+    font: 13px/1.4 var(--sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input
+{
+    font: inherit;
+    color: inherit;
+}
+
+button
+{
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+a
+{
+    color: inherit;
+}
+
+.game
+{
+    position: fixed;
+    inset: 0;
+}
+
+.js-canvas
+{
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+/* Interface ------------------------------------------------------------------------------------------- */
+
+.ui
+{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+}
+
+.is-started .ui
+{
+    opacity: 1;
+}
+
+html.is-ui-hidden .ui,
+html.is-ui-hidden .hint
+{
+    opacity: 0;
+}
+
+.is-ui-hidden .ui > *
+{
+    pointer-events: none;
+}
+
+/* The spawn sequence: the revealed disc can be clicked to start */
+.is-reveal-hover .js-canvas
+{
+    cursor: pointer;
+}
+
+.ui > *
+{
+    pointer-events: auto;
+}
+
+h2
+{
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 6px;
+}
+
+.title
+{
+    position: absolute;
+    top: 22px;
+    left: 24px;
+    pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.title h1
+{
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.title p
+{
+    color: var(--dim);
+}
+
+/* Status line: who drives, and why */
+
+.status
+{
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    width: min(520px, calc(100% - 640px));
+    min-width: 300px;
+    transform: translateX(-50%);
+    padding: 9px 14px 10px;
+    background: var(--panel);
+    border-left: 2px solid var(--dim);
+    pointer-events: none;
+    transition: border-color 0.3s;
+}
+
+.status strong
+{
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.status span
+{
+    display: block;
+    margin-top: 2px;
+    color: var(--dim);
+    font-size: 12px;
+}
+
+.status[data-tone="return"]
+{
+    border-color: var(--return);
+}
+
+.status[data-tone="return"] strong
+{
+    color: var(--return);
+}
+
+.status[data-tone="done"]
+{
+    border-color: var(--text);
+}
+
+.status[data-tone="warning"]
+{
+    border-color: var(--return);
+}
+
+.status[data-tone="alert"]
+{
+    border-color: var(--alert);
+}
+
+.status[data-tone="alert"] strong
+{
+    color: var(--alert);
+}
+
+.notice
+{
+    position: absolute;
+    top: 96px;
+    left: 50%;
+    transform: translate(-50%, -4px);
+    padding: 6px 12px;
+    background: var(--panel);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+.notice.is-visible
+{
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Signals of the last control cycle */
+
+.signals
+{
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    width: 280px;
+    padding: 12px 14px 14px;
+    background: var(--panel);
+}
+
+.signals dl
+{
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+.signals dt
+{
+    color: var(--dim);
+    font-family: var(--sans);
+}
+
+.signals dd
+{
+    text-align: right;
+}
+
+/* Battery and distance: a faint level behind the value */
+.signals dd[data-key="battery"],
+.signals dd[data-key="distance"]
+{
+    background: linear-gradient(to right, var(--faint) calc(var(--level, 0) * 100%), transparent 0);
+    padding-right: 4px;
+    transition: background 0.4s;
+}
+
+.signals dd[data-state="off"],
+.signals dd[data-state="stop"],
+.signals dd[data-state="idle"],
+.signals dd[data-state="init"]
+{
+    color: var(--dim);
+}
+
+.signals dd[data-state="return"],
+.signals dd[data-state="returning"]
+{
+    color: var(--return);
+}
+
+.signals dd[data-state="emergency_stop"]
+{
+    color: var(--alert);
+}
+
+.signals dd[data-key="heartbeat"].is-flash
+{
+    animation: flash 0.6s ease-out;
+}
+
+@keyframes flash
+{
+    from { color: #fff; text-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+}
+
+.results
+{
+    list-style: none;
+    display: flex;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--faint);
+    color: var(--dim);
+    opacity: 0.55;
+}
+
+.results li::before
+{
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 7px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    vertical-align: 1px;
+}
+
+.results li.is-active
+{
+    color: var(--text);
+    opacity: 1;
+}
+
+.results li.is-active::before
+{
+    background: currentColor;
+}
+
+.results li[data-result="emergency"].is-active
+{
+    color: var(--alert);
+}
+
+/* Operator: heartbeat switch and new mission */
+
+.operator
+{
+    position: absolute;
+    left: 24px;
+    bottom: 40px;
+    width: 300px;
+    padding: 12px 14px 12px;
+    background: var(--panel);
+}
+
+.operator button
+{
+    padding: 4px 12px;
+    border: 1px solid var(--dim);
+    border-radius: 2px;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.operator button:hover
+{
+    background: var(--text);
+    color: #000;
+}
+
+.operator .js-heartbeat.is-active
+{
+    border-color: var(--return);
+    color: var(--return);
+}
+
+.operator .js-heartbeat.is-active:hover
+{
+    background: var(--return);
+    color: #000;
+}
+
+.operator form
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.operator label
+{
+    color: var(--dim);
+}
+
+.operator input
+{
+    width: 52px;
+    margin: 0 2px 0 6px;
+    padding: 3px 6px;
+    background: transparent;
+    border: 1px solid var(--faint);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+.operator input:focus
+{
+    outline: none;
+    border-color: var(--dim);
+}
+
+.source
+{
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--dim);
+}
+
+.source[data-state="warning"]
+{
+    color: var(--return);
+}
+
+.credits,
+.hint
+{
+    position: absolute;
+    bottom: 14px;
+    font-size: 11px;
+    color: var(--dim);
+}
+
+.credits
+{
+    left: 24px;
+    max-width: min(560px, calc(100% - 48px));
+}
+
+.credits summary
+{
+    cursor: pointer;
+    list-style: none;
+}
+
+.credits summary::-webkit-details-marker
+{
+    display: none;
+}
+
+.credits[open] summary
+{
+    color: var(--text);
+}
+
+/* Opens upwards, over the operator panel */
+.credits p
+{
+    position: absolute;
+    bottom: 22px;
+    left: 0;
+    width: max-content;
+    max-width: min(560px, calc(100vw - 48px));
+    padding: 10px 14px;
+    background: rgba(6, 6, 6, 0.9);
+    line-height: 1.6;
+}
+
+.hint
+{
+    right: 24px;
+    max-width: calc(100% - 360px);
+    text-align: right;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+}
+
+.is-started .hint
+{
+    opacity: 1;
+}
+
+@media (max-width: 1000px)
+{
+    .hint
+    {
+        display: none;
+    }
+
+    .status
+    {
+        top: auto;
+        bottom: 200px;
+        width: calc(100% - 48px);
+    }
+}
+
+/* Gamepad diagnostics (#gamepad) */
+
+.gamepad-diagnostics
+{
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    margin: 0;
+    padding: 10px 14px;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+    background: rgba(0, 0, 0, 0.82);
+    color: #d8e0e8;
+    font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    pointer-events: none;
+}
+
+/* Controller calibration (CalibrationPanel.js) */
+
+/* Under the title (the signals panel holds the top right corner) */
+.calibrate-button
+{
+    position: absolute;
+    top: 70px;
+    left: 24px;
+    display: none;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--dim);
+    background: var(--panel);
+}
+
+.calibrate-button:hover
+{
+    color: var(--text);
+}
+
+html.is-gamepad-connected .calibrate-button
+{
+    display: block;
+}
+
+html.is-gamepad-uncalibrated .calibrate-button
+{
+    color: #000;
+    background: #9cbcff;
+}
+
+html.is-calibrating .calibrate-button
+{
+    display: none;
+}
+
+.calibration
+{
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.calibration.is-open
+{
+    display: flex;
+}
+
+.calibration-box
+{
+    width: min(560px, calc(100% - 32px));
+    padding: 18px 22px;
+    background: rgba(6, 6, 6, 0.92);
+}
+
+.calibration h2
+{
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text);
+}
+
+.calibration header p,
+.calibration-progress,
+.calibration-detail
+{
+    font-size: 12px;
+    color: var(--dim);
+}
+
+.calibration-progress
+{
+    margin-top: 10px;
+}
+
+.calibration-sticks
+{
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    margin: 8px auto 0;
+}
+
+.calibration-sticks circle
+{
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 2;
+}
+
+.calibration-sticks text
+{
+    fill: var(--dim);
+    font: 11px var(--sans);
+    text-anchor: middle;
+}
+
+.calibration-sticks .is-target > circle
+{
+    stroke: #9cbcff;
+}
+
+.calibration-sticks .is-target > text
+{
+    fill: var(--text);
+}
+
+.calibration-sticks .arrow
+{
+    stroke: #9cbcff;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.calibration-sticks .arrow-head,
+.calibration-sticks .dot.is-live
+{
+    fill: #9cbcff;
+    stroke: none;
+}
+
+.calibration-sticks .dot
+{
+    fill: var(--dim);
+    stroke: none;
+}
+
+.calibration-sticks .dead-zone
+{
+    fill: rgba(235, 232, 227, 0.06);
+    stroke: none;
+}
+
+.calibration-instruction
+{
+    margin-top: 10px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.calibration-hold
+{
+    height: 3px;
+    margin-top: 10px;
+    background: var(--faint);
+}
+
+.calibration-hold span
+{
+    display: block;
+    height: 100%;
+    background: #9cbcff;
+}
+
+.calibration-axes
+{
+    margin-top: 12px;
+    font: 11px/1.45 var(--mono);
+    color: var(--dim);
+    white-space: pre;
+    overflow-x: auto;
+}
+
+.calibration footer
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+.calibration footer button
+{
+    padding: 4px 10px;
+    font-size: 12px;
+    border: 1px solid var(--dim);
+    border-radius: 2px;
+}
+
+.calibration footer button:hover
+{
+    background: var(--text);
+    color: #000;
+}

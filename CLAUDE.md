@@ -27,7 +27,7 @@ correct V1 (MVP) that meets every mandatory requirement, extensible to V2/V3 lat
 ## Layout
 `docs/` documentation · `models/uppaal/` UPPAAL models · `models/itemis/` itemis CREATE statecharts & `.sgen` · `verification/` queries and verification scripts ·
 `generator/` model→code generator · `generated/` generator output (do not edit) · `simulation/` hand-written
-environment and runtime integration · `tests/` pytest · `results/` verification/simulation outputs.
+environment and runtime integration · `tests/` pytest · `results/` verification/simulation outputs · `demo/` interactive 3D world (Vite/Three.js/Rapier3D + Python controller bridge).
 
 ## Commands
 `make help` · `make setup` · `make check` · `make test` · `make check-model` · `make verify` · `make verify-smoke` · `make generate` · `make simulate` · `make model-change-demo`
@@ -74,5 +74,6 @@ and checks R1–R12 each second against the documented WATCHDOG_TIMEOUT = 3 (not
 writes `results/simulation.{log,json}`. `make model-change-demo` repeats the chain for `WATCHDOG_TIMEOUT: 3 → 4` in a
 temp directory (E/P satisfied, N1 not satisfied, one-line SC diff, S4–S9/S11 pass, six unaffected scenarios identical,
 baseline hashes unchanged) → `results/model-change.log`. The Stage 02 reference cycle (`tests/test_codegen_feasibility.py::run`)
-logs watchdog_counter before the SC step, so all trace columns are compared. No 3D integration.
+logs watchdog_counter before the SC step, so all trace columns are compared.
+3D demonstration (`demo/`): interactive Three.js + Rapier3D world whose Vite middleware spawns `demo/adapter/controller_bridge.py`, calling `simulation/controllers.py` → `generated/` every simulated second (120 physics steps).
 Documentation index: `docs/README.md` (`docs/01_use_case_und_anforderungen.md` .. `docs/05_simulation_und_validierung.md` + `docs/images/`).

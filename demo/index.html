@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lunar Rover</title>
+    <meta name="description" content="3D visualization of the Lunar Rover embedded systems project">
+    <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+    <div class="game">
+        <canvas class="js-canvas"></canvas>
+
+        <div class="ui js-ui">
+            <header class="title">
+                <h1>Lunar Rover</h1>
+                <p class="js-subtitle">Loading…</p>
+            </header>
+
+            <p class="status js-status" role="status">
+                <strong class="js-status-title"></strong>
+                <span class="js-status-detail"></span>
+            </p>
+
+            <section class="signals">
+                <dl class="js-signals"></dl>
+                <ul class="results">
+                    <li data-result="completed">Mission complete</li>
+                    <li data-result="emergency">Emergency stop</li>
+                </ul>
+            </section>
+
+            <section class="operator">
+                <h2>Operator</h2>
+                <button class="js-heartbeat" type="button">Interrupt heartbeat</button>
+                <form class="js-new-mission" autocomplete="off">
+                    <label>Start battery <input name="battery" type="number" min="0" max="100" step="1" required> EE</label>
+                    <button type="submit">New mission</button>
+                </form>
+                <p class="source js-source"></p>
+            </section>
+
+            <details class="credits">
+                <summary>Credits</summary>
+                <p>
+                Terrain: <a href="https://sketchfab.com/3d-models/moon-petavius-crater-ce9c009b517b421eab8c8429b536382f" target="_blank" rel="noopener">Moon – Petavius crater</a> by Sebastian Sosnowski, CC BY 4.0<br>
+                Earth: NASA Blue Marble<br>
+                Rover: <a href="https://sketchfab.com/3d-models/nasa-curiosity-clean-0696a383f3e841d2b5c7636ee8a58aba" target="_blank" rel="noopener">NASA Curiosity (Clean)</a> by Thomas Flynn, CC BY 4.0<br>
+                Lander: <a href="https://sketchfab.com/3d-models/lunar-ship-lk-lander-e8de5a44582d41e99fb1ebeed6664e4d" target="_blank" rel="noopener">Lunar Ship LK Lander</a> by leopro, CC BY 4.0<br>
+                Engine adapted from <a href="https://github.com/brunosimon/folio-2025" target="_blank" rel="noopener">folio-2025</a> by Bruno Simon, MIT
+                </p>
+            </details>
+        </div>
+
+        <p class="hint js-hint"></p>
+        <p class="notice js-notice" role="status"></p>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

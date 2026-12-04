@@ -23,13 +23,15 @@ through `05_simulation_und_validierung.md`).
 ## Status
 
 All steps of the assignment are done: requirements, models, verification, code generation, simulation and
-validation. The rover's 3D world (a separate project) is not connected to the control software yet. The assignment
-does not require it, so all results come from the UPPAAL model and the simple Python simulation.
+validation. The interactive 3D lunar rover demonstration is also integrated in [`demo/`](demo/README.md) and runs
+the unmodified generated controllers from `generated/` in the loop via a Python bridge. The assignment does not
+require a 3D world, so all formal verification and validation results come from the UPPAAL model and the Python
+core simulation.
 
 ## Technology stack
 
 Python 3 (standard library), UPPAAL / `verifyta`, itemis CREATE (statecharts, Python code generation), JSON, pytest,
-Mermaid, Make, Git.
+Mermaid, Make, Git; Node.js, Vite, Three.js and Rapier3D for the 3D demo in `demo/`.
 
 ## Directory structure
 
@@ -44,6 +46,7 @@ generated/      generated controller code (never edit by hand)
 simulation/     hand-written environment simulation and runtime integration
 tests/          pytest test suite
 results/        verification and simulation outputs
+demo/           interactive 3D lunar rover demo (Three.js, Rapier3D, Python controller bridge)
 ```
 
 ## Prerequisites
@@ -52,6 +55,7 @@ results/        verification and simulation outputs
 - Python ≥ 3.10 (pytest 9 requires it; on macOS the system `python3` 3.9 is too old, e.g. use Homebrew Python)
 - UPPAAL 5.0.0 with a valid academic license (see below)
 - itemis CREATE 5.6.3 with a license (only to regenerate `generated/`; the generated code itself needs only Python)
+- Node.js 20.19+ or 22.12+ (only for the 3D demo in `demo/`)
 
 ## Setup
 
@@ -92,6 +96,23 @@ make verify-smoke
 | `make simulate` | Runs the 13 simulation scenarios with the generated code and checks every second. Output: `results/simulation.log` and `results/simulation.json`. |
 | `make model-change-demo` | Changes the heartbeat timeout from 3 to 4 seconds in a temporary copy, then verifies, regenerates and repeats the affected scenarios. Output: `results/model-change.log`. |
 | `make verify-smoke` | Runs UPPAAL on a tiny test model to check that the installation and license work. It says nothing about the rover. |
+
+## 3D demo
+
+The `demo/` folder contains an interactive 3D lunar surface simulation (Petavius crater, Curiosity rover, LK lander)
+that runs the unmodified generated controllers in `generated/` once per simulated second through
+`demo/adapter/controller_bridge.py`:
+
+```sh
+cd demo
+npm install
+npm run dev         # opens http://localhost:5173 with the controller bridge running
+npm test            # Node unit tests + Python bridge parity tests against S1-S13
+npm run check-runs  # checks logged missions in demo/logs/missions/ against assumptions A1-A8
+```
+
+See [demo/README.md](demo/README.md) for controls and options, and [demo/docs/integration.md](demo/docs/integration.md)
+for integration details (German).
 
 ## Known limitations
 
