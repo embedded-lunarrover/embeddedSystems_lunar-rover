@@ -16,7 +16,7 @@ Werte der Steuerung sind ganze Zahlen. Nichts ist zufällig.
 | Verbrauch | 1 Energieeinheit pro Wegeinheit | gefahrene Strecke, im Stand nichts |
 | `HEARTBEAT_PERIOD` | 1 s | Abstand der Heartbeats im Normalbetrieb |
 | `WATCHDOG_TIMEOUT` | 3 s | Ein einzelner fehlender Heartbeat (Abstand 2 s) wird toleriert. Fehlen zwei in Folge (Abstand 3 s), folgt die Notabschaltung. |
-| `SIMULATION_HORIZON` | 20 s | letzte Sekunde eines Szenarios; die Vorführung hat keine feste Dauer |
+| `SIMULATION_HORIZON` | 20 s | letzte Sekunde eines Szenarios; für eine spätere Vorführung in der 3D-Welt ist keine feste Dauer vorgesehen |
 
 Die Werte müssen diese Bedingungen erfüllen: `AREA_LIMIT ≥ 1`, `BATTERY_RESERVE ≥ 0`,
 `BATTERY_RESERVE + 2 ≤ BATTERY_MAX` und `HEARTBEAT_PERIOD < WATCHDOG_TIMEOUT − 1`. Die letzte Bedingung sorgt
@@ -32,7 +32,8 @@ Steuerung ändert sich dadurch nicht.
 ### Zeit (A7)
 
 - Die Steuerung rechnet einmal pro Sekunde Simulationszeit, unabhängig von der Rechnergeschwindigkeit. Sekunde t
-  ist das Intervall von t bis t + 1. In der Vorführung dauert eine Sekunde Simulationszeit eine Sekunde echte Zeit.
+  ist das Intervall von t bis t + 1. In einer späteren Vorführung in der 3D-Welt soll eine
+  Sekunde Simulationszeit eine Sekunde echte Zeit dauern.
 - A7: Die Physik darf feiner rechnen, hält sich aber bis zum nächsten Zyklus an den Befehl der Steuerung.
 
 ### Fahrer
@@ -69,8 +70,8 @@ bremsen. Stehen kann er erst nach dem Nachlauf.
 
 - Im Normalbetrieb kommt ab Sekunde 1 jede Sekunde ein Heartbeat, ohne Verzögerung und höchstens einer pro Sekunde.
   In Sekunde 0 kommt keiner.
-- Die einzige Störung: Heartbeats fallen in Sekunden aus, die das Szenario festlegt oder der Bediener in der
-  Vorführung auslöst. Es gibt keine zusätzlichen Heartbeats und keine Zufallsfehler.
+- Die einzige Störung: Heartbeats fallen in Sekunden aus, die das Szenario festlegt oder der Bediener in einer
+  späteren Vorführung auslöst. Es gibt keine zusätzlichen Heartbeats und keine Zufallsfehler.
 - Die Steuerungen rechnen ohne Zeitverbrauch und fallen nie aus. In jeder Sekunde läuft genau ein Zyklus, auch nach
   Missionsende und Notabschaltung. Die Zeit läuft also immer weiter.
 - Die Basis ist passiv: Sie lädt nicht und kommuniziert nicht.
@@ -105,8 +106,8 @@ ganzen Zahlen drei Regeln:
    Beginn des Rückwegs höchstens so viel verloren wie der Abstand.
 
 Die Regeln beschreiben nur, wie sich der Rover bewegt. Keine sagt etwas über den Spielraum oder die Steuerung. Sie
-sollen im UPPAAL-Modell die Umgebung bilden, mit Fahrt, Nachlauf, Rückweg und Stand als eigenen Abschnitten. Dafür
-gilt:
+bilden im UPPAAL-Modell die Umgebung (Automat `Rover`), mit Fahrt, Nachlauf, Rückweg und Stand als eigenen
+Abschnitten. Dafür gilt:
 
 - In jeder Sekunde darf die Umgebung jede Änderung wählen, die die Regeln erlauben, auch im Nachlauf nach dem Wechsel
   von `MANUAL` zu `STOP` oder `RETURN`. Keine erlaubte Änderung darf fehlen, nur weil sie eine Anforderung verletzen
@@ -118,7 +119,7 @@ gilt:
 ## Warum der Akku reichen sollte
 
 Wir nennen den Akkustand minus den Abstand den Spielraum. Die folgende Überlegung ist eine Begründung von Hand,
-kein Nachweis. Nachgewiesen werden sollen R7 und R12 mit UPPAAL.
+kein Nachweis. Nachgewiesen sind R7 und R12 mit UPPAAL (E4 und E5 in [verification.md](verification.md)).
 
 - Die Mission beginnt nur an der Basis (Abstand 0) und nur mit einem Akku von mindestens 3.
 - Freie Fahrt gibt es nur, solange der Spielraum mindestens 3 und der Abstand höchstens 3 ist. Sonst beginnt in
@@ -145,18 +146,18 @@ und im Verhalten der Rückfahrregel.
 
 | | Inhalt |
 |---|---|
-| Formal zu verifizieren (geplant) | die in [requirements.md](requirements.md) mit V markierten Eigenschaften der Steuerung, im Modell mit der Umgebung aus den drei Regeln |
+| Formal verifiziert ([verification.md](verification.md)) | die in [requirements.md](requirements.md) mit V markierten Eigenschaften der Steuerung, im Modell mit der Umgebung aus den drei Regeln |
 | Umgebungsannahmen | A1 bis A7 und die drei Regeln daraus; für R10 zusätzlich rechtzeitige Heartbeats und A8 |
-| Von der Anbindung der 3D-Welt zu leisten | Akku nach A1 führen, Akku und Abstand nach A2 melden, die drei Befehle nach A4 und A5 ausführen, die Steuerung jede Sekunde aufrufen (A7) |
+| Von der Anbindung der 3D-Welt zu leisten (noch nicht umgesetzt) | Akku nach A1 führen, Akku und Abstand nach A2 melden, die drei Befehle nach A4 und A5 ausführen, die Steuerung jede Sekunde aufrufen (A7) |
 | Durch Integrationstests zu prüfen (noch offen) | A3 mit dem Wert von `DISTANCE_UNIT`, A5 samt Halt in der Basiszone, A8 und die drei Regeln an den gemessenen Werten |
 
 ## Drei Arten von Prüfumgebung
 
 | | Umgebung | Was sie zeigt |
 |---|---|---|
-| Formales Modell (UPPAAL, geplant) | wählt in jeder Sekunde jede Änderung, die die drei Regeln erlauben, mit Nachlauf und Versatz beim Runden | Eigenschaften für alle so möglichen Abläufe |
+| Formales Modell (UPPAAL) | wählt in jeder Sekunde jede Änderung, die die drei Regeln erlauben, mit Nachlauf und Versatz beim Runden | Eigenschaften für alle so möglichen Abläufe |
 | Kernsimulation (Szenarien S1 bis S13) | fester, einfachster Fall der Regeln | genau einen erwarteten Ablauf je Szenario, mit dem generierten Code |
-| 3D-Welt (Integrationstests) | Rapier-Physik, Fahrer live oder nach Plan | ob die Physik die Annahmen einhält; keine festen Werte je Sekunde |
+| 3D-Welt (Integrationstests, noch nicht umgesetzt) | Rapier-Physik, Fahrer live oder nach Plan | ob die Physik die Annahmen einhält; keine festen Werte je Sekunde |
 
 ### Kernsimulation
 
@@ -172,7 +173,11 @@ Sekunde eine von drei Eingaben:
 
 Bei `RETURN` sinken Akkustand und Abstand jede Sekunde um 1, bis der Abstand 0 ist. Bei `STOP` steht der Rover sofort.
 
-### Anbindung der 3D-Welt
+### Anbindung der 3D-Welt (noch nicht umgesetzt)
+
+Dieser Abschnitt beschreibt, was eine spätere Anbindung leisten muss. Umgesetzt ist sie nicht, und keiner der
+folgenden Integrationstests wurde ausgeführt. Die Aufgabe verlangt keine 3D-Welt; alle Nachweise stammen aus dem
+UPPAAL-Modell und der Kernsimulation.
 
 Die freie Fahrt bleibt, wie sie ist: Gamepad und Tastatur, stufenlos, freie Kamera, Mondschwerkraft, Federung, Gas,
 Bremse, Lenkung, Gelände und die bestehende Rapier-Physik. Es gibt eine einzige Betriebsart; die generierten
@@ -190,7 +195,7 @@ Steuerungen laufen immer mit. Die 3D-Welt muss zusätzlich:
 - das Zurücksetzen zur Basis und das automatische Aufrichten als Ende des Laufs behandeln, weil sie den Rover
   versetzen.
 
-Integrationstests in der 3D-Welt prüfen, was sich nicht beweisen lässt:
+Integrationstests in der 3D-Welt sollen dann prüfen, was sich nicht beweisen lässt:
 
 - A3: von voller Fahrt mit Boost, auch bergab und in scharfer Kurve, bis zum Stillstand oder zur Ausrichtung auf die
   Basis höchstens eine Wegeinheit;
@@ -211,8 +216,9 @@ Wegeinheit vergrößert oder die Höchstgeschwindigkeit gesenkt, nicht das Model
 - Wie lange Nachlauf und Rückfahrt dauern, ist nicht garantiert.
 - Feiner als 1 Sekunde wird nichts aufgelöst. Grenzfälle werden deshalb mit ±1 Sekunde geprüft.
 
-## Geplante Modelländerung
+## Modelländerung
 
-Für die geforderte Modelländerung wird `WATCHDOG_TIMEOUT` geändert. Betroffen sind die Anforderungen R8 und R9, die
+Für die geforderte Modelländerung wurde `WATCHDOG_TIMEOUT` von 3 auf 4 s geändert ([simulation.md](simulation.md),
+[validation.md](validation.md)). Betroffen sind die Anforderungen R8 und R9, die
 Normalbedingung von R10 und die Szenarien S4, S5, S6, S7, S8, S9 und S11. Der neue Wert muss
 `HEARTBEAT_PERIOD < WATCHDOG_TIMEOUT − 1` erfüllen.

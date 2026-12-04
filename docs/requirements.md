@@ -57,9 +57,12 @@ Anmerkungen:
 - Welche Zustände und Signale hinter den Begriffen stehen, beschreiben [architecture.md](architecture.md) und
   [interfaces.md](interfaces.md).
 
-## Geplanter Nachweis
+## Nachweis
 
-| ID | Geplante Prüfung | Szenarien |
+So werden die Anforderungen geprüft. Die Ergebnisse stehen in [verification.md](verification.md) und
+[validation.md](validation.md).
+
+| ID | Prüfung | Szenarien |
 |---|---|---|
 | R1 | V: Die Mission läuft nur, wenn der Startakku über 2 lag. S | S1, S10, S13 |
 | R2 | V: In der Erkundung ist der Akkustand mindestens Abstand + 3 und der Abstand höchstens 3 (nicht zu spät). Auf der Rückfahrt ist der Fahrwunsch `RETURN`. I: Der Wechsel zur Rückfahrt hat genau diese Bedingung (nicht zu früh); nach der Erkundung kommt nur die Rückfahrt. S | S1, S2, S3, S5, S12, S13 |
@@ -74,13 +77,13 @@ Anmerkungen:
 | R11 | V: `MANUAL` genau in `EXPLORING` mit Freigabe. S | alle |
 | R12 | V: Sicherheitseigenschaft 3 (gilt immer, sobald die Mission begonnen hat) und Reserve bei der Ankunft. S | alle, besonders S3 und S13 |
 
-V = geplante formale Verifikation mit UPPAAL (Stufe 03). Sie soll für alle Abläufe des Verifikationsmodells gelten,
+V = formale Verifikation mit UPPAAL (Stufe 03). Sie gilt für alle Abläufe des Verifikationsmodells,
 aber nicht automatisch für den generierten Code und nicht für die 3D-Welt. Die Umgebung im Modell folgt den drei
 Regeln aus [assumptions.md](assumptions.md): Sie darf jede erlaubte Änderung wählen, auch im Nachlauf, und ihre
 Wertebereiche dürfen R7 und R12 nicht schon erzwingen. S = Simulation des generierten Codes in der Kernsimulation
 mit den Szenarien aus [scenarios.md](scenarios.md). Sie gilt nur für diese 13 Läufe. I = Inspektion der Dokumente
-oder der Modellstruktur. Ob die 3D-Welt die Annahmen einhält, sollen eigene Integrationstests zeigen
-([assumptions.md](assumptions.md)).
+oder der Modellstruktur. Ob die 3D-Welt die Annahmen einhält, müssen eigene Integrationstests zeigen. Die 3D-Welt ist noch nicht angebunden,
+diese Tests gibt es also noch nicht ([assumptions.md](assumptions.md)).
 
 Zur Verifikation gehören außerdem:
 

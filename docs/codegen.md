@@ -58,20 +58,26 @@ Die Einstellungen sind:
 | `.sgen` | `DefaultTimer = false`, `RuntimeTemplate = false` | Keine Timer-Klasse und keine Vorlage für eine Laufzeitschleife; beides wird nicht gebraucht. |
 | `.sgen` | `targetProject`, `targetFolder` | Ausgabe in den verknüpften Ordner `generated` |
 
-**Zeit, Ereignisse und Nebenläufigkeit.** Der erzeugte Code kennt keine Uhr und keine Timer. Eine Sekunde besteht
+### Zeit, Ereignisse und Nebenläufigkeit
+
+Der erzeugte Code kennt keine Uhr und keine Timer. Eine Sekunde besteht
 aus einem `step` und, nach dem Fahren, einem `tick` (Ablauf in [interfaces.md](interfaces.md)). Der Watchdog ist
 ein Zähler, den jeder `tick` um 1 erhöht, wie im UPPAAL-Modell. Ein Ereignis wird in eine Warteschlange gelegt und
 sofort vollständig abgearbeitet, bevor der Aufruf zurückkehrt. Es gibt keine Threads. Die Reihenfolge von
 Missions- und Sicherheitssteuerung innerhalb einer Sekunde ist egal, weil keine die Ausgabe der anderen liest.
 
-**Der Name `RETURN_VARIABLE`.** `return` ist in Python ein Schlüsselwort. Der Generator hängt deshalb an
+### Der Name `RETURN_VARIABLE`
+
+`return` ist in Python ein Schlüsselwort. Der Generator hängt deshalb an
 Namen, die einem Schlüsselwort entsprechen, `_variable` an und schreibt Konstanten groß. Aus der Konstante `RETURN`
 wird im erzeugten Code `RETURN_VARIABLE`. Das ist eine feste Regel des Generators (`Naming.xtend` im
 Python-Generator von itemis CREATE), kein Fehler im Modell. Modell, Statechart und Dokumentation sprechen weiter von
 `RETURN`. Nur `simulation/controllers.py` kennt den erzeugten Namen und übersetzt ihn zurück. Ein Test prüft, dass
 dies der einzige Unterschied zwischen den Namen im Statechart und im erzeugten Code ist.
 
-**Arbitrierung.** Sie ist im Modell eine zustandslose Funktion und wird nicht erzeugt. itemis CREATE erzeugt nur
+### Arbitrierung
+
+Sie ist im Modell eine zustandslose Funktion und wird nicht erzeugt. itemis CREATE erzeugt nur
 Code aus Statecharts. Ein eigenes Statechart für die Arbitrierung wäre eine dritte Steuerung, und eingebaut in eine
 der beiden müsste diese die Ausgabe der anderen lesen ([architecture.md](architecture.md)). `arbitrate()` in
 `simulation/controllers.py` ist deshalb von Hand geschrieben und entspricht der Funktion im UPPAAL-Modell: ohne
@@ -81,18 +87,18 @@ Rückfahrt und `MANUAL` nur in der Erkundung; beides zugleich gibt es nicht.
 
 ## Code erzeugen
 
-**In der GUI:** In itemis CREATE im Projekt `lunar_rover` auf `lunar_rover.sgen` rechtsklicken →
-**Generate Code Artifacts**. Der Code landet über den verknüpften Ordner direkt in `<Repository>/generated`.
+In der GUI klickt man in itemis CREATE im Projekt `lunar_rover` mit der rechten Maustaste auf `lunar_rover.sgen`
+und wählt Generate Code Artifacts. Der Code landet über den verknüpften Ordner direkt in `<Repository>/generated`.
 
-**Ohne GUI:** `make generate`. Das ruft `generator/run_scc.py` auf, das denselben offiziellen Generator startet. Das
+Ohne GUI genügt `make generate`. Das ruft `generator/run_scc.py` auf, das denselben offiziellen Generator startet. Das
 Skript umgeht nur einen Fehler des mitgelieferten macOS-Startskripts `scc`: Es stürzt ab, weil es auf einen
 Launcher und eine x86_64-Java-Laufzeit verweist, die im arm64-Paket fehlen. Der Generator arbeitet in einem
 temporären Ordner; ins Repository schreibt das Skript nur die beiden erzeugten Dateien. Liegt itemis CREATE nicht
 unter `/Applications`, gibt man den Ort mit `ITEMIS_CREATE_APP` an.
 
-**Projekt in einen Workspace aufnehmen:** File → Import… → General → Existing Projects into Workspace → Select root
-directory: `<Repository>/models/itemis` → **Copy projects into workspace nicht anhaken** → Finish. Wurde das Projekt
-ohne GUI aufgenommen (z. B. mit dem Headless-Import von CDT), einmal **Project → Clean…** für `lunar_rover`
+Um das Projekt in einen Workspace aufzunehmen: File → Import… → General → Existing Projects into Workspace → Select
+root directory: `<Repository>/models/itemis` → Finish. Dabei Copy projects into workspace nicht anhaken. Wurde das Projekt
+ohne GUI aufgenommen (z. B. mit dem Headless-Import von CDT), einmal Project → Clean… für `lunar_rover`
 ausführen. Vorher findet `lunar_rover.sgen` die Statecharts nicht („Could not resolve reference to model“).
 
 ## Erzeugten Code verwenden
@@ -114,26 +120,25 @@ nehmen beide Objekte auch eine neu erzeugte Klasse an.
 Die Tests in `tests/test_itemis_codegen.py` laufen mit `make test`. Sie prüfen Struktur und Verhalten. Ein Beweis,
 dass der erzeugte Code korrekt ist, sind sie nicht.
 
-- **Struktur:** Jedes Statechart hat genau die Zustände, Transitionen, Konstanten und Startwerte seines
-  UPPAAL-Automaten. Die erzeugte Klasse hat genau die Konstanten, Eingänge, Ausgaben und Ereignisse des Statecharts,
-  bis auf `RETURN_VARIABLE`. Es gibt zwei Steuerungen mit zusammen sieben Zuständen.
-- **Missionssteuerung:** Für jeden Zustand und jede Kombination aus Akkustand 0 bis 100 und Abstand 0 bis 5 ergibt
-  ein Schritt denselben Folgezustand und Fahrwunsch wie im Modell. Dazu kommen die Grenzfälle aus
-  [interfaces.md](interfaces.md): Startakku 2 und 3, beide Gründe für die Rückfahrt einzeln und zusammen, Akkustand
-  und Abstand ändern sich jeweils allein, Rückfahrt ab der Basis, „Mission erfüllt“ bleibt für alle Eingaben.
-- **Sicherheitssteuerung:** Heartbeat eine Sekunde vor, genau bei und nach dem Timeout, im Fahrbetrieb und vor dem
-  ersten Heartbeat.
-- **Zusammenspiel:** Beide Steuerungen wechseln in derselben Sekunde, der Befehl ist `STOP`. Die Arbitrierung
-  ergibt für alle 6 Eingaben dasselbe wie im Modell.
-- **Szenarien:** S1 bis S13 aus [scenarios.md](scenarios.md) mit derselben vereinfachten Umgebung wie der
-  Machbarkeitstest aus Stufe 02 (`tests/test_codegen_feasibility.py`). Das ist noch nicht die Simulation aus
-  Stufe 05.
-- **Gleichheit über ganze Abläufe:** Das Protokoll jeder Sekunde ist gleich dem der Steuerungen, die der
-  Machbarkeitstest unabhängig davon direkt aus dem UPPAAL-Modell übersetzt. Geprüft für alle 1024 Muster
-  ausfallender Heartbeats in den Sekunden 1 bis 10, zehn Startakkus und zwei Fahrweisen, außerdem für 500 zufällige
-  Abläufe, in denen Akkustand, Abstand und Heartbeat unabhängig voneinander gewählt werden.
-- **Reproduzierbarkeit:** Ein neuer Lauf des Generators ergibt Byte für Byte den Inhalt von `generated/`. Der Test
-  wird übersprungen, wenn itemis CREATE nicht installiert ist.
+- Jedes Statechart hat genau die Zustände, Transitionen, Konstanten und Startwerte seines UPPAAL-Automaten. Die
+  erzeugte Klasse hat genau die Konstanten, Eingänge, Ausgaben und Ereignisse des Statecharts, bis auf
+  `RETURN_VARIABLE`. Es gibt zwei Steuerungen mit zusammen sieben Zuständen.
+- Die Missionssteuerung wird für jeden Zustand und jede Kombination aus Akkustand 0 bis 100 und Abstand 0 bis 5
+  geprüft. Jeder Schritt muss denselben Folgezustand und Fahrwunsch ergeben wie im Modell. Dazu kommen die
+  Grenzfälle aus [interfaces.md](interfaces.md), etwa Startakku 2 und 3, beide Gründe für die Rückfahrt einzeln und
+  zusammen und die Rückfahrt ab der Basis. „Mission erfüllt“ muss bei jeder Eingabe bestehen bleiben.
+- Bei der Sicherheitssteuerung kommt ein Heartbeat eine Sekunde vor dem Timeout, genau beim Timeout und eine Sekunde
+  danach, jeweils im Fahrbetrieb und vor dem ersten Heartbeat.
+- Wechseln beide Steuerungen in derselben Sekunde, muss der Befehl `STOP` sein. Die Arbitrierung muss für alle 6
+  möglichen Eingaben dasselbe ergeben wie im Modell.
+- S1 bis S13 aus [scenarios.md](scenarios.md) laufen mit derselben vereinfachten Umgebung wie der Machbarkeitstest
+  aus Stufe 02 (`tests/test_codegen_feasibility.py`). Das ist noch nicht die Simulation aus Stufe 05.
+- Über ganze Abläufe muss das Protokoll jeder Sekunde gleich dem der Steuerungen sein, die der Machbarkeitstest
+  unabhängig davon direkt aus dem UPPAAL-Modell übersetzt. Das wird für alle 1024 Muster ausfallender Heartbeats in
+  den Sekunden 1 bis 10 mit zehn Startakkus und zwei Fahrweisen geprüft, außerdem für 500 zufällige Abläufe, in denen
+  Akkustand, Abstand und Heartbeat unabhängig voneinander gewählt werden.
+- Ein neuer Lauf des Generators muss Byte für Byte den Inhalt von `generated/` ergeben. Ist itemis CREATE nicht
+  installiert, wird dieser Test übersprungen.
 
 Dass die Tests Fehler finden, wurde an einer Kopie des Repositorys ausprobiert. Acht absichtlich eingebaute Fehler
 fielen alle auf, darunter eine Reserve von 0 statt 1, `>` statt `≥` am Gebietsrand, ein Timeout von 4 statt 3 und

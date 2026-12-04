@@ -22,15 +22,15 @@ mit ihren sieben Zuständen, der Heartbeat und die Notabschaltung bleiben in V2 
   davon. In der Präsentation ist das zum Beispiel der Dozent. Er darf alles versuchen, auch Eingaben, die gegen die
   Anforderungen verstoßen würden.
 - Simulierte Umgebung: bewegt den Rover nach dem Befehl der Steuerung und liefert Akkustand, Abstand zur Basis und
-  Heartbeats. In der Vorführung ist das die 3D-Welt mit ihrer Fahrphysik, in den Szenarien eine einfache
-  Kernsimulation.
+  Heartbeats. Umgesetzt ist eine einfache Kernsimulation für die Szenarien. Für eine spätere Vorführung ist die
+  3D-Welt mit ihrer Fahrphysik vorgesehen; ihre Anbindung ist noch nicht umgesetzt.
 - Bediener: legt vor einem Lauf den Akkustand fest und lässt Heartbeats ausfallen, in den Szenarien nach festem
-  Plan, in der Vorführung auch während des Laufs.
+  Plan, in einer späteren Vorführung auch während des Laufs.
 - Basis: die Mondlandefähre mit der Basiszone um sie herum, Start- und Endpunkt. Dort wird nicht geladen.
-- Steuerung (wird entwickelt): Missionssteuerung und Sicherheitssteuerung ([architecture.md](architecture.md)).
+- Steuerung (entwickelt): Missionssteuerung und Sicherheitssteuerung ([architecture.md](architecture.md)).
 
-Vorführung und Szenarien nutzen dieselbe generierte Steuerung und dieselbe Betriebsart. In der Vorführung fährt der
-Fahrer live, in den Szenarien kommen seine Eingaben aus einer festen Liste.
+In den Szenarien kommen die Eingaben des Fahrers aus einer festen Liste. Eine spätere Vorführung in der 3D-Welt soll
+dieselbe generierte Steuerung nutzen, mit einem Fahrer, der live fährt ([assumptions.md](assumptions.md)).
 
 ## Ausgangslage
 

@@ -93,34 +93,44 @@ Rückkehr: Ein Rover, der am Gebietsrand umkehrt, erreicht die Basis.
 
 ## Fehlerhafte Modellvarianten
 
-Zwei Kopien des Modells enthalten je genau einen absichtlichen Fehler. UPPAAL prüft sie mit denselben Abfragen und muss
-den Fehler finden. Für jede verletzte Eigenschaft wird das kürzeste Gegenbeispiel aufgezeichnet.
+Die Aufgabe verlangt, mindestens eine verletzte Eigenschaft mit Gegenbeispiel, Ursache, Korrektur und erneuter
+Prüfung zu zeigen. Ein Gegenbeispiel ist ein konkreter Ablauf, den UPPAAL findet und in dem eine Eigenschaft nicht
+gilt. Unser richtiges Modell hat keine solche Verletzung. Deshalb haben wir, wie in der Aufgabe vorgesehen, zwei
+Kopien des Modells gemacht und in jede genau einen Fehler eingebaut. UPPAAL prüft sie mit denselben Abfragen wie das
+richtige Modell. Die vollständigen Gegenbeispiele stehen in den Protokollen unter `results/`.
 
 ### Variante 1: Arbitrierung ohne Sicherheitsprüfung
 
-In [`lunar_rover_faulty.xml`](../models/uppaal/lunar_rover_faulty.xml) gibt die Arbitrierung den Wunsch der
-Missionssteuerung weiter, ohne die Freigabe zu prüfen.
+In [`lunar_rover_faulty.xml`](../models/uppaal/lunar_rover_faulty.xml) gibt die Arbitrierung den Fahrwunsch der
+Missionssteuerung immer an den Antrieb weiter. Ob die Sicherheitssteuerung die Fahrt freigegeben hat, prüft sie nicht.
 
-Ergebnis: E2 und E6 sind verletzt, P5 kommt nicht mehr vor (der Rover bremst nach der Notabschaltung nicht). Alle
-anderen Abfragen bleiben unverändert.
+UPPAAL findet dazu zwei Gegenbeispiele. Im ersten (zu E2) startet der Rover mit 3 Energieeinheiten. Schon in Sekunde
+0 bekommt der Antrieb `MANUAL`, obwohl noch kein Heartbeat angekommen ist. Im zweiten (zu E6) kommt nie ein Heartbeat.
+Die Sicherheitssteuerung schaltet in Sekunde 3 richtig ab, aber der Antrieb bekommt weiter `MANUAL`. Außerdem ist P5
+nicht mehr erreichbar, weil der Rover nach der Notabschaltung nicht bremst.
 
-- Gegenbeispiel zu E2: Startakku 3. Schon in Sekunde 0 bekommt der Antrieb `MANUAL`, obwohl noch kein Heartbeat da
-  war.
-- Gegenbeispiel zu E6: Es kommt kein rechtzeitiger Heartbeat. In Sekunde 3 schaltet die Sicherheitssteuerung richtig
-  ab, aber der Antrieb bekommt weiter `MANUAL`.
+Die Ursache ist die fehlende Abfrage der Freigabe. Damit hat die Sicherheitssteuerung keinen Vorrang mehr, und R4 ist
+verletzt. Die Korrektur setzt die Abfrage wieder ein: Mit Freigabe geht der Fahrwunsch an den Antrieb, ohne Freigabe
+`STOP`. So ist die Arbitrierung im richtigen Modell und im Code (`simulation/controllers.py`) geschrieben. Erneut
+geprüft am richtigen Modell sind E2 und E6 erfüllt, und P5 ist erreichbar
+([`results/verification.log`](../results/verification.log)).
 
 ### Variante 2: Die Missionssteuerung kehrt zu spät um
 
-In [`lunar_rover_faulty_return.xml`](../models/uppaal/lunar_rover_faulty_return.xml) rechnet die Missionssteuerung die
-eine weitere Sekunde Fahrt nicht ein. Sie kehrt dadurch eine Sekunde zu spät um.
+In [`lunar_rover_faulty_return.xml`](../models/uppaal/lunar_rover_faulty_return.xml) startet die Missionssteuerung
+die Rückfahrt eine Sekunde zu spät.
 
-Ergebnis: E3, E4 und E5 sind verletzt, P3 kommt nicht mehr vor (am Gebietsrand kehrt sie nicht um). Alle anderen
-Abfragen bleiben unverändert.
+Auch hier findet UPPAAL Gegenbeispiele. Zu E4: Der Rover startet mit 6 Energieeinheiten, der Fahrer fährt immer weiter
+weg, und in Sekunde 6 ist der Abstand 5. Der Rover hat das erlaubte Gebiet verlassen. Zu E5: Der Rover startet mit 3
+Energieeinheiten, darf eine Sekunde zu lange frei fahren und kommt in Sekunde 4 mit leerem Akku an der Basis an. E3
+ist ebenfalls verletzt, und P3 ist nicht mehr erreichbar, weil die Steuerung am Gebietsrand nicht umkehrt.
 
-- Gegenbeispiel zu E4: Startakku 6. Der Fahrer fährt immer weiter weg. In Sekunde 6 ist der Abstand 5, der Rover hat
-  das Gebiet verlassen.
-- Gegenbeispiel zu E5: Startakku 3. Die Missionssteuerung lässt eine Sekunde zu lange fahren. In Sekunde 4 ist der
-  Rover an der Basis, aber mit 0 Einheiten im Akku.
+Die Ursache liegt in der Bedingung für die Rückfahrt. Sie vergisst, dass der Rover in der nächsten Sekunde noch eine
+Wegeinheit weiter fahren und dabei eine Energieeinheit verbrauchen kann (Annahme A3). Im fehlerhaften Modell heißt
+sie `battery <= distance + BATTERY_RESERVE or distance > AREA_LIMIT`. Die Korrektur rechnet diese Sekunde ein:
+`battery <= distance + BATTERY_RESERVE + 1 or distance >= AREA_LIMIT`. Diese Bedingung steht im richtigen Modell, im
+Statechart und im erzeugten Code. Erneut geprüft am richtigen Modell sind E3, E4 und E5 erfüllt, und P3 ist
+erreichbar.
 
 Variante 2 zeigt, dass das Modell den Rover wirklich aus dem Gebiet und unter die Reserve bringen kann. E4 und E5 gelten
 im richtigen Modell also, weil die Missionssteuerung rechtzeitig umkehrt, und nicht wegen einer Einschränkung im

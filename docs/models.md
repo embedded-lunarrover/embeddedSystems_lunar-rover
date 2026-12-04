@@ -169,16 +169,35 @@ prüfen, also für Wartezeiten jeder Länge. Punkt 3 folgt aus den Umgebungsrege
 Wartezeiten zeigt damit, dass die Kette im Modell schlüssig ist. Dass sie auch bei langen Wartezeiten gilt, folgt erst
 zusammen mit dieser Begründung und nicht aus UPPAAL allein.
 
-## UPPAAL und itemis CREATE
+## Zuordnung: UPPAAL, Statecharts und Laufzeit
 
-Das UPPAAL-Modell dient der Verifikation, die Statecharts der Codegenerierung. Die Statecharts der Missions- und der Sicherheitssteuerung haben dieselben Zustände, Ereignisse (`step`, `tick`),
-Bedingungen und Aktionen wie die UPPAAL-Automaten. Bewiesen ist die Übereinstimmung nicht, sie wird mit Tests geprüft
-([codegen.md](codegen.md)). Die Arbitrierung ist eine zustandslose Funktion und wird von Hand geschrieben. Auch die
-Umgebung wird nicht generiert. In der Simulation ersetzen sie die Kernsimulation und später die 3D-Welt.
+Die beiden Steuerungen gibt es in drei Fassungen. Das UPPAAL-Modell wird verifiziert. Die Statecharts in itemis
+CREATE sind die Vorlage für den Code. Der daraus erzeugte Python-Code läuft in der Simulation. Alle drei haben
+dieselben Zustände, Bedingungen und Aktionen. So entsprechen sich die Teile:
 
-Ein Test (`tests/test_codegen_feasibility.py`) zeigt früh, dass sich aus dem UPPAAL-Modell Code erzeugen lässt. Er
-übersetzt die Steuerungen automatisch nach Python und spielt mit der Kernsimulation alle 13 Szenarien aus
-[scenarios.md](scenarios.md) durch. Ereignisse, Messwerte und Endzustände stimmen dabei überein.
+| Teil | UPPAAL-Modell | Statechart | Python |
+|---|---|---|---|
+| Missionssteuerung | Automat `MissionController` | `mission_controller.ysc` | erzeugte Klasse `MissionController` |
+| Sicherheitssteuerung | Automat `SafetyController` | `safety_controller.ysc` | erzeugte Klasse `SafetyController` |
+| „Jetzt rechnen“ | Signal `step` | Ereignis `step` | Aufruf `step()` |
+| „Eine Sekunde ist vorbei“ | Signal `tick` | Ereignis `tick`, nur bei der Sicherheitssteuerung | Aufruf `tick()` |
+| Arbitrierung | Funktion im Automaten `Environment` | gibt es nicht | von Hand geschrieben in `simulation/controllers.py` |
+| Umgebung | Automaten `Environment` und `Rover` | gibt es nicht | `simulation/runtime.py` |
+
+Die Fassungen unterscheiden sich in einigen Punkten. Im UPPAAL-Modell vergeht wirklich Zeit, genau eine Zeiteinheit
+pro Sekunde. Statecharts und Code kennen keine Uhr. Bei ihnen ist eine Sekunde einfach ein Aufruf von `step()` und
+danach von `tick()`. Die Uhr, mit der die Verifikation die 3-Sekunden-Frist misst, gibt es nur im UPPAAL-Modell. Sie
+beobachtet nur und beeinflusst keine Steuerung.
+
+Im UPPAAL-Modell haben Akku, Abstand und Watchdog-Zähler feste Grenzen (Akku 0 bis 100, Abstand 0 bis 5, Zähler 0
+bis 3). In Python gibt es diese Grenzen nicht; die Umgebung muss sie einhalten. Die Umgebung im UPPAAL-Modell probiert
+jede erlaubte Bewegung aus, auch Nachlauf und Rundung. Die Simulation spielt dagegen je Szenario einen festen,
+einfachen Ablauf durch. Fahrphysik steckt in keiner der Fassungen.
+
+Dass die drei Fassungen dasselbe tun, ist nicht bewiesen. Tests vergleichen sie ([codegen.md](codegen.md)). Was
+UPPAAL nachweist, gilt also für das Modell. Für den Code stützt es sich zusätzlich auf diese Tests und auf die
+Simulation. Schon in Stufe 02 hat `tests/test_codegen_feasibility.py` gezeigt, dass sich die Steuerungen automatisch
+aus dem UPPAAL-Modell nach Python übersetzen lassen und S1 bis S13 bestehen.
 
 ## Wo steckt welche Anforderung?
 

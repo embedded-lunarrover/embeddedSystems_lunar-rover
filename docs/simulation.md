@@ -138,7 +138,7 @@ man, mit welchem Code die Läufe gemacht wurden. Danach folgt je Szenario:
 
 ## Modelländerung: `WATCHDOG_TIMEOUT` von 3 auf 4
 
-Die in [assumptions.md](assumptions.md) geplante Änderung läuft mit `make model-change-demo` durch die ganze
+Die in [assumptions.md](assumptions.md) festgelegte Änderung läuft mit `make model-change-demo` durch die ganze
 Kette. Alle Änderungen entstehen in einem temporären Verzeichnis:
 
 1. Modell ändern: `WATCHDOG_TIMEOUT = 4` im UPPAAL-Modell und in `safety_controller.ysc`.

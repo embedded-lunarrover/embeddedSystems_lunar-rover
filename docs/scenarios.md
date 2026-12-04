@@ -70,9 +70,20 @@ anzunehmen wäre genauso eindeutig, aber weniger sicher.
 |---|---|
 | Normalbetrieb | S1 |
 | Störfall 1 | S4: Heartbeat-Ausfall führt zum dauerhaften Halt. |
-| Störfall 2 oder kritische Interaktion, ggf. mit Wiederanlauf | S5 (zusätzlich S2 und S12: Fahrer gegen Energie- und Gebietsschutz). Ein Wiederanlauf ist nicht vorgesehen. S4 zeigt, dass wieder eintreffende Heartbeats den Rover nicht neu starten. |
+| Störfall 2 oder kritische Interaktion | S2 und S12 (siehe unten), dazu S5 |
 | Zeitlicher Grenzfall davor, daran und danach | S6, S7, S8 |
 | weitere Grenzfälle | S3, S9, S10, S11, S13 |
 
-Fahrten in der 3D-Welt sind keine Szenarien in diesem Sinn: Die Physik legt keinen Ablauf auf die Sekunde fest. Dort
-laufen die Integrationstests aus [assumptions.md](assumptions.md).
+Unser Modell kennt nur eine Art von Störung, den Ausfall von Heartbeats (S4). Für das zweite Pflichtszenario lässt die
+Aufgabe auch eine kritische Interaktion zu, also eine Situation, in der zwei Beteiligte gegeneinander arbeiten. In S2
+und S12 sind das der Fahrer und die Missionssteuerung. Der Fahrer will immer weiter weg. Die Steuerung übernimmt in
+der Sekunde, in der der Akku nur noch für den Rückweg reicht (S2) oder der Rover den Rand des Gebiets erreicht (S12).
+Ab da hat die Eingabe des Fahrers keine Wirkung mehr. Die Prüfung verlangt, dass die Rückfahrt genau in dieser
+Sekunde beginnt und der Rover das Gebiet nie verlässt und nie zu wenig Energie hat (R7, R12).
+
+S5 ergänzt das: Dort fällt der Heartbeat genau in der Sekunde aus, in der die Rückfahrt beginnt. Einen Wiederanlauf
+nach der Notabschaltung gibt es nicht. S4 zeigt, dass der Rover auch dann stehen bleibt, wenn wieder Heartbeats kommen.
+
+Fahrten in einer 3D-Welt gehören nicht zu den Szenarien, und die Anbindung an eine 3D-Welt ist noch nicht umgesetzt.
+Dort legt die Physik keinen Ablauf auf die Sekunde fest. Was dort später zu prüfen wäre, steht in
+[assumptions.md](assumptions.md).

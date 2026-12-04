@@ -1,63 +1,29 @@
 # embeddedSystems_lunar-rover
 
-University Embedded Systems project (HWR Berlin, WS 2026/27) applying **Model-Driven Engineering**
-to an autonomous lunar rover. The planned chain is:
+A university project for the Embedded Systems course at HWR Berlin (winter semester 2026/27). We built the control
+software for a lunar rover using model-driven engineering: the behaviour is first described as a model and checked,
+and the program code is then generated from the model automatically.
 
-use case → requirements → behavioral models → formal verification (UPPAAL) → automatic controller
-code generation → simulation.
+The rover is driven freely by a person. The control software watches two things. Every second it compares the battery
+level with the distance to the base and brings the rover back on its own before the energy runs short or the rover
+leaves the allowed area. It also expects a sign of life (a "heartbeat") from the sensor system every second. If none
+arrives for 3 seconds, it stops the rover for good.
 
-The mandatory requirements come from the official assignment (`reference/assignment.pdf`).
-`reference/reference.pdf` is another team's presentation and serves only as supporting material.
+The work follows the steps the assignment asks for: use case, requirements, models, formal verification with UPPAAL,
+code generation with itemis CREATE, and a simulation in Python. The official assignment is
+`reference/assignment.pdf`. `reference/reference.pdf` is another team's presentation that we used only for orientation.
 
-## Current stage
+## Where to start reading
 
-**Stage 01 — Requirements Engineering: completed.** The V1 requirements documentation is in `docs/`:
-use case, system boundary, architecture, requirements, assumptions, interfaces and execution semantics, and
-scenarios.
+The documentation is in German and lives in `docs/`. Start with
+[docs/einfuehrung.md](docs/einfuehrung.md). It explains the project without assuming knowledge of embedded systems,
+lists the technical terms and gives a reading order for the other documents.
 
-**Stage 02 — Formal Modeling: completed.** The UPPAAL model `models/uppaal/lunar_rover.xml`
-(Mission Controller, Safety Controller, environment) is explained, with statecharts and traceability, in
-`docs/models.md` (German).
+## Status
 
-**Stage 03 — Formal Verification (V2).** `make verify` checks 8 properties (E1–E8: deadlock freedom, safety
-arbitration, mission flow, area, energy reserve, exact watchdog time bound, no false alarm, progress), 10 reachability
-checks (P1–P10) and one necessity check (N1: progress fails without assumption A8) from `verification/lunar_rover.q`
-with `verifyta`. On the model all E and P queries are satisfied and N1 is not. Two faulty variants, each with exactly
-one error, are detected: `models/uppaal/lunar_rover_faulty.xml` (arbitration without the safety check) violates E2 and
-E6, `models/uppaal/lunar_rover_faulty_return.xml` (the Mission Controller returns one second too late) violates E3,
-E4 and E5; their counterexamples are logged. Results, assumptions and limits are explained in `docs/verification.md`
-(German).
-
-**Stage 04 — Code Generation (V2).** The two controllers are itemis CREATE statecharts
-(`models/itemis/mission_controller.ysc`, `models/itemis/safety_controller.ysc`), transferred one-to-one from the UPPAAL model. The
-official itemis CREATE Python generator turns them into `generated/` (`make generate`, or one click in the itemis
-CREATE GUI). The hand-written `simulation/controllers.py` connects the generated code (inputs, outputs, the generated
-name `RETURN_VARIABLE` for `RETURN`) and contains the stateless `arbitrate()`. `tests/test_itemis_codegen.py` checks
-that the statecharts equal the UPPAAL templates and the generated classes equal the statecharts, that the generated
-Mission Controller matches the UPPAAL one for every state and every battery/distance value, the watchdog boundary,
-S1–S13, per-second equality with the UPPAAL controllers, and that regeneration gives identical code. V2 generation was
-checked headless; the GUI run was checked in V1 with an unchanged `.sgen`. Details in `docs/codegen.md` (German).
-
-**Stage 05 — Core Simulation (V2).** The hand-written core simulation in `simulation/runtime.py` drives the unmodified
-generated controllers through `simulation/controllers.py`, one cycle per simulated second. Its environment tracks
-battery and distance as integers, executes `STOP`, `MANUAL` (scripted driver input `HALT`, `WEG`, `HIN`) and `RETURN`,
-and drops the heartbeats each scenario specifies; it contains no controller logic. `make simulate` runs all 13
-scenarios (`S1`–`S13`), checks the scenario expectations and the acceptance criteria of R1–R12 at every second, and
-logs full traces to `results/simulation.log` and `results/simulation.json`. `make model-change-demo` repeats the
-chain for `WATCHDOG_TIMEOUT: 3 → 4` (UPPAAL re-verification, itemis CREATE regeneration, affected scenarios) in a
-temporary directory and records it in `results/model-change.log`. Details in `docs/simulation.md` (German).
-
-**Stage 06 — Validation (V2).** `docs/validation.md` (German) compares the expected behavior from the requirements
-and scenarios with the generated controllers in the core simulation, lists the results of S1–S13, and contains the
-traceability matrix for R1–R12 (model location, UPPAAL query, generated code, scenarios and tests, result). The
-scenario checks take the watchdog timeout from `docs/assumptions.md`, not from the code under test. The model-change
-demonstration now checks fixed expectations for the seven affected scenarios, the exact one-line code diff, identical
-logs for the six unaffected scenarios, and that the baseline files are unchanged afterwards. The 3D world is not
-part of this validation.
-
-Stage 00 toolchain status (2026-12-03, macOS on Apple Silicon, UPPAAL 5.0.0 with an activated academic license):
-`make check`, `make test` and `make verify-smoke` all pass. The smoke run gave the expected outcomes
-`[True, True, True, False]`. This shows only that the toolchain works and says nothing about rover behavior.
+All steps of the assignment are done: requirements, models, verification, code generation, simulation and
+validation. The rover's 3D world (a separate project) is not connected to the control software yet. The assignment
+does not require it, so all results come from the UPPAAL model and the simple Python simulation.
 
 ## Technology stack
 
@@ -73,7 +39,7 @@ models/uppaal/  UPPAAL verification models (verified source of truth + two fault
 models/itemis/  itemis CREATE project lunar_rover (.project, .ysc, .sgen)
 verification/   verification queries and scripts (smoke/ = infrastructure check only)
 generator/      headless start of the itemis CREATE code generator (run_scc.py)
-generated/      generated controller code — never edit by hand
+generated/      generated controller code (never edit by hand)
 simulation/     hand-written environment simulation and runtime integration
 tests/          pytest test suite
 results/        verification and simulation outputs
@@ -83,7 +49,7 @@ results/        verification and simulation outputs
 
 - macOS or Linux with Git and GNU Make
 - Python ≥ 3.10 (pytest 9 requires it; on macOS the system `python3` 3.9 is too old, e.g. use Homebrew Python)
-- UPPAAL 5.0.0 with a valid **academic license** (see below)
+- UPPAAL 5.0.0 with a valid academic license (see below)
 - itemis CREATE 5.6.3 with a license (only to regenerate `generated/`; the generated code itself needs only Python)
 
 ## Setup
@@ -113,18 +79,18 @@ make verify-smoke
 
 ## Make commands
 
-| Command | Purpose |
+| Command | What it does |
 |---|---|
-| `make help` | List commands |
-| `make setup` | Create `.venv`, install pytest |
-| `make check` | Show versions of Python, pytest, Git, Make, verifyta and check the reference PDFs (only checks that tools are present and run; it does not test the license) |
-| `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check, consistency of the verification artifacts, itemis statecharts and generated code; no verifyta needed; the regeneration check is skipped without itemis CREATE) |
-| `make check-model` | Let `verifyta` parse and type-check `models/uppaal/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
-| `make verify` | Verify all queries of `verification/lunar_rover.q` with `verifyta` on the rover model (all E and P must hold, N1 must fail) and on the two faulty variants (exactly the documented queries must fail; shortest counterexamples recorded). Output goes to `results/verification.log`, `results/verification-faulty.log` and `results/verification-faulty-return.log`. Fails on any deviation. |
-| `make generate` | Regenerate `generated/` from `models/itemis/*.ysc` with the official itemis CREATE Python generator, without GUI (`generator/run_scc.py`; set `ITEMIS_CREATE_APP` if the app is not in `/Applications`). Fails if generation fails. |
-| `make simulate` | Run the core simulation scenarios `S1`–`S13` against `generated/` (`simulation/run_scenarios.py`) and write `results/simulation.log` and `results/simulation.json`. Fails on any assertion mismatch. |
-| `make model-change-demo` | Re-run the full MDE chain (`WATCHDOG_TIMEOUT: 3 → 4`) in an isolated temp workspace using real `verifyta`, itemis CREATE, and closed-loop simulation (`simulation/demo_model_change.py`); writes `results/model-change.log`. |
-| `make verify-smoke` | Run real `verifyta` on a generic smoke model (`verification/smoke/`) and compare query outcomes to the expected ones; output goes to `results/verification-smoke.log`. Fails if verifyta is unlicensed or any result differs. |
+| `make help` | Lists the commands. |
+| `make setup` | Creates the Python environment `.venv` and installs pytest. |
+| `make check` | Shows the versions of Python, pytest, Git, Make and verifyta and checks that the reference PDFs exist. It does not check the UPPAAL license. |
+| `make test` | Runs all automatic tests. They need neither UPPAAL nor itemis CREATE; the one test that regenerates code is skipped if itemis CREATE is missing. |
+| `make check-model` | Lets UPPAAL read the model and report errors, without checking any property. Output: `results/model-check.log`. |
+| `make verify` | Checks all properties in `verification/lunar_rover.q` on the model and on the two deliberately faulty models. Fails if any result differs from what is expected. Output: `results/verification*.log`, including counterexamples. Takes about a minute. |
+| `make generate` | Regenerates the controller code in `generated/` from the statecharts, without opening itemis CREATE. Set `ITEMIS_CREATE_APP` if the app is not in `/Applications`. |
+| `make simulate` | Runs the 13 simulation scenarios with the generated code and checks every second. Output: `results/simulation.log` and `results/simulation.json`. |
+| `make model-change-demo` | Changes the heartbeat timeout from 3 to 4 seconds in a temporary copy, then verifies, regenerates and repeats the affected scenarios. Output: `results/model-change.log`. |
+| `make verify-smoke` | Runs UPPAAL on a tiny test model to check that the installation and license work. It says nothing about the rover. |
 
 ## Known limitations
 

@@ -44,8 +44,8 @@ muss durch die Arbitrierung. Der Halt bei ausbleibendem Heartbeat hängt also ni
 arbeitet. Energiereserve und Gebiet sichert dagegen die MC selbst, so wie in V1 die Enden der Strecke.
 
 Die Eingaben des Fahrers gehen nicht durch die Steuerung, sondern direkt an den Antrieb. Der Antrieb führt sie nur
-beim Befehl `MANUAL` aus. Die Physik der 3D-Welt rechnet viele Male pro Sekunde, die Steuerung einmal; ihr Befehl
-gilt bis zum nächsten Zyklus.
+beim Befehl `MANUAL` aus. Die Steuerung rechnet einmal pro Sekunde; ihr Befehl gilt bis zum nächsten Zyklus. Eine
+Physik, etwa die einer späteren 3D-Welt, darf dazwischen feiner rechnen (A7).
 
 ## Vorrang
 

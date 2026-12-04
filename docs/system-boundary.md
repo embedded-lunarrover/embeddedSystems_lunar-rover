@@ -2,11 +2,11 @@
 
 | Bestandteil | Gehört zu | Umsetzung |
 |---|---|---|
-| Missionssteuerung, Sicherheitssteuerung | Steuerung | wird modelliert, soll mit UPPAAL verifiziert und mit itemis CREATE als Code generiert werden ([codegen.md](codegen.md)) |
-| Arbitrierung | Steuerung | zustandslose Funktion: wird modelliert, soll mit UPPAAL verifiziert werden, im Code von Hand geschrieben (Laufzeitintegration) |
+| Missionssteuerung, Sicherheitssteuerung | Steuerung | modelliert, mit UPPAAL verifiziert ([verification.md](verification.md)) und mit itemis CREATE als Code generiert ([codegen.md](codegen.md)) |
+| Arbitrierung | Steuerung | zustandslose Funktion: modelliert, mit UPPAAL verifiziert, im Code von Hand geschrieben (Laufzeitintegration) |
 | Fahrer mit Gamepad oder Tastatur | Umgebung | darf jede Eingabe machen ([assumptions.md](assumptions.md)) |
-| Antrieb mit Fahrphysik und Rückfahrregel, Akku, Akku- und Abstandssensor, Heartbeat-Quelle, Störungen | Umgebung | wird simuliert: in der 3D-Welt mit der bestehenden Rapier-Physik, in den Szenarien mit der Kernsimulation ([assumptions.md](assumptions.md)) |
-| 3D-Welt mit Kamera | Umgebung | eigenes Repository; Anzeige, Eingabe und Fahrphysik |
+| Antrieb mit Fahrphysik und Rückfahrregel, Akku, Akku- und Abstandssensor, Heartbeat-Quelle, Störungen | Umgebung | simuliert in der Kernsimulation ([simulation.md](simulation.md)); die Anbindung an die 3D-Welt ist noch nicht umgesetzt ([assumptions.md](assumptions.md)) |
+| 3D-Welt mit Kamera | Umgebung | eigenes Repository; Anzeige, Eingabe und Fahrphysik. Noch nicht mit der Steuerung verbunden; die Aufgabe verlangt sie nicht. |
 | Taktgeber, Protokoll | Laufzeitintegration | handgeschrieben ([interfaces.md](interfaces.md)) |
 | Startakku, Eingaben des Fahrers und ausfallende Heartbeats je Lauf | Testaufbau | [scenarios.md](scenarios.md) |
 
