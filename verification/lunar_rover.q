@@ -1,75 +1,106 @@
-/* Lunar Rover V1 - formale Eigenschaften (Stufe 03).
+/* Lunar Rover V2 - formale Eigenschaften (Stufe 03).
    Modell: models/uppaal/lunar_rover.xml. Erklaerung und Ergebnisse: docs/verification.md.
-   Ausfuehren: make verify (Protokolle: results/verification.log, results/verification-faulty.log).
+   Ausfuehren: make verify (Protokolle: results/verification.log, results/verification-faulty.log,
+   results/verification-faulty-return.log).
 
-   E = Eigenschaft (Nachweis einer Anforderung). P = Plausibilitaet: Erreichbarkeit der Voraussetzung einer
-   Eigenschaft; belegt allein kein gefordertes Verhalten.
+   E = Eigenschaft (Nachweis einer Anforderung, muss erfuellt sein).
+   P = Plausibilitaet: Erreichbarkeit der Voraussetzung einer Eigenschaft oder einer Grenze; belegt allein kein
+       gefordertes Verhalten.
+   N = Notwendigkeit einer Annahme: muss im richtigen Modell NICHT erfuellt sein. Zeigt, dass eine Eigenschaft
+       wirklich auf dieser Annahme beruht und nicht schon aus dem Aufbau des Modells folgt.
 
-   Pruefstelle: environment.EXECUTE entspricht dem Protokolleintrag einer Sekunde (docs/interfaces.md). Die uebrigen
-   Orte der Umgebung sind Zwischenzustaende ohne Zeitverbrauch und zaehlen nicht.
-   Zeiteinheit: 1 = 1 Sekunde.
-   environment.heartbeat_clock misst die Zeit seit dem letzten Heartbeat bzw. seit dem Einschalten, unabhaengig vom
-   Watchdog der Sicherheitssteuerung. In EXECUTE laeuft environment.step_clock von 0 bis 1 mit;
-   environment.heartbeat_clock - environment.step_clock ist der Wert am Anfang der Sekunde.
-   environment.heartbeats_timely: Die Heartbeats kommen rechtzeitig (Normalbedingungen, docs/assumptions.md). */
+   Pruefstelle: environment.EXECUTE entspricht dem Protokolleintrag einer Sekunde (docs/interfaces.md): Messwerte zu
+   Beginn der Sekunde, Zustaende nach dem Schritt, Befehl nach der Arbitrierung. Die uebrigen Orte der Umgebung sind
+   Zwischenzustaende ohne Zeitverbrauch. Akku und Abstand aendern sich nur am Ende einer Sekunde (tick); jeder
+   Wert erscheint also an einer Pruefstelle.
+   Zeiteinheit: 1 = 1 Sekunde. In EXECUTE laeuft environment.step_clock von 0 bis 1 mit.
+   environment.heartbeat_clock - environment.step_clock ist in EXECUTE die Zeit vom letzten rechtzeitigen Heartbeat
+   (bzw. vom Einschalten) bis zum Beginn der Sekunde. Die Uhr gehoert zur Umgebung und liest keinen Zustand der
+   Steuerungen.
+   Laufparameter (beim Einschalten gewaehlt, danach fest): environment.heartbeats_timely = rechtzeitige Heartbeats,
+   progress_assumed = A8. Abfragen ohne diese Parameter gelten fuer alle Laeufe, also fuer beliebige
+   Heartbeat-Ausfaelle, jede Fahrereingabe und beliebig lange Wartezeiten. */
 
 /* E1 Deadlock-Freiheit (alle Anforderungen).
-   Das Gesamtsystem mit Umgebung blockiert nie. Missionsende und Notabschaltung sind keine Deadlocks, weil die
-   Umgebung jede Sekunde weiterlaeuft. */
+   Das Gesamtsystem mit Umgebung und Fahrer blockiert nie. Missionsende und Notabschaltung sind keine Deadlocks,
+   weil die Umgebung jede Sekunde weiterlaeuft. */
 A[] not deadlock
 
-/* E2 Sicherheit (Anforderungen 4, 5, 6).
-   Beim Einschalten und in jeder Sekunde: Nur im Fahrbetrieb gibt es die Freigabe, und dann geht genau der
-   Fahrwunsch an den Antrieb. Sonst (vor dem ersten Heartbeat, nach der Notabschaltung) bekommt der Antrieb STOP,
-   egal was die Missionssteuerung will. Vor dem ersten Heartbeat steht der Rover an der Basis. */
-A[] ((environment.POWER_ON or environment.EXECUTE) imply (safety_controller.OPERATIONAL imply move_permitted and actuator_command == mission_request) and (not safety_controller.OPERATIONAL imply not move_permitted and actuator_command == STOP) and (safety_controller.INIT imply position == BASE_POSITION))
+/* E2 Sicherheitseigenschaft 1: Arbitrierung und Freigabe (R4, R5, R11; R6 mit dem Aufbau der SC).
+   Beim Einschalten und in jeder Sekunde: Die Freigabe besteht genau im Fahrbetrieb. Mit Freigabe geht genau der
+   Fahrwunsch an den Antrieb, ohne Freigabe STOP. MANUAL geht genau dann an den Antrieb, wenn die MC in der Erkundung
+   ist und die Freigabe besteht. Vor dem ersten angenommenen Heartbeat kommt kein Heartbeat an (sonst waere er
+   angenommen oder die Frist abgelaufen), der Rover steht und ist an der Basis. */
+A[] ((environment.POWER_ON or environment.EXECUTE) imply (safety_controller.OPERATIONAL imply move_permitted) and (not safety_controller.OPERATIONAL imply not move_permitted) and (move_permitted imply actuator_command == mission_request) and (not move_permitted imply actuator_command == STOP) and (actuator_command == MANUAL imply mission_controller.EXPLORING and move_permitted) and (mission_controller.EXPLORING and move_permitted imply actuator_command == MANUAL) and (safety_controller.INIT imply not heartbeat and rover.STANDING and distance == 0))
 
-/* E3 Sicherheit (Anforderung 7).
-   Auf Feld 5 bekommt der Antrieb nie den Befehl vorwaerts, auf Feld 0 nie den Befehl rueckwaerts. */
-A[] (environment.EXECUTE imply (position < TARGET_POSITION or actuator_command != FORWARD) and (position > BASE_POSITION or actuator_command != BACKWARD))
+/* E3 Missionsablauf (R1, R2, R3).
+   Wartet die MC, hat der Akku hoechstens 2, der Rover ist an der Basis und will nicht fahren. In der Erkundung hat
+   der Akku mindestens Abstand + 3 und der Abstand ist hoechstens 3 (Rueckfahrt nicht zu spaet). Auf der Rueckfahrt
+   ist der Fahrwunsch RETURN. Im Missionsende ist der Abstand 0 und der Fahrwunsch STOP. */
+A[] (environment.EXECUTE imply (mission_controller.IDLE imply battery <= BATTERY_RESERVE + 1 and distance == 0 and mission_request == STOP) and (mission_controller.EXPLORING imply battery >= distance + BATTERY_RESERVE + 2 and distance < AREA_LIMIT and mission_request == MANUAL) and (mission_controller.RETURNING imply mission_request == RETURN) and (mission_controller.COMPLETED imply distance == 0 and mission_request == STOP))
 
-/* E4 Missionsablauf und Akku (Anforderungen 1, 2, 3).
-   Wartet der Rover noch, hat der Akku hoechstens 6 und er steht an der Basis. Auf der Hinfahrt ist er vor dem
-   Ziel und der Akku hat mehr als 6. Auf der Rueckfahrt ist er nicht an der Basis und der Akku hat mehr
-   Energieeinheiten, als der Rueckweg Felder hat. Nach dem Missionsende steht er an der Basis. */
-A[] (environment.EXECUTE imply (mission_controller.IDLE imply battery <= BATTERY_LOW and position == BASE_POSITION) and (mission_controller.EXPLORING imply battery > BATTERY_LOW and position < TARGET_POSITION) and (mission_controller.RETURNING imply position > BASE_POSITION and battery > position) and (mission_controller.COMPLETED imply position == BASE_POSITION))
+/* E4 Sicherheitseigenschaft 2: Gebiet (R7).
+   Der Abstand ist in jeder Sekunde hoechstens 4. Der Wertebereich erlaubt 5. */
+A[] (environment.EXECUTE imply distance <= AREA_LIMIT)
 
-/* E5 Zeitschranke (Anforderung 8).
-   Ausloeser: letzter Heartbeat bzw. Einschalten. Ziel: Notabschaltung und STOP. Frist: WATCHDOG_TIMEOUT = 3 s.
-   Sind am Anfang einer Sekunde 3 s ohne Heartbeat vergangen, ist der Rover in der Notabschaltung und der
-   Antrieb bekommt STOP. */
-A[] ((environment.EXECUTE and environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT) imply (safety_controller.EMERGENCY_STOP and actuator_command == STOP))
+/* E5 Sicherheitseigenschaft 3: Energie (R12).
+   Sobald die Mission begonnen hat, ist der Akku in jeder Sekunde mindestens so gross wie der Abstand. Steht der
+   Rover auf der Rueckfahrt oder im Missionsende in der Basiszone, hat er mindestens 1 Energieeinheit. */
+A[] (environment.EXECUTE imply (not mission_controller.IDLE imply battery >= distance) and ((mission_controller.RETURNING or mission_controller.COMPLETED) and distance == 0 imply battery >= BATTERY_RESERVE))
 
-/* E6 Kein Fehlalarm (Anforderung 9).
-   Annahme: Die Heartbeats kommen rechtzeitig. Dann gibt es nie eine Notabschaltung. Gilt nur fuer Laeufe mit
-   durchgehend rechtzeitigen Heartbeats. "Nicht frueher als nach 3 s" (Anforderung 8) folgt fuer alle Laeufe nur
-   mit der Begruendung in docs/verification.md, nicht aus dieser Abfrage allein. */
-A[] (environment.heartbeats_timely imply not safety_controller.EMERGENCY_STOP)
+/* E6 Zeitschranke des Watchdogs, genau (R8; R9 an der Frist).
+   Ausloeser: letzter rechtzeitiger Heartbeat bzw. Einschalten. Ziel: Notabschaltung und STOP. Frist: 3 s.
+   Nicht zu spaet: Sind zu Beginn einer Sekunde 3 s vergangen, ist die Notabschaltung da und der Antrieb bekommt
+   STOP. Nicht zu frueh: Ist die Notabschaltung da, sind 3 s vergangen. Ein Heartbeat genau an der Frist setzt die
+   Uhr nicht zurueck; eine SC, die ihn annimmt, verletzt deshalb den ersten Teil. */
+A[] (environment.EXECUTE imply (environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT imply safety_controller.EMERGENCY_STOP and actuator_command == STOP) and (safety_controller.EMERGENCY_STOP imply environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT))
 
-/* E7 Fortschritt (Anforderung 10).
-   Annahmen: Normalbedingungen. Die Mission laeuft (also hatte der Akku beim Start mehr als 6) und die
-   Heartbeats kommen rechtzeitig. Dann ist die Mission irgendwann erfuellt: Der Rover kehrt um und erreicht
-   die Basis. Zeitfortschritt: Jede Sekunde dauert genau 1 Zeiteinheit (environment.EXECUTE: step_clock <= 1, step_clock == 1). */
-(mission_controller.EXPLORING and environment.heartbeats_timely) --> mission_controller.COMPLETED
+/* E7 Kein Fehlalarm, Rueckfahrt bleibt bestehen (R9; Steuerungsteil von R10).
+   Annahme: rechtzeitige Heartbeats. Ohne A8, also fuer beliebig lange Wartezeiten von Nachlauf und Rueckweg:
+   Es gibt nie eine Notabschaltung, und auf der Rueckfahrt bekommt der Antrieb in jeder Sekunde RETURN. */
+A[] (environment.heartbeats_timely imply not safety_controller.EMERGENCY_STOP and (environment.EXECUTE and mission_controller.RETURNING imply actuator_command == RETURN))
 
-/* P1 (zu E4) Die Mission startet nicht, obwohl die Freigabe da ist (Startakku zu niedrig, S10). */
+/* E8 Fortschritt (R10).
+   Annahmen: Normalbedingungen, also rechtzeitige Heartbeats und A8 in der strengeren Form des Modells (Nachlauf
+   hoechstens 1 s, auf dem Rueckweg aendert sich jede Sekunde Akku oder Abstand). Nach Beginn der Rueckfahrt
+   meldet die MC nach endlich vielen Sekunden COMPLETED. Zeitfortschritt: jede Sekunde dauert genau 1 Zeiteinheit.
+   Fuer laengere endliche Wartezeiten gilt R10 nur mit der Begruendung in docs/verification.md. */
+(mission_controller.RETURNING and environment.heartbeats_timely and progress_assumed) --> mission_controller.COMPLETED
+
+/* N1 (zu E8) A8 ist noetig: Ohne A8 gilt der Fortschritt nicht, auch bei rechtzeitigen Heartbeats. Der Rover darf
+   auf dem Rueckweg dann beliebig lange stehen. Muss NICHT erfuellt sein. */
+(mission_controller.RETURNING and environment.heartbeats_timely and not progress_assumed) --> mission_controller.COMPLETED
+
+/* P1 (zu E2, E3) Akku beim Start zu niedrig: Die Mission startet nicht, obwohl die Freigabe da ist (S10). */
 E<> (environment.EXECUTE and mission_controller.IDLE and safety_controller.OPERATIONAL)
 
-/* P2 (zu E3, E4) Umkehr am Ziel (S1). */
-E<> (environment.EXECUTE and mission_controller.RETURNING and position == TARGET_POSITION)
+/* P2 (zu E3, E5) Rueckfahrt wegen der Energie im Gebiet. rover.DRIVING: In der Sekunde davor fuhr der Fahrer
+   (MANUAL, also Erkundung); die MC wechselt also genau jetzt (S2). */
+E<> (environment.EXECUTE and mission_controller.RETURNING and rover.DRIVING and battery <= distance + BATTERY_RESERVE + 1 and distance < AREA_LIMIT)
 
-/* P3 (zu E4) Umkehr wegen niedrigem Akku vor dem Ziel (S2). */
-E<> (environment.EXECUTE and mission_controller.RETURNING and position < TARGET_POSITION and battery == BATTERY_LOW)
+/* P3 (zu E3, E4) Rueckfahrt am Gebietsrand bei genug Energie, genau in der Sekunde des Wechsels (S12). */
+E<> (environment.EXECUTE and mission_controller.RETURNING and rover.DRIVING and distance == AREA_LIMIT and battery > distance + BATTERY_RESERVE + 1)
 
-/* P4 (zu E2) Vor dem ersten Heartbeat will der Rover fahren (S1, Sekunde 0). */
-E<> (environment.EXECUTE and safety_controller.INIT and mission_request != STOP)
+/* P4 (zu E2) Vor dem ersten Heartbeat will die MC den Fahrer fahren lassen (S1, Sekunde 0). */
+E<> (environment.EXECUTE and safety_controller.INIT and mission_request == MANUAL)
 
-/* P5 (zu E2) Nach der Notabschaltung kommt wieder ein Heartbeat und der Rover will fahren (S4). */
-E<> (environment.EXECUTE and safety_controller.EMERGENCY_STOP and heartbeat and mission_request != STOP)
+/* P5 (zu E2, E6) Notabschaltung mitten in der Erkundung; danach Nachlauf mit STOP (S7 bis S9 mit Nachlauf). */
+E<> (environment.EXECUTE and safety_controller.EMERGENCY_STOP and mission_controller.EXPLORING and rover.OVERRUN)
 
-/* P6 (zu E5) 3 s ohne Heartbeat, waehrend der Rover fahren will (S4, S9). */
-E<> (environment.EXECUTE and environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT and mission_request != STOP)
+/* P6 (zu E2, E6) Ein Heartbeat kommt genau 3 s nach dem letzten, also zu spaet, waehrend die MC fahren will (S7). */
+E<> (environment.EXECUTE and heartbeat and environment.heartbeat_clock - environment.step_clock == WATCHDOG_TIMEOUT and mission_request != STOP)
 
-/* P7 (zu E6, E7) Unter Normalbedingungen fehlt auf der Hinfahrt ein Heartbeat: Am Anfang einer Sekunde sind
-   2 s seit dem letzten Heartbeat vergangen (S6). */
-E<> (environment.COMPUTE and environment.heartbeats_timely and mission_controller.EXPLORING and safety_controller.OPERATIONAL and safety_controller.watchdog_counter == WATCHDOG_TIMEOUT - 1)
+/* P7 (zu E7, E8) Unter Normalbedingungen fehlt auf der Rueckfahrt vom Gebietsrand ein Heartbeat: In dieser Sekunde
+   kommt keiner, der letzte kam vor 1 s (S6). */
+E<> (environment.EXECUTE and environment.heartbeats_timely and progress_assumed and not heartbeat and environment.heartbeat_clock - environment.step_clock == 1 and mission_controller.RETURNING and distance == AREA_LIMIT)
+
+/* P8 (zu E4, E5) Nachlauf nach dem Wechsel zur Rueckfahrt mit der groessten Aenderung (seit Beginn der letzten
+   Sekunde MANUAL Akku -1 und Abstand +1). Er endet genau am Gebietsrand mit genau 1 Energieeinheit Spielraum. */
+E<> (environment.EXECUTE and rover.OVERRUN and mission_controller.RETURNING and rover.spent == 1 and distance == rover.start_distance + 1 and distance == AREA_LIMIT and battery == distance + BATTERY_RESERVE)
+
+/* P9 (zu E5) Versatz beim Runden auf dem Rueckweg: Der Akku ist dem Abstand um 1 vorausgeeilt, unterwegs ist der
+   Akku genau gleich dem Abstand. */
+E<> (environment.EXECUTE and rover.HOMING and rover.lead == 1 and battery == distance and distance > 0)
+
+/* P10 (zu E3, E5) Mission erfuellt mit der kleinsten Reserve von 1 Energieeinheit (S3, S13). */
+E<> (environment.EXECUTE and mission_controller.COMPLETED and battery == BATTERY_RESERVE)

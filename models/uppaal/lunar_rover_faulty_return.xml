@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<!--
+  FEHLERHAFTE MODELLVARIANTE fuer ein Gegenbeispiel in Stufe 03. Nicht fuer die Codegenerierung.
+  Kopie von models/uppaal/lunar_rover.xml mit genau einem Fehler: Die Missionssteuerung kehrt eine Sekunde zu
+  spaet um. Ihre Rueckkehrbedingung (EXPLORING -> RETURNING) rechnet die eine weitere Sekunde freie Fahrt nicht ein:
+  Akku hoechstens Abstand + 1 statt Abstand + 2, Abstand ueber 4 statt mindestens 4. Erklaerung: docs/verification.md.
+-->
+<nta>
+	<declaration>// ===== Lunar Rover V2: gemeinsame Deklarationen =====
+// 1 Zeiteinheit im Modell = 1 Sekunde.
+
+// --- Parameter (docs/assumptions.md) ---
+const int AREA_LIMIT       = 4;    // groesster erlaubter Abstand zur Basis (R7), in Wegeinheiten
+const int BATTERY_MAX      = 100;  // volle Ladung, in Energieeinheiten
+const int BATTERY_RESERVE  = 1;    // Reserve bei der Ankunft an der Basis
+const int WATCHDOG_TIMEOUT = 3;    // Sekunden ohne angenommenen Heartbeat bis zur Notabschaltung
+
+// Modellgrenze, kein Parameter: Der Abstand darf im Modell ueber AREA_LIMIT steigen, damit ein Verstoss
+// gegen R7 darstellbar bleibt. Hoeher muss er nicht gehen: Wer DISTANCE_MAX erreicht, hat R7 schon verletzt.
+const int DISTANCE_MAX = AREA_LIMIT + 1;
+
+// --- Befehle (Typ Command, docs/interfaces.md) ---
+typedef int[0, 2] Command;
+const Command STOP   = 0;  // Motor aus, voll bremsen
+const Command MANUAL = 1;  // der Fahrer faehrt
+const Command RETURN = 2;  // die Rueckfahrregel faehrt zur Basis
+
+// --- Signale (docs/interfaces.md), Werte beim Einschalten ---
+int[0, BATTERY_MAX] battery = BATTERY_MAX;  // Umgebung -&gt; MC; environment setzt beim Einschalten BATTERY_INITIAL
+int[0, DISTANCE_MAX] distance = 0;          // Umgebung -&gt; MC; 0 = steht in der Basiszone
+bool heartbeat = false;         // Umgebung -&gt; SC; Heartbeat in der laufenden Sekunde
+Command mission_request = STOP; // MC -&gt; ARB (Fahrwunsch)
+bool move_permitted = false;    // SC -&gt; ARB (Freigabe)
+Command actuator_command = STOP; // ARB -&gt; Antrieb (Befehl)
+
+// --- Laufparameter der Umgebung, beim Einschalten gewaehlt und danach fest ---
+// true = A8 gilt in diesem Lauf (Normalbedingung, nur fuer R10): Nachlauf und Rueckweg kommen voran.
+bool progress_assumed = false;
+
+// --- Takt (docs/interfaces.md, Ablauf einer Sekunde) ---
+broadcast chan step;  // Schritt 2: MC und SC rechnen
+broadcast chan tick;  // Schritt 4 und 5: Der Rover hat eine Sekunde lang den Befehl ausgefuehrt, der Watchdog zaehlt weiter
+
+// --- Arbitrierung (ARB): zustandslose Funktion, Teil der Steuerung ---
+Command arbitrate(Command request, bool permitted)
+{
+    if (permitted) {
+        return request;
+    }
+    return STOP;
+}</declaration>
+	<template>
+		<name>MissionController</name>
+		<location id="mc0" x="0" y="0">
+			<name x="-18" y="26">IDLE</name>
+		</location>
+		<location id="mc1" x="420" y="0">
+			<name x="378" y="26">EXPLORING</name>
+		</location>
+		<location id="mc2" x="1100" y="0">
+			<name x="1058" y="26">RETURNING</name>
+		</location>
+		<location id="mc3" x="1400" y="0">
+			<name x="1356" y="26">COMPLETED</name>
+		</location>
+		<init ref="mc0"/>
+		<transition id="mc_t1">
+			<source ref="mc0"/>
+			<target ref="mc1"/>
+			<label kind="guard" x="25" y="-110">battery &gt; distance + BATTERY_RESERVE + 1
+and distance &lt; AREA_LIMIT</label>
+			<label kind="synchronisation" x="25" y="-62">step?</label>
+			<label kind="assignment" x="25" y="-38">mission_request = MANUAL</label>
+		</transition>
+		<transition id="mc_t2">
+			<source ref="mc1"/>
+			<target ref="mc2"/>
+			<label kind="guard" x="455" y="-110">battery &lt;= distance + BATTERY_RESERVE
+or distance &gt; AREA_LIMIT</label>
+			<label kind="synchronisation" x="455" y="-62">step?</label>
+			<label kind="assignment" x="455" y="-38">mission_request = RETURN</label>
+		</transition>
+		<transition id="mc_t3">
+			<source ref="mc2"/>
+			<target ref="mc3"/>
+			<label kind="guard" x="1150" y="-86">distance == 0</label>
+			<label kind="synchronisation" x="1150" y="-62">step?</label>
+			<label kind="assignment" x="1150" y="-38">mission_request = STOP</label>
+		</transition>
+	</template>
+	<template>
+		<name>SafetyController</name>
+		<declaration>// Watchdog-Zaehler: Sekunden seit dem letzten angenommenen Heartbeat bzw. seit dem Einschalten.
+int[0, WATCHDOG_TIMEOUT] watchdog_counter = 0;</declaration>
+		<location id="sc0" x="0" y="0">
+			<name x="-18" y="-44">INIT</name>
+		</location>
+		<location id="sc1" x="640" y="0">
+			<name x="674" y="28">OPERATIONAL</name>
+		</location>
+		<location id="sc2" x="320" y="320">
+			<name x="255" y="346">EMERGENCY_STOP</name>
+		</location>
+		<init ref="sc0"/>
+		<transition id="sc_t1">
+			<source ref="sc0"/>
+			<target ref="sc1"/>
+			<label kind="guard" x="85" y="-86">heartbeat and watchdog_counter &lt; WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="85" y="-62">step?</label>
+			<label kind="assignment" x="85" y="-38">watchdog_counter = 0, move_permitted = true</label>
+		</transition>
+		<transition id="sc_t2">
+			<source ref="sc1"/>
+			<target ref="sc1"/>
+			<label kind="guard" x="440" y="-186">heartbeat and watchdog_counter &lt; WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="440" y="-162">step?</label>
+			<label kind="assignment" x="440" y="-138">watchdog_counter = 0</label>
+			<nail x="595" y="-100"/>
+			<nail x="685" y="-100"/>
+		</transition>
+		<transition id="sc_t3">
+			<source ref="sc0"/>
+			<target ref="sc2"/>
+			<label kind="guard" x="-245" y="145">watchdog_counter &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="-245" y="169">step?</label>
+			<label kind="assignment" x="-245" y="193">move_permitted = false</label>
+		</transition>
+		<transition id="sc_t4">
+			<source ref="sc1"/>
+			<target ref="sc2"/>
+			<label kind="guard" x="525" y="145">watchdog_counter &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="synchronisation" x="525" y="169">step?</label>
+			<label kind="assignment" x="525" y="193">move_permitted = false</label>
+		</transition>
+		<transition id="sc_t5">
+			<source ref="sc0"/>
+			<target ref="sc0"/>
+			<label kind="synchronisation" x="-520" y="-24">tick?</label>
+			<label kind="assignment" x="-520" y="0">watchdog_counter = watchdog_counter + 1</label>
+			<nail x="-105" y="-40"/>
+			<nail x="-105" y="40"/>
+		</transition>
+		<transition id="sc_t6">
+			<source ref="sc1"/>
+			<target ref="sc1"/>
+			<label kind="synchronisation" x="780" y="-44">tick?</label>
+			<label kind="assignment" x="780" y="-20">watchdog_counter = watchdog_counter + 1</label>
+			<nail x="755" y="-55"/>
+			<nail x="755" y="10"/>
+		</transition>
+	</template>
+	<template>
+		<name>Environment</name>
+		<declaration>// Uhren der Umgebung
+clock step_clock;       // Zeit seit Beginn der laufenden Sekunde
+// Zeit seit dem letzten rechtzeitigen Heartbeat bzw. seit dem Einschalten (R8, R9). Rechtzeitig heisst: weniger
+// als WATCHDOG_TIMEOUT Sekunden nach dem vorigen. Ein spaeterer Heartbeat wird gesendet, setzt die Uhr aber nicht
+// zurueck. Die Uhr liest keinen Zustand der Steuerungen; die Verifikation vergleicht die SC mit ihr (docs/verification.md).
+clock heartbeat_clock;
+
+// Laufparameter, beim Einschalten gewaehlt und danach fest:
+// true = Normalbedingungen fuer Heartbeats (docs/assumptions.md): hoechstens WATCHDOG_TIMEOUT - 1
+// Sekunden zwischen zwei Heartbeats. false = beliebige Ausfaelle.
+bool heartbeats_timely = false;
+
+// Wie sich Akku und Abstand aendern, bestimmt der Automat Rover (docs/assumptions.md, drei Regeln).</declaration>
+		<location id="env0" x="-740" y="0">
+			<name x="-785" y="26">POWER_ON</name>
+			<committed/>
+		</location>
+		<location id="env1" x="0" y="0">
+			<name x="-35" y="-46">COMPUTE</name>
+			<committed/>
+		</location>
+		<location id="env2" x="480" y="0">
+			<name x="438" y="-46">ARBITRATE</name>
+			<committed/>
+		</location>
+		<location id="env3" x="480" y="320">
+			<name x="442" y="346">EXECUTE</name>
+			<label kind="invariant" x="442" y="370">step_clock &lt;= 1</label>
+		</location>
+		<location id="env4" x="0" y="320">
+			<name x="-28" y="346">SENSE</name>
+			<committed/>
+		</location>
+		<init ref="env0"/>
+		<transition id="env_t1">
+			<source ref="env0"/>
+			<target ref="env1"/>
+			<label kind="select" x="-720" y="-114">initial_battery : int[0, BATTERY_MAX],
+timely_mode : int[0, 1], progress_mode : int[0, 1]</label>
+			<label kind="assignment" x="-720" y="-66">battery = initial_battery, heartbeats_timely = (timely_mode == 1),
+progress_assumed = (progress_mode == 1)</label>
+		</transition>
+		<transition id="env_t2">
+			<source ref="env1"/>
+			<target ref="env2"/>
+			<label kind="synchronisation" x="220" y="-36">step!</label>
+		</transition>
+		<transition id="env_t3">
+			<source ref="env2"/>
+			<target ref="env3"/>
+			<label kind="assignment" x="504" y="150">actuator_command = arbitrate(mission_request, move_permitted)</label>
+		</transition>
+		<transition id="env_t4">
+			<source ref="env3"/>
+			<target ref="env4"/>
+			<label kind="guard" x="145" y="340">step_clock == 1</label>
+			<label kind="synchronisation" x="145" y="364">tick!</label>
+			<label kind="assignment" x="145" y="388">step_clock = 0</label>
+		</transition>
+		<transition id="env_t5">
+			<source ref="env4"/>
+			<target ref="env1"/>
+			<label kind="guard" x="85" y="126">heartbeat_clock &lt; WATCHDOG_TIMEOUT</label>
+			<label kind="assignment" x="85" y="150">heartbeat = true, heartbeat_clock = 0</label>
+			<nail x="65" y="160"/>
+		</transition>
+		<transition id="env_t7">
+			<source ref="env4"/>
+			<target ref="env1"/>
+			<label kind="guard" x="-20" y="230">heartbeat_clock &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="assignment" x="-20" y="254">heartbeat = true</label>
+			<nail x="0" y="220"/>
+		</transition>
+		<transition id="env_t6">
+			<source ref="env4"/>
+			<target ref="env1"/>
+			<label kind="guard" x="-695" y="136">not heartbeats_timely or heartbeat_clock &lt; WATCHDOG_TIMEOUT - 1</label>
+			<label kind="assignment" x="-695" y="160">heartbeat = false</label>
+			<nail x="-65" y="160"/>
+		</transition>
+	</template>
+	<template>
+		<name>Rover</name>
+		<declaration>// Bewegung des Rovers (docs/assumptions.md, drei Regeln fuer die gemessenen Werte).
+// Am Ende jeder Sekunde (tick) waehlt die Umgebung jede Aenderung, die die Regeln erlauben:
+// db = um wie viel der Akku sinkt (0 oder 1), dd = wie sich der Abstand aendert (-1, 0 oder +1).
+// Akku und Abstand aendern sich getrennt; so kommt auch der Versatz beim Runden vor.
+// Der Ort nach dem tick ist der Abschnitt, in dem der Rover diese Sekunde verbracht hat.
+
+int[0, DISTANCE_MAX] start_distance = 0; // Regel 2: Abstand zu Beginn der letzten Sekunde MANUAL
+int[0, 1] spent = 0;                     // Regel 2: Akkuverbrauch seit Beginn der letzten Sekunde MANUAL
+int[-1, 1] lead = 0;                     // Regel 3: Akkuverlust minus Abstandsverlust seit Beginn des Rueckwegs
+
+// Regel 1 (hoechstens 1 je Sekunde, ueber select) und Wertebereiche: Akku nicht unter 0,
+// Abstand von 0 bis DISTANCE_MAX. Keine Grenze verlangt, dass der Akku reicht oder das Gebiet eingehalten wird.
+bool possible(int db, int dd)
+{
+    return db &lt;= battery and distance + dd &gt;= 0 and distance + dd &lt;= DISTANCE_MAX;
+}
+
+void move(int db, int dd)
+{
+    battery = battery - db;
+    distance = distance + dd;
+}
+
+// Fahrt (MANUAL), Regel 1: Der Fahrer faehrt frei. Jede Sekunde MANUAL kann die letzte sein;
+// deshalb merkt sich der Rover ihren Beginn fuer den Nachlauf.
+void drive(int db, int dd)
+{
+    start_distance = distance;
+    spent = db;
+    move(db, dd);
+}
+
+// Nachlauf, Regel 2: Vom Beginn der letzten Sekunde MANUAL bis zum Ende des Nachlaufs sinkt der Akku
+// insgesamt um hoechstens 1, und der Abstand steigt insgesamt um hoechstens 1.
+// Abstand 0 heisst: Der Rover steht in der Basiszone (A2). Dann ist der Nachlauf vorbei (A3), und der Rover
+// bleibt stehen (A4, A5); nichts aendert sich mehr.
+bool overrun_ok(int db, int dd)
+{
+    return possible(db, dd) and spent + db &lt;= 1 and distance + dd &lt;= start_distance + 1
+        and (distance &gt; 0 or (db == 0 and dd == 0));
+}
+
+void overrun(int db, int dd)
+{
+    spent = spent + db;
+    move(db, dd);
+}
+
+// Rueckweg, Regel 3, mit l = lead vor dieser Sekunde (0 zu Beginn des Rueckwegs):
+// - Der Abstand steigt nicht. In der Basiszone (Abstand 0) bleibt der Rover stehen.
+// - Akku und Abstand sinken im Wechsel: Keiner eilt dem anderen um mehr als 1 voraus.
+// - Ankunft (Abstand 0): Der Akku hat seit Beginn des Rueckwegs hoechstens so viel verloren wie der Abstand.
+// - A8 (nur wenn progress_assumed): Unterwegs aendert sich jede Sekunde etwas. Weil keiner dem anderen
+//   um mehr als 1 vorauseilen darf, sinkt der Abstand dann spaetestens in jeder dritten Sekunde.
+bool homing_ok(int l, int db, int dd)
+{
+    return possible(db, dd) and dd &lt;= 0
+        and (distance &gt; 0 or db == 0)
+        and l + db + dd &gt;= -1 and l + db + dd &lt;= 1
+        and (distance + dd &gt; 0 or l + db + dd &lt;= 0)
+        and (not progress_assumed or distance == 0 or db - dd &gt; 0);
+}
+
+void homing(int l, int db, int dd)
+{
+    lead = l + db + dd;
+    move(db, dd);
+}</declaration>
+		<location id="rv0" x="0" y="0">
+			<name x="-30" y="20">STANDING</name>
+		</location>
+		<location id="rv1" x="480" y="0">
+			<name x="450" y="20">DRIVING</name>
+		</location>
+		<location id="rv2" x="480" y="360">
+			<name x="450" y="386">OVERRUN</name>
+		</location>
+		<location id="rv3" x="0" y="360">
+			<name x="-30" y="386">HOMING</name>
+		</location>
+		<init ref="rv0"/>
+		<transition id="rv_t1">
+			<source ref="rv0"/>
+			<target ref="rv1"/>
+			<label kind="select" x="130" y="-150">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="130" y="-126">actuator_command == MANUAL and possible(db, dd)</label>
+			<label kind="synchronisation" x="130" y="-102">tick?</label>
+			<label kind="assignment" x="130" y="-78">drive(db, dd)</label>
+			<nail x="160" y="-60"/>
+			<nail x="320" y="-60"/>
+		</transition>
+		<transition id="rv_t2">
+			<source ref="rv1"/>
+			<target ref="rv1"/>
+			<label kind="select" x="580" y="-150">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="580" y="-126">actuator_command == MANUAL and possible(db, dd)</label>
+			<label kind="synchronisation" x="580" y="-102">tick?</label>
+			<label kind="assignment" x="580" y="-78">drive(db, dd)</label>
+			<nail x="560" y="-80"/>
+			<nail x="640" y="-20"/>
+		</transition>
+		<transition id="rv_t3">
+			<source ref="rv2"/>
+			<target ref="rv1"/>
+			<label kind="select" x="650" y="150">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="650" y="174">actuator_command == MANUAL and possible(db, dd)</label>
+			<label kind="synchronisation" x="650" y="198">tick?</label>
+			<label kind="assignment" x="650" y="222">drive(db, dd)</label>
+			<nail x="640" y="240"/>
+			<nail x="640" y="120"/>
+		</transition>
+		<transition id="rv_t4">
+			<source ref="rv3"/>
+			<target ref="rv1"/>
+			<label kind="select" x="140" y="110">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="140" y="134">actuator_command == MANUAL and possible(db, dd)</label>
+			<label kind="synchronisation" x="140" y="158">tick?</label>
+			<label kind="assignment" x="140" y="182">drive(db, dd)</label>
+			<nail x="180" y="260"/>
+			<nail x="380" y="60"/>
+		</transition>
+		<transition id="rv_t5">
+			<source ref="rv1"/>
+			<target ref="rv2"/>
+			<label kind="select" x="490" y="150">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="490" y="174">actuator_command != MANUAL and overrun_ok(db, dd)</label>
+			<label kind="synchronisation" x="490" y="198">tick?</label>
+			<label kind="assignment" x="490" y="222">overrun(db, dd)</label>
+		</transition>
+		<transition id="rv_t6">
+			<source ref="rv2"/>
+			<target ref="rv2"/>
+			<label kind="select" x="560" y="450">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="560" y="474">actuator_command != MANUAL and not progress_assumed
+and overrun_ok(db, dd)</label>
+			<label kind="synchronisation" x="560" y="522">tick?</label>
+			<label kind="assignment" x="560" y="546">overrun(db, dd)</label>
+			<nail x="560" y="440"/>
+			<nail x="640" y="400"/>
+		</transition>
+		<transition id="rv_t7">
+			<source ref="rv1"/>
+			<target ref="rv0"/>
+			<label kind="guard" x="190" y="50">actuator_command == STOP</label>
+			<label kind="synchronisation" x="190" y="74">tick?</label>
+			<nail x="320" y="40"/>
+			<nail x="160" y="40"/>
+		</transition>
+		<transition id="rv_t8">
+			<source ref="rv2"/>
+			<target ref="rv0"/>
+			<label kind="guard" x="260" y="190">actuator_command == STOP</label>
+			<label kind="synchronisation" x="260" y="214">tick?</label>
+			<nail x="240" y="180"/>
+		</transition>
+		<transition id="rv_t9">
+			<source ref="rv3"/>
+			<target ref="rv0"/>
+			<label kind="guard" x="-250" y="170">actuator_command == STOP</label>
+			<label kind="synchronisation" x="-250" y="194">tick?</label>
+			<nail x="-40" y="240"/>
+			<nail x="-40" y="120"/>
+		</transition>
+		<transition id="rv_t10">
+			<source ref="rv0"/>
+			<target ref="rv3"/>
+			<label kind="select" x="50" y="30">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="50" y="54">actuator_command == RETURN and homing_ok(0, db, dd)</label>
+			<label kind="synchronisation" x="50" y="78">tick?</label>
+			<label kind="assignment" x="50" y="102">homing(0, db, dd)</label>
+			<nail x="40" y="120"/>
+			<nail x="40" y="240"/>
+		</transition>
+		<transition id="rv_t11">
+			<source ref="rv1"/>
+			<target ref="rv3"/>
+			<label kind="select" x="230" y="240">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="230" y="264">actuator_command == RETURN and homing_ok(0, db, dd)</label>
+			<label kind="synchronisation" x="230" y="288">tick?</label>
+			<label kind="assignment" x="230" y="312">homing(0, db, dd)</label>
+			<nail x="300" y="300"/>
+		</transition>
+		<transition id="rv_t12">
+			<source ref="rv2"/>
+			<target ref="rv3"/>
+			<label kind="select" x="120" y="430">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="120" y="454">actuator_command == RETURN and homing_ok(0, db, dd)</label>
+			<label kind="synchronisation" x="120" y="478">tick?</label>
+			<label kind="assignment" x="120" y="502">homing(0, db, dd)</label>
+			<nail x="320" y="420"/>
+			<nail x="160" y="420"/>
+		</transition>
+		<transition id="rv_t13">
+			<source ref="rv3"/>
+			<target ref="rv3"/>
+			<label kind="select" x="-420" y="440">db : int[0, 1], dd : int[-1, 1]</label>
+			<label kind="guard" x="-420" y="464">actuator_command != MANUAL and homing_ok(lead, db, dd)</label>
+			<label kind="synchronisation" x="-420" y="488">tick?</label>
+			<label kind="assignment" x="-420" y="512">homing(lead, db, dd)</label>
+			<nail x="-80" y="440"/>
+			<nail x="-140" y="380"/>
+		</transition>
+	</template>
+	<system>// Ein Lauf: Umgebung (Taktgeber, Heartbeats, Arbitrierung), Rover (Bewegung), Missionssteuerung,
+// Sicherheitssteuerung.
+environment        = Environment();
+rover              = Rover();
+mission_controller = MissionController();
+safety_controller  = SafetyController();
+
+system environment, rover, mission_controller, safety_controller;</system>
+	<queries>
+	</queries>
+</nta>

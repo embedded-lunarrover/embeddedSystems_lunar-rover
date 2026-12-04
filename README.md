@@ -19,10 +19,13 @@ scenarios.
 (Mission Controller, Safety Controller, environment) is explained, with statecharts and traceability, in
 `docs/models.md` (German).
 
-**Stage 03 — Formal Verification: completed.** `make verify` checks 7 properties (E1–E7: deadlock freedom, safety,
-time bound, progress) and 7 reachability checks (P1–P7) from `verification/lunar_rover.q` with `verifyta`; all are
-satisfied. The faulty variant `models/uppaal/lunar_rover_faulty.xml` (arbitration without the safety check) violates E2 and
-E5, and its counterexamples are logged. Results, counterexample and limits are explained in `docs/verification.md`
+**Stage 03 — Formal Verification (V2).** `make verify` checks 8 properties (E1–E8: deadlock freedom, safety
+arbitration, mission flow, area, energy reserve, exact watchdog time bound, no false alarm, progress), 10 reachability
+checks (P1–P10) and one necessity check (N1: progress fails without assumption A8) from `verification/lunar_rover.q`
+with `verifyta`. On the model all E and P queries are satisfied and N1 is not. Two faulty variants, each with exactly
+one error, are detected: `models/uppaal/lunar_rover_faulty.xml` (arbitration without the safety check) violates E2 and
+E6, `models/uppaal/lunar_rover_faulty_return.xml` (the Mission Controller returns one second too late) violates E3,
+E4 and E5; their counterexamples are logged. Results, assumptions and limits are explained in `docs/verification.md`
 (German).
 
 **Stage 04 — Code Generation: completed (approved 2026-12-03).** The two controllers are itemis CREATE statecharts
@@ -55,7 +58,7 @@ Mermaid, Make, Git.
 ```
 reference/      official assignment + reference presentation (PDF)
 docs/           project documentation
-models/uppaal/  UPPAAL verification models (verified source of truth + faulty variant)
+models/uppaal/  UPPAAL verification models (verified source of truth + two faulty variants)
 models/itemis/  itemis CREATE project lunar_rover (.project, .ysc, .sgen)
 verification/   verification queries and scripts (smoke/ = infrastructure check only)
 generator/      headless start of the itemis CREATE code generator (run_scc.py)
@@ -106,7 +109,7 @@ make verify-smoke
 | `make check` | Show versions of Python, pytest, Git, Make, verifyta and check the reference PDFs (only checks that tools are present and run; it does not test the license) |
 | `make test` | Run the pytest suite (infrastructure tests, structural model tests, code-generation feasibility check, consistency of the verification artifacts, itemis statecharts and generated code; no verifyta needed; the regeneration check is skipped without itemis CREATE) |
 | `make check-model` | Let `verifyta` parse and type-check `models/uppaal/lunar_rover.xml` without verifying any property; output goes to `results/model-check.log` (with the model's SHA-256). Fails on any error or warning. |
-| `make verify` | Verify all properties of `verification/lunar_rover.q` with `verifyta` on the rover model (all must hold) and on the faulty variant (exactly E2 and E5 must fail; shortest counterexamples recorded). Output goes to `results/verification.log` and `results/verification-faulty.log`. Fails on any deviation. |
+| `make verify` | Verify all queries of `verification/lunar_rover.q` with `verifyta` on the rover model (all E and P must hold, N1 must fail) and on the two faulty variants (exactly the documented queries must fail; shortest counterexamples recorded). Output goes to `results/verification.log`, `results/verification-faulty.log` and `results/verification-faulty-return.log`. Fails on any deviation. |
 | `make generate` | Regenerate `generated/` from `models/itemis/*.ysc` with the official itemis CREATE Python generator, without GUI (`generator/run_scc.py`; set `ITEMIS_CREATE_APP` if the app is not in `/Applications`). Fails if generation fails. |
 | `make simulate` | Run closed-loop validation scenarios `S1`–`S11` against `generated/` (`simulation/run_scenarios.py`) and write `results/simulation.log` and `results/simulation.json`. Fails on any assertion mismatch. |
 | `make model-change-demo` | Re-run the full MDE chain (`WATCHDOG_TIMEOUT: 3 → 4`) in an isolated temp workspace using real `verifyta`, itemis CREATE, and closed-loop simulation (`simulation/demo_model_change.py`); writes `results/model-change.log`. |

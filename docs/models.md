@@ -83,13 +83,20 @@ stateDiagram-v2
   COMPUTE --> ARBITRATE: Takt an beide Steuerungen
   ARBITRATE --> EXECUTE: Arbitrierung / Befehl an den Antrieb
   EXECUTE --> SENSE: nach genau 1 s / Rover hat sich bewegt, Watchdog zählt
-  SENSE --> COMPUTE: Heartbeat kommt
+  SENSE --> COMPUTE: Heartbeat kommt rechtzeitig / Uhr auf 0
+  SENSE --> COMPUTE: Heartbeat kommt nach Ablauf der Frist
   SENSE --> COMPUTE: Heartbeat fällt aus
 ```
 
 Beim Einschalten wählt die Umgebung einen Startakku von 0 bis 100. Sie legt außerdem fest, ob in diesem Lauf die
 Normalbedingungen gelten: rechtzeitige Heartbeats und Fortschritt der Bewegung (A8). Ohne Normalbedingungen kann jeder
 Heartbeat ausfallen, und der Rover darf beliebig lange stehen bleiben. UPPAAL prüft alle diese Möglichkeiten.
+
+Eine Uhr der Umgebung misst die Zeit seit dem letzten rechtzeitigen Heartbeat bzw. seit dem Einschalten.
+Rechtzeitig heißt: weniger als 3 s nach dem vorigen (R8, R9). Ein Heartbeat nach Ablauf der Frist wird gesendet,
+setzt die Uhr aber nicht zurück. Die Uhr liest keinen Zustand der Steuerungen. Mit ihr prüft die Verifikation, ob
+die Sicherheitssteuerung genau zur richtigen Sekunde abschaltet ([verification.md](verification.md)). Welche
+Heartbeats kommen, schränkt sie nicht ein.
 
 ## Umgebung: Rover
 
@@ -190,7 +197,7 @@ Ein Test (`tests/test_codegen_feasibility.py`) zeigt früh, dass sich aus dem UP
 - Die Regeln erlauben mehr, als die Physik kann. Zum Beispiel darf sich der Abstand durch das Runden ändern, ohne
   dass der Akku sinkt. Für die Sicherheit ist das unbedenklich, denn das Modell prüft dann eher zu viele Abläufe als
   zu wenige.
-- Die Abfragen in [verification.md](verification.md) sowie [codegen.md](codegen.md) und
-  [simulation.md](simulation.md) beschreiben noch V1. Sie folgen in den nächsten Stufen.
+- [codegen.md](codegen.md) und [simulation.md](simulation.md) beschreiben noch V1. Sie folgen in den nächsten
+  Stufen. Die Verifikation von V2 steht in [verification.md](verification.md).
 
 `make check-model` prüft, dass UPPAAL das Modell fehlerfrei einliest.

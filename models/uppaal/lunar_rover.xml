@@ -153,7 +153,10 @@ int[0, WATCHDOG_TIMEOUT] watchdog_counter = 0;</declaration>
 		<name>Environment</name>
 		<declaration>// Uhren der Umgebung
 clock step_clock;       // Zeit seit Beginn der laufenden Sekunde
-clock heartbeat_clock;  // Zeit seit dem letzten gesendeten Heartbeat bzw. seit dem Einschalten
+// Zeit seit dem letzten rechtzeitigen Heartbeat bzw. seit dem Einschalten (R8, R9). Rechtzeitig heisst: weniger
+// als WATCHDOG_TIMEOUT Sekunden nach dem vorigen. Ein spaeterer Heartbeat wird gesendet, setzt die Uhr aber nicht
+// zurueck. Die Uhr liest keinen Zustand der Steuerungen; die Verifikation vergleicht die SC mit ihr (docs/verification.md).
+clock heartbeat_clock;
 
 // Laufparameter, beim Einschalten gewaehlt und danach fest:
 // true = Normalbedingungen fuer Heartbeats (docs/assumptions.md): hoechstens WATCHDOG_TIMEOUT - 1
@@ -210,8 +213,16 @@ progress_assumed = (progress_mode == 1)</label>
 		<transition id="env_t5">
 			<source ref="env4"/>
 			<target ref="env1"/>
+			<label kind="guard" x="85" y="126">heartbeat_clock &lt; WATCHDOG_TIMEOUT</label>
 			<label kind="assignment" x="85" y="150">heartbeat = true, heartbeat_clock = 0</label>
 			<nail x="65" y="160"/>
+		</transition>
+		<transition id="env_t7">
+			<source ref="env4"/>
+			<target ref="env1"/>
+			<label kind="guard" x="-20" y="230">heartbeat_clock &gt;= WATCHDOG_TIMEOUT</label>
+			<label kind="assignment" x="-20" y="254">heartbeat = true</label>
+			<nail x="0" y="220"/>
 		</transition>
 		<transition id="env_t6">
 			<source ref="env4"/>

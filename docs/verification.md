@@ -1,113 +1,146 @@
-# Formale Verifikation (V1)
+# Formale Verifikation (V2)
 
-Hier steht, was das Werkzeug UPPAAL 5.0.0 am Modell [`models/uppaal/lunar_rover.xml`](../models/uppaal/lunar_rover.xml)
-nachgewiesen hat. Die Abfragen stehen in [`verification/lunar_rover.q`](../verification/lunar_rover.q).
-Die vollständigen Ausgaben mit Werkzeugversion und Modellversion (SHA-256) stehen in
-`results/verification.log` und `results/verification-faulty.log`. Alles wird mit `make verify` erneut geprüft.
+Hier steht, was das Werkzeug UPPAAL am Modell [`models/uppaal/lunar_rover.xml`](../models/uppaal/lunar_rover.xml)
+nachgewiesen hat. Die Abfragen stehen mit Erklärung in [`verification/lunar_rover.q`](../verification/lunar_rover.q);
+die IDs unten (E1, P1, …) verweisen darauf. Die vollständigen Ausgaben stehen in `results/`.
 
 ## Was die Verifikation zeigt
 
-UPPAAL spielt nicht einzelne Szenarien durch, sondern alle Abläufe des Modells: jeden Startakku von 0 bis 100,
-jedes Muster ausfallender Heartbeats, ohne zeitliches Ende. Eine erfüllte Eigenschaft gilt also in jedem dieser
-Abläufe. Sie gilt für das Modell. Für den generierten Code ist sie damit nicht gezeigt; das prüfen Tests und
-Simulation.
+UPPAAL spielt nicht einzelne Szenarien durch, sondern alle Abläufe des Modells: jeden Startakku von 0 bis 100, jedes
+Muster ausfallender Heartbeats, jede Eingabe des Fahrers und jede Bewegung, die die Regeln aus
+[assumptions.md](assumptions.md) erlauben, auch Nachlauf und Rundung. Geprüft wird jede Sekunde an der Stelle, die dem
+Protokolleintrag entspricht ([interfaces.md](interfaces.md)).
 
-Es gibt drei Arten von Abfragen:
+Wir unterscheiden drei Arten von Nachweis:
 
-- **Sicherheit**: Etwas Unerwünschtes passiert nie.
-- **Fortschritt**: Etwas Gewünschtes passiert sicher irgendwann.
-- **Erreichbarkeit**: Eine Situation kann vorkommen. Damit prüfen wir, dass eine Eigenschaft nicht nur deshalb
-  erfüllt ist, weil ihre Voraussetzung nie eintritt.
+| Nachweis | Was er zeigt |
+|---|---|
+| Formale Verifikation mit UPPAAL | Eine Eigenschaft gilt in allen Abläufen des Modells. |
+| Begründung | Schlüsse aus dem Aufbau des Modells und aus den Annahmen, wo eine Abfrage allein nicht reicht (R1, R2, R3, R6, R10). |
+| Integrationstests in der 3D-Welt (noch offen) | ob die echte Physik die Annahmen A1 bis A8 einhält. Nur dann gelten die Ergebnisse dort. |
 
-Geprüft wird einmal pro Sekunde an der Stelle, die dem Protokolleintrag entspricht
-([interfaces.md](interfaces.md)). Zwischenschritte innerhalb einer Sekunde zählen nicht.
+Die Ergebnisse gelten für das Modell. Ob der generierte Code dasselbe tut, zeigen Tests und Simulation.
 
 ## Eigenschaften
 
-| ID | Art | Anforderung | Aussage | Formale Abfrage ([`lunar_rover.q`](../verification/lunar_rover.q)) | Annahme | Ergebnis |
-|---|---|---|---|---|---|---|
-| E1 | Deadlock-Freiheit | alle (R1–R10) | Das Gesamtsystem mit Umgebung bleibt nie stecken. Missionsende und Notabschaltung sind keine Deadlocks, weil die Zeit weiterläuft. | `A[] not deadlock` | – | erfüllt |
-| E2 | Sicherheit | R4, R5, R6 | Beim Einschalten und in jeder Sekunde: Eine Freigabe gibt es nur im Fahrbetrieb, und dann geht genau der Fahrwunsch an den Antrieb. Sonst (vor dem ersten Heartbeat, nach der Notabschaltung) bekommt der Antrieb `STOP`, egal was die Missionssteuerung will. Vor dem ersten Heartbeat steht der Rover an der Basis. | `A[] ((environment.POWER_ON or environment.EXECUTE) imply (safety_controller.OPERATIONAL imply move_permitted and actuator_command == mission_request) and (not safety_controller.OPERATIONAL imply not move_permitted and actuator_command == STOP) and (safety_controller.INIT imply position == BASE_POSITION))` | – | erfüllt |
-| E3 | Sicherheit | R7 | Auf Feld 5 bekommt der Antrieb nie „vorwärts“, auf Feld 0 nie „rückwärts“. | `A[] (environment.EXECUTE imply (position < TARGET_POSITION or actuator_command != FORWARD) and (position > BASE_POSITION or actuator_command != BACKWARD))` | – | erfüllt |
-| E4 | Sicherheit | R1, R2, R3 | Zustand der Missionssteuerung, Position und Akku passen immer zusammen. Wartet der Rover, hat der Akku höchstens 6 und er steht an der Basis. Auf der Hinfahrt ist er vor dem Ziel und der Akku hat mehr als 6. Auf der Rückfahrt ist er unterwegs und der Akku reicht mit mindestens 1 Reserve bis zur Basis. Nach dem Missionsende steht er an der Basis. | `A[] (environment.EXECUTE imply (mission_controller.IDLE imply battery <= BATTERY_LOW and position == BASE_POSITION) and (mission_controller.EXPLORING imply battery > BATTERY_LOW and position < TARGET_POSITION) and (mission_controller.RETURNING imply position > BASE_POSITION and battery > position) and (mission_controller.COMPLETED imply position == BASE_POSITION))` | – | erfüllt |
-| E5 | Zeitschranke | R8 | Sind 3 s ohne Heartbeat vergangen (seit dem letzten Heartbeat oder dem Einschalten), ist der Rover in dieser Sekunde in der Notabschaltung und der Antrieb bekommt `STOP`. | `A[] ((environment.EXECUTE and environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT) imply (safety_controller.EMERGENCY_STOP and actuator_command == STOP))` | – | erfüllt |
-| E6 | Sicherheit | R9, R8 | Kommen die Heartbeats rechtzeitig, gibt es nie eine Notabschaltung. | `A[] (environment.heartbeats_timely imply not safety_controller.EMERGENCY_STOP)` | Heartbeats rechtzeitig | erfüllt |
-| E7 | Fortschritt | R10 | Läuft die Mission, ist sie irgendwann erfüllt: Der Rover kehrt um und erreicht die Basis. | `(mission_controller.EXPLORING and environment.heartbeats_timely) --> mission_controller.COMPLETED` | Normalbedingungen | erfüllt |
+| ID | Was geprüft wird | Anforderung | Ergebnis |
+|---|---|---|---|
+| E1 | Das System bleibt nie stecken. Missionsende und Notabschaltung zählen nicht als Stillstand, weil die Zeit weiterläuft. | alle | erfüllt |
+| E2 | Ohne Freigabe der Sicherheitssteuerung bekommt der Antrieb immer `STOP`, mit Freigabe genau den Wunsch der Missionssteuerung. Die Freigabe besteht genau im Fahrbetrieb. Der Fahrer steuert nur in der Erkundung mit Freigabe. Vor dem ersten Heartbeat steht der Rover an der Basis. | R4, R5, R6, R11 | erfüllt |
+| E3 | Die Missionssteuerung ist immer in einem passenden Zustand: Sie wartet nur mit Akku höchstens 2, lässt den Fahrer nur fahren, solange eine weitere Sekunde sicher ist, will auf der Rückfahrt `RETURN` und steht nach dem Missionsende an der Basis. | R1, R2, R3 | erfüllt |
+| E4 | Der Abstand zur Basis ist nie größer als 4. | R7 | erfüllt |
+| E5 | Nach dem Start der Mission hat der Akku immer mindestens so viele Einheiten, wie der Abstand beträgt. An der Basis bleibt mindestens 1 Einheit übrig. | R12 | erfüllt |
+| E6 | Die Notabschaltung kommt genau 3 s nach dem letzten rechtzeitigen Heartbeat, keine Sekunde früher oder später. Ab dann bekommt der Antrieb `STOP`. | R8, R9 | erfüllt |
+| E7 | Kommen die Heartbeats rechtzeitig, gibt es nie eine Notabschaltung, und auf der Rückfahrt bekommt der Antrieb in jeder Sekunde `RETURN`, egal wie lange die Bewegung dauert. | R9, R10 | erfüllt |
+| E8 | Unter Normalbedingungen meldet der Rover nach Beginn der Rückfahrt immer „Mission erfüllt“. | R10 | erfüllt, mit A8 |
+| N1 | Ohne A8 gilt E8 nicht. | R10 | nicht erfüllt, wie erwartet |
 
-Was dahintersteckt:
+Einige Teile der Anforderungen folgen aus dem Aufbau des Modells und nicht aus einer Abfrage:
 
-- **E4 und Anforderung 1:** Solange der Rover wartet, fährt er nicht. Der Akku bleibt also beim Startwert. Mit
-  mehr als 6 Energieeinheiten kann er deshalb schon in Sekunde 0 nicht mehr warten und ist auf der Hinfahrt. Mit 6
-  oder weniger kommt er nie auf die Hinfahrt, denn dort hätte der Akku mehr als 6, und geladen wird nie.
-- **E5:** Auslöser ist der letzte Heartbeat, Ziel sind Notabschaltung und `STOP`, die Frist ist 3 Sekunden. Die
-  Zeit misst eine eigene Uhr der Umgebung, unabhängig vom Watchdog der Sicherheitssteuerung. Ein zusätzlicher
-  Beobachterautomat ist deshalb nicht nötig.
-- **E6 und „nicht zu früh“ (Anforderung 8):** E6 gilt nur für Läufe, in denen die Heartbeats vom Einschalten bis
-  zum Ende rechtzeitig kommen. Dass die Notabschaltung auch in allen anderen Läufen nie zu früh kommt (also bevor
-  einmal 3 Sekunden ohne Heartbeat vergangen sind), prüft keine Abfrage direkt. Es folgt nur mit einer Begründung:
-  Bis zu einer zu frühen Notabschaltung wären alle Heartbeats rechtzeitig gekommen. Genau diesen Ablauf bis zu dieser
-  Sekunde gibt es auch in einem Lauf mit rechtzeitigen Heartbeats, denn die Steuerungen lesen nicht, ob die Umgebung
-  auf Normalbedingungen festgelegt ist. Dort schließt E6 die Notabschaltung aus. Diese Begründung ist kein Ergebnis
-  von UPPAAL. Am generierten Code prüfen die Szenarien S6 bis S8 die Grenze.
-- **E7:** Es gelten die Normalbedingungen aus [assumptions.md](assumptions.md): Der Akku hat beim Start mehr als 6
-  (sonst läuft die Mission nicht), und die Heartbeats kommen rechtzeitig. Die Zeit läuft im Modell immer weiter:
-  Jede Sekunde dauert genau eine Zeiteinheit. „Irgendwann“ heißt also nach endlich vielen Sekunden. E7 ist nicht
-  trivial erfüllt: Laut E4 ist der Rover auf der Rückfahrt nie an der Basis. Um die Mission abzuschließen, muss er
-  also wirklich hinaus- und wieder zurückfahren.
+- R1: Der Akku steigt nie. Mit 2 oder weniger erreicht die Missionssteuerung die Erkundung also nie, denn dort hat der
+  Akku laut E3 mindestens 3.
+- R2: Die Rückfahrt beginnt nicht zu früh und nur einmal, weil die Wechselbedingung genau der Bedingung aus R2
+  entspricht und kein Weg zurück in die Erkundung führt. `tests/test_model.py` vergleicht die Bedingung automatisch.
+- R3 und R6: Missionsende und Notabschaltung werden nie verlassen.
+
+## Die Uhr für den Heartbeat
+
+Für E6 hat die Umgebung im Modell eine eigene Uhr. Sie misst die Zeit seit dem letzten rechtzeitigen Heartbeat, also
+einem, der weniger als 3 s nach dem vorigen kommt. Ein späterer Heartbeat setzt sie nicht zurück. Die Uhr liest
+nichts aus der Sicherheitssteuerung. E6 vergleicht die Sicherheitssteuerung mit ihr: Schaltet sie zu früh oder zu spät
+ab oder nimmt sie einen Heartbeat genau an der Frist an, ist E6 verletzt.
+
+Diese Uhr wurde in Stufe 03 geändert. Vorher setzte jeder Heartbeat sie zurück, auch einer nach der Frist. Dann blieben
+eine zu frühe Abschaltung und ein fälschlich angenommener Heartbeat an der Frist unentdeckt. Die Steuerungen sind
+unverändert, und es können dieselben Heartbeats kommen wie vorher.
+
+## Annahme A8
+
+R10 gilt nur, wenn sich der Rover auf dem Rückweg tatsächlich bewegt (A8). UPPAAL kann „irgendwann“ nur prüfen, wenn
+das Modell nie endlos wartet. Unter A8 dauert der Nachlauf im Modell deshalb höchstens 1 s, und auf dem Rückweg
+ändert sich jede Sekunde Akku oder Abstand. Das ist strenger als A8 selbst. Unter diesen Bedingungen zeigt E8, dass
+der Rover immer ankommt.
+
+N1 zeigt, dass A8 nötig ist. Ohne A8 findet UPPAAL einen Lauf, in dem der Rover auf Abstand 1 stehen bleibt. Die
+Heartbeats kommen, der Befehl ist jede Sekunde `RETURN`, aber die Mission endet nie.
+
+Dauert die Bewegung länger, aber nicht unendlich lange, kommt der Rover trotzdem an. E7 gilt für jede Dauer: Der
+Befehl bleibt `RETURN`. Die Missionssteuerung meldet „Mission erfüllt“, sobald sie Abstand 0 misst. Nach den
+Annahmen steigt der Abstand auf dem Rückweg nie und sinkt immer wieder, bis er 0 ist. Die Steuerungen sehen nicht,
+wie lange das dauert; längere Wartezeiten verzögern nur die Ankunft. Dieser letzte Schritt ist eine Begründung und
+kein Ergebnis von UPPAAL. Ob die 3D-Welt A8 einhält, müssen Integrationstests zeigen.
 
 ## Plausibilität
 
-Jede Voraussetzung der Eigenschaften kommt im Modell tatsächlich vor:
+Eine Eigenschaft der Form „wenn A, dann B“ wäre wertlos, wenn A nie vorkommt. Die P-Abfragen prüfen, dass die
+wichtigen Situationen im Modell wirklich vorkommen. Sie belegen allein keine Anforderung.
 
-| ID | Diese Situation kommt vor | Formale Abfrage | Voraussetzung für | Ergebnis |
-|---|---|---|---|---|
-| P1 | Die Mission startet nicht, obwohl die Freigabe da ist (Startakku zu niedrig) | `E<> (environment.EXECUTE and mission_controller.IDLE and safety_controller.OPERATIONAL)` | E4 | erreichbar |
-| P2 | Umkehr am Ziel | `E<> (environment.EXECUTE and mission_controller.RETURNING and position == TARGET_POSITION)` | E3, E4 | erreichbar |
-| P3 | Umkehr vor dem Ziel, weil der Akku auf 6 gesunken ist | `E<> (environment.EXECUTE and mission_controller.RETURNING and position < TARGET_POSITION and battery == BATTERY_LOW)` | E4 | erreichbar |
-| P4 | Vor dem ersten Heartbeat will der Rover fahren | `E<> (environment.EXECUTE and safety_controller.INIT and mission_request != STOP)` | E2 | erreichbar |
-| P5 | Nach der Notabschaltung kommt wieder ein Heartbeat, und der Rover will fahren | `E<> (environment.EXECUTE and safety_controller.EMERGENCY_STOP and heartbeat and mission_request != STOP)` | E2 | erreichbar |
-| P6 | 3 s ohne Heartbeat, während der Rover fahren will | `E<> (environment.EXECUTE and environment.heartbeat_clock - environment.step_clock >= WATCHDOG_TIMEOUT and mission_request != STOP)` | E5 | erreichbar |
-| P7 | Unter Normalbedingungen fehlt auf der Hinfahrt ein Heartbeat | `E<> (environment.COMPUTE and environment.heartbeats_timely and mission_controller.EXPLORING and safety_controller.OPERATIONAL and safety_controller.watchdog_counter == WATCHDOG_TIMEOUT - 1)` | E6, E7 | erreichbar |
+| ID | Diese Situation kommt vor | Gehört zu | Ergebnis |
+|---|---|---|---|
+| P1 | Der Startakku ist zu niedrig, die Mission startet trotz Freigabe nicht. | E2, E3 | erreichbar |
+| P2 | Die Rückfahrt beginnt wegen des Akkus. | E3, E5 | erreichbar |
+| P3 | Die Rückfahrt beginnt am Gebietsrand, obwohl genug Energie da ist. | E3, E4 | erreichbar |
+| P4 | Vor dem ersten Heartbeat will die Missionssteuerung fahren. | E2 | erreichbar |
+| P5 | Notabschaltung während der Erkundung, danach bremst der Rover. | E2, E6 | erreichbar |
+| P6 | Ein Heartbeat kommt genau 3 s nach dem letzten, also zu spät. | E2, E6 | erreichbar |
+| P7 | Unter Normalbedingungen fehlt auf der Rückfahrt vom Gebietsrand ein Heartbeat. | E7, E8 | erreichbar |
+| P8 | Nach der größtmöglichen Bewegung im Nachlauf steht der Rover genau am Gebietsrand mit genau 1 Einheit Spielraum. | E4, E5 | erreichbar |
+| P9 | Durch Rundung ist der Akku auf dem Rückweg genau gleich dem Abstand. | E5 | erreichbar |
+| P10 | Die Mission endet mit genau 1 Einheit im Akku. | E3, E5 | erreichbar |
 
-Das Missionsende kommt ebenfalls vor: E7 ist erfüllt, und seine Voraussetzung tritt laut P7 ein.
+P8 bis P10 zeigen, dass die Grenzen aus R7 und R12 genau erreicht werden. P7 und E8 zusammen zeigen eine echte
+Rückkehr: Ein Rover, der am Gebietsrand umkehrt, erreicht die Basis.
 
-## Gegenbeispiel: Arbitrierung ohne Sicherheitsprüfung
+## Fehlerhafte Modellvarianten
 
-Für das Gegenbeispiel gibt es eine zweite, absichtlich fehlerhafte Variante:
-[`models/uppaal/lunar_rover_faulty.xml`](../models/uppaal/lunar_rover_faulty.xml). Sie ist eine Kopie des Modells mit genau einem
-Fehler: Die Arbitrierung gibt den Fahrwunsch an den Antrieb weiter, ohne die Freigabe der Sicherheitssteuerung zu
-prüfen. Die Schutzbedingung fehlt also.
+Zwei Kopien des Modells enthalten je genau einen absichtlichen Fehler. UPPAAL prüft sie mit denselben Abfragen und muss
+den Fehler finden. Für jede verletzte Eigenschaft wird das kürzeste Gegenbeispiel aufgezeichnet.
 
-**Ergebnis:** Mit denselben Abfragen findet UPPAAL zwei Verletzungen. E2 und E5 sind nicht erfüllt, alle anderen
-Abfragen weiterhin schon. Das kürzeste Gegenbeispiel zu E2 ist ein Ablauf aus einer einzigen Sekunde:
+### Variante 1: Arbitrierung ohne Sicherheitsprüfung
 
-1. Einschalten mit Akku 7. Die Sicherheitssteuerung wartet auf den ersten Heartbeat und gibt keine Freigabe.
-2. Sekunde 0: Der Akku hat mehr als 6, die Missionssteuerung startet und will vorwärts.
-3. Die fehlerhafte Arbitrierung schickt „vorwärts“ an den Antrieb, obwohl keine Freigabe da ist. Der Rover fährt
-   los, bevor das Sensorsystem überhaupt ein Lebenszeichen gegeben hat.
+In [`lunar_rover_faulty.xml`](../models/uppaal/lunar_rover_faulty.xml) gibt die Arbitrierung den Wunsch der
+Missionssteuerung weiter, ohne die Freigabe zu prüfen.
 
-Zu E5 zeigt UPPAAL einen Ablauf über vier Sekunden: Es kommt nie ein Heartbeat, der Rover fährt trotzdem los und
-kehrt wegen des Akkus um. In Sekunde 3 ist die Notabschaltung ausgelöst, aber der Antrieb bekommt weiter
-„rückwärts“.
+Ergebnis: E2 und E6 sind verletzt, P5 kommt nicht mehr vor (der Rover bremst nach der Notabschaltung nicht). Alle
+anderen Abfragen bleiben unverändert.
 
-**Ursache:** Die Arbitrierung ist die einzige Stelle, an der die Sicherheitssteuerung Vorrang bekommt. Fehlt dort
-die Prüfung, erkennt die Sicherheitssteuerung den Ausfall zwar, aber ihr „Nein“ kommt beim Antrieb nie an.
+- Gegenbeispiel zu E2: Startakku 3. Schon in Sekunde 0 bekommt der Antrieb `MANUAL`, obwohl noch kein Heartbeat da
+  war.
+- Gegenbeispiel zu E6: Es kommt kein rechtzeitiger Heartbeat. In Sekunde 3 schaltet die Sicherheitssteuerung richtig
+  ab, aber der Antrieb bekommt weiter `MANUAL`.
 
-**Korrektur und erneute Prüfung:** Im richtigen Modell lautet die Arbitrierung: ohne Freigabe `STOP`, sonst der
-Fahrwunsch. Damit sind E2 und E5 erfüllt, ebenso alle anderen Abfragen. `make verify` prüft beide Varianten bei
-jedem Lauf und schlägt fehl, wenn ein Ergebnis abweicht.
+### Variante 2: Die Missionssteuerung kehrt zu spät um
+
+In [`lunar_rover_faulty_return.xml`](../models/uppaal/lunar_rover_faulty_return.xml) rechnet die Missionssteuerung die
+eine weitere Sekunde Fahrt nicht ein. Sie kehrt dadurch eine Sekunde zu spät um.
+
+Ergebnis: E3, E4 und E5 sind verletzt, P3 kommt nicht mehr vor (am Gebietsrand kehrt sie nicht um). Alle anderen
+Abfragen bleiben unverändert.
+
+- Gegenbeispiel zu E4: Startakku 6. Der Fahrer fährt immer weiter weg. In Sekunde 6 ist der Abstand 5, der Rover hat
+  das Gebiet verlassen.
+- Gegenbeispiel zu E5: Startakku 3. Die Missionssteuerung lässt eine Sekunde zu lange fahren. In Sekunde 4 ist der
+  Rover an der Basis, aber mit 0 Einheiten im Akku.
+
+Variante 2 zeigt, dass das Modell den Rover wirklich aus dem Gebiet und unter die Reserve bringen kann. E4 und E5 gelten
+im richtigen Modell also, weil die Missionssteuerung rechtzeitig umkehrt, und nicht wegen einer Einschränkung im
+Modell.
 
 ## Grenzen
 
-- **Heartbeat genau an der Frist (Anforderung 9, S7):** Dass ein Heartbeat genau 3 Sekunden nach dem letzten zu
-  spät kommt, zeigen die Abfragen nicht. Die Uhr der Umgebung beginnt mit diesem Heartbeat neu, bevor die
-  Sicherheitssteuerung ihn bewertet. Eine Variante, die ihn fälschlich annimmt, besteht deshalb alle Abfragen. Diese
-  Grenze zeigen wie geplant die Inspektion (der Timeout wird vor dem Heartbeat geprüft) und die Szenarien S7 und
-  S8. Der Machbarkeitstest der Codegenerierung schlägt bei dieser Variante schon jetzt fehl.
-- **Anforderung 8, nicht zu früh:** Keine eigene Abfrage, nur die Begründung über E6 (siehe oben).
-- **Anforderung 6:** Dass die Notabschaltung nie verlassen wird, zeigt der Aufbau des Modells: Kein Pfeil führt
-  aus ihr heraus. E2 zeigt, dass der Antrieb dort immer `STOP` bekommt.
-- **Anforderung 2:** Dass der Rover nicht zu früh und nur einmal umkehrt, zeigt der Aufbau der Missionssteuerung
-  mit einer einzigen Umkehrbedingung. Die Simulation prüft es mit S2 und S3.
-- **Anforderung 10:** E7 zeigt die Rückkehr, aber nicht die Zeitgrenzen (Umkehr spätestens in Sekunde 7, 5
-  Sekunden später an der Basis). Diese prüft die Simulation mit S1, S2, S3 und S6.
+- Die Regeln für die Bewegung erlauben mehr, als die Physik kann. Für die Sicherheit ist das unbedenklich, weil eher
+  zu viele Abläufe geprüft werden. Ein Gegenbeispiel kann deshalb physikalisch unmöglich sein (bei E4 bleibt der Akku
+  bei 6, obwohl der Rover fährt).
+- Die Zeit wird in ganzen Sekunden aufgelöst.
+- R10 nennt keine Frist. Für beliebig lange Wartezeiten stützt es sich auf die Begründung oben.
+
+## Reproduzieren
+
+Werkzeug: UPPAAL 5.0.0 (rev. 714BA9DB36F49691), June 2023, Kommandozeilenprogramm `verifyta` mit akademischer
+Lizenz, gefunden über `$VERIFYTA` oder `PATH`.
+
+| Befehl | Was er tut | Ausgabe |
+|---|---|---|
+| `make check-model` | liest das Modell ein und prüft es auf Fehler | `results/model-check.log` |
+| `make verify` | prüft alle 19 Abfragen am Modell und an beiden Varianten, mit Gegenbeispielen; bricht bei jeder Abweichung ab (etwa 1 Minute) | `results/verification.log`, `results/verification-faulty.log`, `results/verification-faulty-return.log` |
+| `make test` | prüft ohne UPPAAL, dass jede Variante genau einen Fehler hat, dass diese Seite alle Abfragen nennt und dass die Protokolle zu den aktuellen Dateien gehören (SHA-256) | – |

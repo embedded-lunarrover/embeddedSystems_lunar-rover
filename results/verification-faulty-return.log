@@ -1,0 +1,522 @@
+# verifyta verification of models/uppaal/lunar_rover_faulty_return.xml: PASS (PASS = every result below is as expected)
+timestamp: 2026-12-04T14:40:12+01:00
+model: models/uppaal/lunar_rover_faulty_return.xml
+model sha256: a02fbe661b839fd6524774daa4305f6b34b255f5344c5ab7a4291b5eb3b9cad5
+queries: verification/lunar_rover.q
+queries sha256: 575cc95b38e6e999bdc2625c4e8cbece5b6d249f26af48d038827f5edc86e9f7
+command: verifyta -q -s models/uppaal/lunar_rover_faulty_return.xml verification/lunar_rover.q
+exit code: 0
+--- verifyta version ---
+UPPAAL 5.0.0 (rev. 714BA9DB36F49691), June 2023
+--- results ---
+E1: expected satisfied, observed satisfied
+E2: expected satisfied, observed satisfied
+E3: expected NOT satisfied, observed NOT satisfied
+E4: expected NOT satisfied, observed NOT satisfied
+E5: expected NOT satisfied, observed NOT satisfied
+E6: expected satisfied, observed satisfied
+E7: expected satisfied, observed satisfied
+E8: expected satisfied, observed satisfied
+N1: expected NOT satisfied, observed NOT satisfied
+P1: expected satisfied, observed satisfied
+P2: expected satisfied, observed satisfied
+P3: expected NOT satisfied, observed NOT satisfied
+P4: expected satisfied, observed satisfied
+P5: expected satisfied, observed satisfied
+P6: expected satisfied, observed satisfied
+P7: expected satisfied, observed satisfied
+P8: expected satisfied, observed satisfied
+P9: expected satisfied, observed satisfied
+P10: expected satisfied, observed satisfied
+shortest counterexample for E4: generated
+shortest counterexample for E5: generated
+--- verifyta output ---
+Verifying formula 1 at verification/lunar_rover.q:27
+ -- Formula is satisfied.
+
+Verifying formula 2 at verification/lunar_rover.q:34
+ -- Formula is satisfied.
+
+Verifying formula 3 at verification/lunar_rover.q:40
+ -- Formula is NOT satisfied.
+
+Verifying formula 4 at verification/lunar_rover.q:44
+ -- Formula is NOT satisfied.
+
+Verifying formula 5 at verification/lunar_rover.q:49
+ -- Formula is NOT satisfied.
+
+Verifying formula 6 at verification/lunar_rover.q:56
+ -- Formula is satisfied.
+
+Verifying formula 7 at verification/lunar_rover.q:61
+ -- Formula is satisfied.
+
+Verifying formula 8 at verification/lunar_rover.q:68
+ -- Formula is satisfied.
+
+Verifying formula 9 at verification/lunar_rover.q:72
+ -- Formula is NOT satisfied.
+
+Verifying formula 10 at verification/lunar_rover.q:75
+ -- Formula is satisfied.
+
+Verifying formula 11 at verification/lunar_rover.q:79
+ -- Formula is satisfied.
+
+Verifying formula 12 at verification/lunar_rover.q:82
+ -- Formula is NOT satisfied.
+
+Verifying formula 13 at verification/lunar_rover.q:85
+ -- Formula is satisfied.
+
+Verifying formula 14 at verification/lunar_rover.q:88
+ -- Formula is satisfied.
+
+Verifying formula 15 at verification/lunar_rover.q:91
+ -- Formula is satisfied.
+
+Verifying formula 16 at verification/lunar_rover.q:95
+ -- Formula is satisfied.
+
+Verifying formula 17 at verification/lunar_rover.q:99
+ -- Formula is satisfied.
+
+Verifying formula 18 at verification/lunar_rover.q:103
+ -- Formula is satisfied.
+
+Verifying formula 19 at verification/lunar_rover.q:106
+ -- Formula is satisfied.
+--- shortest counterexample for E4 ---
+command: verifyta -q -s -t 1 --query-index 3 models/uppaal/lunar_rover_faulty_return.xml verification/lunar_rover.q
+Verifying formula 4 at verification/lunar_rover.q:44
+ -- Formula is NOT satisfied.
+ -- Showing witness trace:
+
+State:
+( environment.POWER_ON rover.STANDING mission_controller.IDLE safety_controller.INIT )
+battery=100 distance=0 heartbeat=0 mission_request=0 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.POWER_ON->environment.COMPUTE { 1, tau, battery := 6, heartbeats_timely := 0 == 1, progress_assumed := 0 == 1 }
+
+State:
+( environment.COMPUTE rover.STANDING mission_controller.IDLE safety_controller.INIT )
+battery=6 distance=0 heartbeat=0 mission_request=0 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  mission_controller.IDLE->mission_controller.EXPLORING { battery > distance + BATTERY_RESERVE + 1 && distance < AREA_LIMIT, step?, mission_request := MANUAL }
+
+State:
+( environment.ARBITRATE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=6 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=6 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=6 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  safety_controller.INIT->safety_controller.INIT { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=6 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=6 distance=0 heartbeat=1 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.INIT->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0, move_permitted := true }
+
+State:
+( environment.ARBITRATE rover.STANDING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.STANDING->rover.DRIVING { actuator_command == MANUAL && possible(0, 1), tick?, drive(0, 1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.DRIVING->rover.DRIVING { actuator_command == MANUAL && possible(0, 1), tick?, drive(0, 1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=2 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=1 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=2 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=1 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=2 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=1 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=2 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=1 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=2 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=1 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.DRIVING->rover.DRIVING { actuator_command == MANUAL && possible(0, 1), tick?, drive(0, 1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=3 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=2 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=3 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=2 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=3 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=2 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=3 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=2 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=3 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=2 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.DRIVING->rover.DRIVING { actuator_command == MANUAL && possible(0, 1), tick?, drive(0, 1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=4 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=3 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=4 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=3 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=4 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=3 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=4 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=3 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=4 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=3 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.DRIVING->rover.DRIVING { actuator_command == MANUAL && possible(0, 1), tick?, drive(0, 1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=5 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=4 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=6 distance=5 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=4 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  mission_controller.EXPLORING->mission_controller.RETURNING { battery <= distance + BATTERY_RESERVE || distance > AREA_LIMIT, step?, mission_request := RETURN }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=6 distance=5 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=4 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=6 distance=5 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=2 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=4 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+--- shortest counterexample for E5 ---
+command: verifyta -q -s -t 1 --query-index 4 models/uppaal/lunar_rover_faulty_return.xml verification/lunar_rover.q
+Verifying formula 5 at verification/lunar_rover.q:49
+ -- Formula is NOT satisfied.
+ -- Showing witness trace:
+
+State:
+( environment.POWER_ON rover.STANDING mission_controller.IDLE safety_controller.INIT )
+battery=100 distance=0 heartbeat=0 mission_request=0 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.POWER_ON->environment.COMPUTE { 1, tau, battery := 3, heartbeats_timely := 0 == 1, progress_assumed := 0 == 1 }
+
+State:
+( environment.COMPUTE rover.STANDING mission_controller.IDLE safety_controller.INIT )
+battery=3 distance=0 heartbeat=0 mission_request=0 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  mission_controller.IDLE->mission_controller.EXPLORING { battery > distance + BATTERY_RESERVE + 1 && distance < AREA_LIMIT, step?, mission_request := MANUAL }
+
+State:
+( environment.ARBITRATE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=3 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=3 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=3 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  safety_controller.INIT->safety_controller.INIT { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=3 distance=0 heartbeat=0 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.STANDING mission_controller.EXPLORING safety_controller.INIT )
+battery=3 distance=0 heartbeat=1 mission_request=1 move_permitted=0 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.INIT->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0, move_permitted := true }
+
+State:
+( environment.ARBITRATE rover.STANDING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=3 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=3 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.STANDING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=3 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=0 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.STANDING->rover.DRIVING { actuator_command == MANUAL && possible(1, 0), tick?, drive(1, 0) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=2 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=2 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=2 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=2 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=2 distance=0 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.DRIVING->rover.DRIVING { actuator_command == MANUAL && possible(1, 1), tick?, drive(1, 1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=1 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.DRIVING mission_controller.EXPLORING safety_controller.OPERATIONAL )
+battery=1 distance=1 heartbeat=1 mission_request=1 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  mission_controller.EXPLORING->mission_controller.RETURNING { battery <= distance + BATTERY_RESERVE || distance > AREA_LIMIT, step?, mission_request := RETURN }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.DRIVING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=1 distance=1 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=1 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=1 distance=1 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=2 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Delay: 1
+
+State:
+( environment.EXECUTE rover.DRIVING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=1 distance=1 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=2 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=1 environment.heartbeat_clock=1
+
+Transition:
+  environment.EXECUTE->environment.SENSE { step_clock == 1, tick!, step_clock := 0 }
+  rover.DRIVING->rover.HOMING { actuator_command == RETURN && homing_ok(0, 1, -1), tick?, homing(0, 1, -1) }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { 1, tick?, watchdog_counter := watchdog_counter + 1 }
+
+State:
+( environment.SENSE rover.HOMING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=0 distance=0 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=2 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=1
+
+Transition:
+  environment.SENSE->environment.COMPUTE { heartbeat_clock < WATCHDOG_TIMEOUT, tau, heartbeat := true, heartbeat_clock := 0 }
+
+State:
+( environment.COMPUTE rover.HOMING mission_controller.RETURNING safety_controller.OPERATIONAL )
+battery=0 distance=0 heartbeat=1 mission_request=2 move_permitted=1 actuator_command=2 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=1 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.COMPUTE->environment.ARBITRATE { 1, step!, 1 }
+  mission_controller.RETURNING->mission_controller.COMPLETED { distance == 0, step?, mission_request := STOP }
+  safety_controller.OPERATIONAL->safety_controller.OPERATIONAL { heartbeat && watchdog_counter < WATCHDOG_TIMEOUT, step?, watchdog_counter := 0 }
+
+State:
+( environment.ARBITRATE rover.HOMING mission_controller.COMPLETED safety_controller.OPERATIONAL )
+battery=0 distance=0 heartbeat=1 mission_request=0 move_permitted=1 actuator_command=2 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0
+
+Transition:
+  environment.ARBITRATE->environment.EXECUTE { 1, tau, actuator_command := arbitrate(mission_request, move_permitted) }
+
+State:
+( environment.EXECUTE rover.HOMING mission_controller.COMPLETED safety_controller.OPERATIONAL )
+battery=0 distance=0 heartbeat=1 mission_request=0 move_permitted=1 actuator_command=0 progress_assumed=0 environment.heartbeats_timely=0 rover.start_distance=0 rover.spent=1 rover.lead=0 safety_controller.watchdog_counter=0 environment.step_clock=0 environment.heartbeat_clock=0

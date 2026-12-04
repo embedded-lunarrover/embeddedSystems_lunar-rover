@@ -1,11 +1,13 @@
 """Stage 03 formal verification of the rover model with UPPAAL verifyta.
 
 Runs every query of verification/lunar_rover.q with the real verifyta
-1. on the approved model models/uppaal/lunar_rover.xml: every query must be satisfied;
-2. on the faulty variant models/uppaal/lunar_rover_faulty.xml (arbitration without the
-   safety check): exactly the queries in FAULTY_VIOLATED must fail, all others
-   must still hold. The shortest counterexample for each violated query is
-   recorded.
+1. on the approved model models/uppaal/lunar_rover.xml: every E and P query must be
+   satisfied, every N query (necessity of an assumption) must NOT be satisfied;
+2. on two faulty variants, each the approved model with exactly one error:
+   models/uppaal/lunar_rover_faulty.xml (arbitration without the safety check) and
+   models/uppaal/lunar_rover_faulty_return.xml (the MC returns one second too late).
+   Exactly the queries in VARIANTS must fail, all others behave as in the approved model.
+The shortest counterexample is recorded for each query in the last column of VARIANTS.
 
 Each run is logged in results/ with the verifyta version, the command, the
 SHA-256 of model and query file, and the full verifyta output. A missing tool,
@@ -27,13 +29,17 @@ from verify_smoke import ROOT, find_verifyta
 QUERIES = ROOT / "verification" / "lunar_rover.q"
 MODEL = ROOT / "models" / "uppaal" / "lunar_rover.xml"
 FAULTY = ROOT / "models" / "uppaal" / "lunar_rover_faulty.xml"
-LOG = ROOT / "results" / "verification.log"
-FAULTY_LOG = ROOT / "results" / "verification-faulty.log"
+FAULTY_RETURN = ROOT / "models" / "uppaal" / "lunar_rover_faulty_return.xml"
 
-# Queries that must be violated in the faulty variant (docs/verification.md).
-FAULTY_VIOLATED = ("E2", "E5")
+# (model, log, queries that must be violated besides the N queries, queries whose counterexample is recorded)
+# docs/verification.md explains every entry.
+VARIANTS = (
+    (MODEL, ROOT / "results" / "verification.log", (), ("N1",)),
+    (FAULTY, ROOT / "results" / "verification-faulty.log", ("E2", "E6", "P5"), ("E2", "E6")),
+    (FAULTY_RETURN, ROOT / "results" / "verification-faulty-return.log", ("E3", "E4", "E5", "P3"), ("E4", "E5")),
+)
 
-ID_RE = re.compile(r"^/\*\s*([EP]\d+)\b", re.M)
+ID_RE = re.compile(r"^/\*\s*([EPN]\d+)\b", re.M)
 RESULT_RE = re.compile(r"-- Formula (is NOT|is|MAY be|MAY NOT be) satisfied")
 OUTCOME = {"is": "satisfied", "is NOT": "NOT satisfied"}  # anything else is no proof
 
@@ -109,13 +115,14 @@ def main() -> int:
     version_line = (version.stdout + version.stderr).strip().splitlines()[:1]
     ids = ID_RE.findall(QUERIES.read_text())
 
-    ok = _check(verifyta, version_line, ids, MODEL, {i: "satisfied" for i in ids}, LOG)
-    faulty_expected = {i: "NOT satisfied" if i in FAULTY_VIOLATED else "satisfied" for i in ids}
-    # -t 1: shortest trace; --query-index counts from 0.
-    traces = [(f"shortest counterexample for {i}",
-               ["-q", "-s", "-t", "1", "--query-index", str(ids.index(i)), _rel(FAULTY), _rel(QUERIES)])
-              for i in FAULTY_VIOLATED]
-    ok &= _check(verifyta, version_line, ids, FAULTY, faulty_expected, FAULTY_LOG, extra=traces)
+    ok = True
+    for model, log, violated, traced in VARIANTS:
+        expected = {i: "NOT satisfied" if i in violated or i.startswith("N") else "satisfied" for i in ids}
+        # -t 1: shortest trace; --query-index counts from 0.
+        traces = [(f"shortest counterexample for {i}",
+                   ["-q", "-s", "-t", "1", "--query-index", str(ids.index(i)), _rel(model), _rel(QUERIES)])
+                  for i in traced]
+        ok &= _check(verifyta, version_line, ids, model, expected, log, extra=traces)
 
     print("PASS: formal verification" if ok else "FAIL: formal verification")
     return 0 if ok else 1
