@@ -26,12 +26,13 @@ All steps of the assignment are done: requirements, models, verification, code g
 validation. The interactive 3D lunar rover demonstration is also integrated in [`demo/`](demo/README.md) and runs
 the unmodified generated controllers from `generated/` in the loop via a Python bridge. The assignment does not
 require a 3D world, so all formal verification and validation results come from the UPPAAL model and the Python
-core simulation.
+core simulation. A work-in-progress prototype of the German final presentation lives in `presentation/`.
 
 ## Technology stack
 
 Python 3 (standard library), UPPAAL / `verifyta`, itemis CREATE (statecharts, Python code generation), JSON, pytest,
-Mermaid, Make, Git; Node.js, Vite, Three.js and Rapier3D for the 3D demo in `demo/`.
+Mermaid, Make, Git; Node.js, Vite, Three.js and Rapier3D for the 3D demo in `demo/`; Node.js and Playwright for the
+HTML/SVG-to-PDF presentation generator in `presentation/`.
 
 ## Directory structure
 
@@ -47,6 +48,7 @@ simulation/     hand-written environment simulation and runtime integration
 tests/          pytest test suite
 results/        verification and simulation outputs
 demo/           interactive 3D lunar rover demo (Three.js, Rapier3D, Python controller bridge)
+presentation/   final presentation prototype (HTML/CSS/SVG -> PDF build, WIP)
 ```
 
 ## Prerequisites
@@ -55,7 +57,7 @@ demo/           interactive 3D lunar rover demo (Three.js, Rapier3D, Python cont
 - Python ≥ 3.10 (pytest 9 requires it; on macOS the system `python3` 3.9 is too old, e.g. use Homebrew Python)
 - UPPAAL 5.0.0 with a valid academic license (see below)
 - itemis CREATE 5.6.3 with a license (only to regenerate `generated/`; the generated code itself needs only Python)
-- Node.js 20.19+ or 22.12+ (only for the 3D demo in `demo/`)
+- Node.js 20.19+ or 22.12+ (only for the 3D demo in `demo/` and rebuilding the PDF in `presentation/`)
 
 ## Setup
 
@@ -113,6 +115,17 @@ npm run check-runs  # checks logged missions in demo/logs/missions/ against assu
 
 See [demo/README.md](demo/README.md) for controls and options, and [demo/docs/integration.md](demo/docs/integration.md)
 for integration details (German).
+
+## Presentation (prototype)
+
+The `presentation/` folder contains a work-in-progress prototype of the German final presentation generated from
+HTML/CSS/SVG via Playwright Chromium ([`presentation/Lunar_Rover_Abschlusspraesentation.pdf`](presentation/Lunar_Rover_Abschlusspraesentation.pdf)):
+
+```sh
+npm ci --prefix presentation
+npx --prefix presentation playwright install chromium  # once per machine
+node presentation/src/build.mjs                        # rebuilds presentation/Lunar_Rover_Abschlusspraesentation.pdf
+```
 
 ## Known limitations
 

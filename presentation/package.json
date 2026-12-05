@@ -1,0 +1,16 @@
+{
+  "name": "lunar-rover-presentation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Code-based PDF presentation generator for Embedded Systems Engineering — Lunar Rover",
+  "scripts": {
+    "build": "node presentation/src/build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.2.5",
+    "@fontsource/dm-sans": "^5.2.5",
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "playwright": "1.65.2"
+  }
+}

@@ -1,0 +1,2905 @@
+/* =============================================================================
+ * Lunar Rover — Editorial Minimalist Presentation Design System
+ *
+ * Design architecture adapted from TerraGuessr Presentation (MIT License,
+ * https://github.com/HWR-SE-Project/terra3d-presentation) and re-imagined
+ * with a distinct lunar spaceflight identity:
+ *   - Deep Lunar Obsidian (#0d1017) vs. Crisp Editorial White (#ffffff)
+ *   - Solar Copper (#e86f2c on dark / #c54f12 on light) as signature accent
+ *   - Restrained semantic tones strictly for technical diagrams
+ *
+ * Strict visual discipline:
+ *   - Zero rounded cards, zero decorative icons, zero drop shadows,
+ *     zero loud bordered panels, zero repetitive kickers.
+ *   - Crisp hairlines, sharp alignment, generous negative space, asymmetric
+ *     dark/light splits, dark bottom anchor bands, and bespoke vector diagrams.
+ *
+ * Fixed 16:9 canvas: 1920px × 1080px, 1rem = 20px.
+ * ============================================================================= */
+
+:root {
+    /* Surfaces */
+    --obsidian: #0d1017;
+    --obsidian-soft: #151a24;
+    --obsidian-line: rgba(244, 246, 250, 0.14);
+    --obsidian-line-strong: rgba(244, 246, 250, 0.28);
+
+    --white: #ffffff;
+    --regolith: #f5f6f8;
+    --hair-light: rgba(13, 16, 23, 0.12);
+    --hair-light-strong: rgba(13, 16, 23, 0.26);
+
+    /* Text on Light */
+    --ink: #0f131c;
+    --ink-body: #363c4b;
+    --ink-muted: #646c7f;
+    --ink-subtle: #9097a8;
+
+    /* Text on Dark */
+    --light-ink: #f5f7fb;
+    --light-body: #c5cbd8;
+    --light-muted: #868fa3;
+    --light-subtle: #5d667a;
+
+    /* Lunar Rover Signature Accent — Solar Copper */
+    --copper-dark: #f07b3a;   /* on dark surfaces */
+    --copper-light: #c54f12;  /* on light surfaces (high WCAG contrast) */
+    --copper-tint: rgba(197, 79, 18, 0.08);
+    --copper-dark-tint: rgba(240, 123, 58, 0.12);
+
+    /* Restrained Semantic Tones (diagrams & status only) */
+    --steel-light: #2b5797;
+    --steel-dark: #6da0ef;
+    --sage-light: #1e7348;
+    --sage-dark: #5fd194;
+    --crimson-light: #bc3229;
+    --crimson-dark: #f26c63;
+
+    /* Typography */
+    --font-display: "Barlow", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+@page {
+    size: 1920px 1080px;
+    margin: 0;
+}
+
+html {
+    font-size: 20px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+body {
+    width: 1920px;
+    margin: 0;
+    padding: 0;
+    background: var(--obsidian);
+    font-family: var(--font-body);
+    color: var(--ink);
+}
+
+ul, ol {
+    list-style: none;
+}
+
+/* =============================================================================
+ * Fixed 16:9 Slide Frame & Minimal Chrome
+ * ============================================================================= */
+
+.deck {
+    display: block;
+    width: 1920px;
+}
+
+.slide {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--white);
+    color: var(--ink);
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.slide:last-child {
+    break-after: auto;
+    page-break-after: auto;
+}
+
+.slide[data-theme="dark"] {
+    background: var(--obsidian);
+    color: var(--light-ink);
+}
+
+.slide[data-theme="split"] {
+    background: var(--white);
+    color: var(--ink);
+}
+
+/* Minimal top-right wordmark (hidden on title, demo, closing) */
+.slide__brand {
+    position: absolute;
+    top: 34px;
+    right: 72px;
+    z-index: 10;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    opacity: 0.56;
+    user-select: none;
+}
+
+.slide__brand span { color: var(--ink); }
+.slide__brand em { font-style: normal; color: var(--copper-light); }
+
+.slide[data-theme="dark"] .slide__brand {
+    opacity: 0.72;
+}
+.slide[data-theme="dark"] .slide__brand span { color: var(--light-ink); }
+.slide[data-theme="dark"] .slide__brand em { color: var(--copper-dark); }
+
+/* Quiet bottom-right page number */
+.slide__num {
+    position: absolute;
+    right: 72px;
+    bottom: 28px;
+    z-index: 10;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--ink-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.slide[data-theme="dark"] .slide__num,
+.slide[data-has-band="true"] .slide__num {
+    color: var(--light-muted);
+}
+
+.slide[data-chrome="none"] .slide__brand,
+.slide[data-chrome="none"] .slide__num {
+    display: none;
+}
+
+/* =============================================================================
+ * Shared Architectural Primitives
+ * ============================================================================= */
+
+.slide-frame {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.slide-body {
+    flex: 1;
+    width: 100%;
+    max-width: 1720px;
+    margin: 0 auto;
+    padding: 76px 96px 64px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.slide-frame--band .slide-body {
+    padding-bottom: 40px;
+}
+
+.slide-head {
+    margin-bottom: 44px;
+    flex-shrink: 0;
+}
+
+.slide-head--center {
+    text-align: center;
+}
+
+.slide-head__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2.85rem;
+    line-height: 1.06;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+}
+
+.slide-head__subtitle {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.22rem;
+    line-height: 1.38;
+    color: var(--ink-muted);
+    margin-top: 12px;
+}
+
+.slide[data-theme="dark"] .slide-head__title {
+    color: var(--light-ink);
+}
+
+.slide[data-theme="dark"] .slide-head__subtitle {
+    color: var(--light-muted);
+}
+
+/* Full-bleed dark bottom anchor band (TerraGuessr signature) */
+.anchor-band {
+    flex-shrink: 0;
+    width: 100%;
+    background: var(--obsidian);
+    padding: 30px 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.anchor-band p {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.18rem;
+    line-height: 1.4;
+    color: var(--copper-dark);
+    letter-spacing: 0.01em;
+    max-width: 82ch;
+}
+
+.anchor-band strong {
+    font-weight: 600;
+    color: var(--light-ink);
+}
+
+/* Asymmetric Dark / White Split System */
+.split {
+    width: 100%;
+    height: 100%;
+    display: grid;
+}
+
+.split--34 { grid-template-columns: 35% 65%; }
+.split--38 { grid-template-columns: 38% 62%; }
+
+.split__dark {
+    background: var(--obsidian);
+    color: var(--light-ink);
+    padding: 84px 68px 72px 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.split__light {
+    background: var(--white);
+    color: var(--ink);
+    padding: 84px 96px 72px 88px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.rail-label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--copper-dark);
+    margin-bottom: 22px;
+}
+
+.rail-headline {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 2.65rem;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: var(--light-ink);
+}
+
+.rail-rule {
+    width: 56px;
+    height: 2.5px;
+    background: var(--copper-dark);
+    margin: 34px 0 28px;
+}
+
+.light-label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--copper-light);
+    margin-bottom: 12px;
+}
+
+.light-lead {
+    margin-top: 22px;
+    padding-left: 20px;
+    border-left: 3px solid var(--copper-light);
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 1.24rem;
+    line-height: 1.48;
+    color: var(--ink-body);
+    max-width: 54ch;
+}
+
+.col-kicker {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.col-kicker--accent {
+    color: var(--copper-light);
+    border-bottom-color: var(--copper-light);
+}
+
+.col-kicker__meta {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--ink-muted);
+}
+
+/* =============================================================================
+ * 01 — Horizon Hero Title Slide
+ * ============================================================================= */
+
+.hero {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+}
+
+.hero__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+    display: block;
+}
+
+.hero__header {
+    position: relative;
+    z-index: 2;
+    padding-top: 112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.hero__academic {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 0.86rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--light-muted);
+    margin-bottom: 18px;
+}
+
+.hero__title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 6.2rem;
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    color: var(--light-ink);
+}
+
+.hero__title em {
+    font-style: normal;
+    color: var(--copper-dark);
+}
+
+.hero__subtitle {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 1.85rem;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: var(--light-body);
+    margin-top: 18px;
+}
+
+.hero__rule {
+    width: 56px;
+    height: 2.5px;
+    background: var(--copper-dark);
+    margin: 28px 0 24px;
+}
+
+.hero__byline {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.08rem;
+    letter-spacing: 0.09em;
+    color: var(--light-ink);
+}
+
+/* =============================================================================
+ * 02 — Motivation & MDE Chain (Split 35 / 65)
+ * ============================================================================= */
+
+.mde-chain {
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.mde-step {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mde-step__rail {
+    display: flex;
+    align-items: center;
+    height: 18px;
+}
+
+.mde-step__dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    background: var(--white);
+    flex-shrink: 0;
+}
+
+.mde-step.is-done .mde-step__dot {
+    background: var(--copper-light);
+    border-color: var(--copper-light);
+}
+
+.mde-step.is-open .mde-step__dot {
+    border-color: var(--ink-subtle);
+    border-style: dashed;
+}
+
+.mde-step__line {
+    flex: 1;
+    height: 2px;
+    background: var(--hair-light-strong);
+    margin-left: 4px;
+}
+
+.mde-step.is-done .mde-step__line {
+    background: var(--copper-light);
+}
+
+.mde-step__num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+}
+
+.mde-step__label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--ink);
+    line-height: 1.2;
+}
+
+.mde-step.is-open .mde-step__label {
+    color: var(--ink-muted);
+    font-weight: 500;
+}
+
+.mde-step__caption {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--ink-muted);
+}
+
+/* =============================================================================
+ * 03 — Clean Horizontal Agenda Timeline (TerraGuessr Slide 04 DNA)
+ * ============================================================================= */
+
+.agenda-roadmap {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 96px;
+}
+
+.agenda-tl {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    align-items: start;
+}
+
+.agenda-tl__step {
+    display: flex;
+    flex-direction: column;
+}
+
+.agenda-tl__num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2.85rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--copper-light);
+    margin-bottom: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.agenda-tl__rail {
+    height: 22px;
+    display: flex;
+    align-items: center;
+}
+
+.agenda-tl__node {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--copper-light);
+    border: 3px solid var(--white);
+    outline: 2px solid var(--copper-light);
+    flex-shrink: 0;
+}
+
+.agenda-tl__seg {
+    flex: 1;
+    height: 2.2px;
+    background: var(--ink);
+}
+
+.agenda-tl__body {
+    padding-right: 24px;
+}
+
+.agenda-tl__stem {
+    display: block;
+    width: 1.8px;
+    height: 24px;
+    margin: 0 0 14px 6.6px;
+    background: var(--ink);
+}
+
+.agenda-tl__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.32rem;
+    line-height: 1.18;
+    color: var(--ink);
+    margin-bottom: 8px;
+}
+
+.agenda-tl__desc {
+    font-size: 0.94rem;
+    line-height: 1.38;
+    color: var(--ink-body);
+}
+
+.agenda-overview {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.agenda-overview__item {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.agenda-overview__bar {
+    height: 4px;
+    background: var(--hair-light-strong);
+}
+
+.agenda-overview__item.is-primary .agenda-overview__bar { background: var(--obsidian); }
+.agenda-overview__item.is-accent .agenda-overview__bar { background: var(--copper-light); }
+
+.agenda-overview__text {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    color: var(--ink-body);
+}
+
+.agenda-overview__text strong {
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.agenda-overview__item.is-accent .agenda-overview__text strong {
+    color: var(--copper-light);
+}
+
+/* =============================================================================
+ * 04 — Full-Bleed Lunar Mission Story (Dark)
+ * ============================================================================= */
+
+.mission-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #0d1016;
+}
+
+.mission-stage__head {
+    position: relative;
+    z-index: 3;
+    padding: 72px 96px 0;
+    text-align: center;
+}
+
+.mission-stage__visual {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mission-stage__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 62%;
+    display: block;
+}
+
+/* Crisp typographic markers anchored directly over clean dark sky */
+.mission-callouts {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.mission-pin {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.mission-pin__tag {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--copper-dark);
+}
+
+.mission-pin__val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--light-ink);
+}
+
+.mission-pin__line {
+    width: 1.5px;
+    height: 46px;
+    background: rgba(240, 123, 58, 0.6);
+    margin-top: 6px;
+}
+
+.mission-metrics {
+    position: relative;
+    z-index: 3;
+    background: var(--obsidian);
+    border-top: 1px solid var(--obsidian-line);
+    padding: 32px 112px 54px 96px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 44px;
+}
+
+.mission-metric {
+    border-left: 2px solid var(--obsidian-line-strong);
+    padding-left: 22px;
+}
+
+.mission-metric.is-accent {
+    border-left-color: var(--copper-dark);
+}
+
+.mission-metric__val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1.05;
+    color: var(--light-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.mission-metric.is-accent .mission-metric__val {
+    color: var(--copper-dark);
+}
+
+.mission-metric__label {
+    font-size: 0.92rem;
+    color: var(--light-muted);
+    margin-top: 6px;
+    line-height: 1.35;
+}
+
+/* =============================================================================
+ * 05 — System Boundary & Assumptions (White + Dark Band)
+ * ============================================================================= */
+
+.two-col {
+    margin: auto 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 88px;
+    align-items: start;
+}
+
+.two-col--asymm {
+    grid-template-columns: 1.08fr 0.92fr;
+}
+
+.clean-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.clean-list__item {
+    display: grid;
+    grid-template-columns: 156px 1fr;
+    gap: 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--hair-light);
+    align-items: baseline;
+}
+
+.clean-list__item:last-child {
+    border-bottom: none;
+}
+
+.clean-list__key {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--ink);
+}
+
+.clean-list__val {
+    font-size: 1rem;
+    line-height: 1.44;
+    color: var(--ink-body);
+}
+
+.clean-list__val code {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: var(--ink);
+}
+
+.clean-list__val strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.scope-group {
+    margin-bottom: 34px;
+}
+
+.scope-group:last-child {
+    margin-bottom: 0;
+}
+
+.scope-group__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.scope-dot {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.scope-dot--in { background: var(--copper-light); }
+.scope-dot--env { background: var(--steel-light); }
+.scope-dot--out { background: var(--ink-subtle); }
+
+.scope-group__items {
+    padding-left: 19px;
+    border-left: 2px solid var(--hair-light);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.scope-group__items li {
+    font-size: 1.02rem;
+    line-height: 1.4;
+    color: var(--ink-body);
+}
+
+.scope-group--out .scope-group__items li {
+    color: var(--ink-muted);
+}
+
+/* =============================================================================
+ * 06 — Ten Testable Requirements (Open Editorial Grid, Zero Cards)
+ * ============================================================================= */
+
+.req-grid {
+    margin: auto 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 52px 84px;
+    align-content: center;
+}
+
+.req-group__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 16px;
+}
+
+.req-group--safety .req-group__head { border-bottom-color: var(--copper-light); }
+.req-group--timing .req-group__head { border-bottom-color: var(--steel-light); }
+.req-group--progress .req-group__head { border-bottom-color: var(--sage-light); }
+
+.req-group__name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.18rem;
+    color: var(--ink);
+}
+
+.req-group--safety .req-group__name { color: var(--copper-light); }
+.req-group--timing .req-group__name { color: var(--steel-light); }
+.req-group--progress .req-group__name { color: var(--sage-light); }
+
+.req-group__ids {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+.req-row {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--hair-light);
+    align-items: baseline;
+}
+
+.req-row:last-child {
+    border-bottom: none;
+}
+
+.req-row__num {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+}
+
+.req-row__text {
+    font-size: 1.06rem;
+    line-height: 1.42;
+    color: var(--ink-body);
+}
+
+.req-row__text code {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--ink);
+}
+
+.req-row__text strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* =============================================================================
+ * 05 & 08 — Normal Run Trajectory & 3-Second Heartbeat Timeline (Dark)
+ * ============================================================================= */
+
+.traj-stage,
+.hb-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.traj-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.sc-footnote--single {
+    justify-content: center;
+    text-align: center;
+}
+
+.sc-footnote code {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--light-ink);
+}
+
+/* =============================================================================
+ * 13 — Model Transfer & Codegen Chain (Dark)
+ * ============================================================================= */
+
+.chain-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chain-points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 56px;
+    padding-top: 34px;
+    border-top: 1px solid var(--obsidian-line);
+}
+
+.chain-point__num {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 2.3rem;
+    line-height: 1;
+    color: var(--copper-dark);
+    display: block;
+    margin-bottom: 12px;
+}
+
+.chain-point__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.38rem;
+    color: var(--light-ink);
+    margin-bottom: 10px;
+}
+
+.chain-point__text {
+    font-size: 1rem;
+    line-height: 1.48;
+    color: var(--light-body);
+}
+
+.chain-point__text code {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: var(--light-ink);
+}
+
+/* =============================================================================
+ * 16 — Detailed E5 Verification Example (Dark)
+ * ============================================================================= */
+
+.e5-formula {
+    background: var(--obsidian-soft);
+    border-left: 4px solid var(--copper-dark);
+    padding: 26px 34px;
+    margin-bottom: 44px;
+}
+
+.e5-formula__label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: var(--light-muted);
+    margin-bottom: 12px;
+}
+
+.e5-formula code {
+    font-family: var(--font-mono);
+    font-size: 1.12rem;
+    line-height: 1.5;
+    color: var(--light-ink);
+    font-weight: 500;
+    display: block;
+}
+
+.e5-parts {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 52px;
+    align-items: start;
+}
+
+.e5-part {
+    border-top: 2px solid var(--obsidian-line-strong);
+    padding-top: 22px;
+}
+
+.e5-part.is-accent {
+    border-top-color: var(--copper-dark);
+}
+
+.e5-part__tag {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: var(--light-muted);
+    margin-bottom: 10px;
+}
+
+.e5-part.is-accent .e5-part__tag {
+    color: var(--copper-dark);
+}
+
+.e5-part__code {
+    display: block;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 1.24rem;
+    color: var(--light-ink);
+    margin-bottom: 14px;
+}
+
+.e5-part__text {
+    font-size: 1.02rem;
+    line-height: 1.48;
+    color: var(--light-body);
+}
+
+.e5-footer {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 56px;
+    padding-top: 26px;
+    border-top: 1px solid var(--obsidian-line);
+    align-items: start;
+}
+
+.e5-footer__label {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.96rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+}
+
+.e5-footer__label--sage { color: var(--sage-dark); }
+.e5-footer__label--copper { color: var(--copper-dark); }
+
+.e5-footer__code {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--light-body);
+    display: block;
+}
+
+.e5-footer__text {
+    font-size: 0.96rem;
+    line-height: 1.46;
+    color: var(--light-body);
+}
+
+/* =============================================================================
+ * 08 & 12 — Minimalist Section Dividers (Light & Dark)
+ * ============================================================================= */
+
+.divider {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 120px;
+}
+
+.divider__kicker {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.92rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--copper-light);
+    margin-bottom: 20px;
+}
+
+.slide[data-theme="dark"] .divider__kicker {
+    color: var(--copper-dark);
+}
+
+.divider__title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 4.8rem;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+}
+
+.slide[data-theme="dark"] .divider__title {
+    color: var(--light-ink);
+}
+
+.divider__subtitle {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.42rem;
+    color: var(--ink-muted);
+    margin-top: 22px;
+}
+
+.slide[data-theme="dark"] .divider__subtitle {
+    color: var(--light-muted);
+}
+
+/* =============================================================================
+ * 09 — Architecture & 1-s Cycle Strip (White)
+ * ============================================================================= */
+
+.arch-svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cycle-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px;
+    padding-top: 24px;
+    border-top: 1px solid var(--hair-light-strong);
+    margin-top: 12px;
+}
+
+.cycle-step {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.cycle-step__head {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.12rem;
+    color: var(--ink);
+}
+
+.cycle-step__head span {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--copper-light);
+    margin-right: 8px;
+}
+
+.cycle-step__desc {
+    font-size: 0.92rem;
+    line-height: 1.38;
+    color: var(--ink-muted);
+}
+
+/* =============================================================================
+ * 10 — Dual Statecharts (Dark)
+ * ============================================================================= */
+
+.sc-svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sc-footnote {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 20px;
+    border-top: 1px solid var(--obsidian-line);
+    font-size: 0.92rem;
+    color: var(--light-muted);
+}
+
+.sc-footnote strong {
+    color: var(--light-ink);
+    font-weight: 600;
+}
+
+/* =============================================================================
+ * 11 — UPPAAL Timed Automata (White + Band)
+ * ============================================================================= */
+
+.ta-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.38fr 0.62fr;
+    gap: 64px;
+    align-items: center;
+}
+
+.ta-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.ta-note {
+    border-left: 2.5px solid var(--hair-light-strong);
+    padding-left: 20px;
+}
+
+.ta-note.is-accent {
+    border-left-color: var(--copper-light);
+}
+
+.ta-note__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.18rem;
+    color: var(--ink);
+    margin-bottom: 6px;
+}
+
+.ta-note__text {
+    font-size: 0.96rem;
+    line-height: 1.44;
+    color: var(--ink-body);
+}
+
+.ta-note__text code {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--ink);
+}
+
+/* =============================================================================
+ * 13 — Formal Verification Split (35 / 65)
+ * ============================================================================= */
+
+.hero-stat-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+}
+
+.hero-stat__num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 4.5rem;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--sage-dark);
+}
+
+.hero-stat__num--copper { color: var(--copper-dark); }
+.hero-stat__num--light { color: var(--light-ink); }
+
+.hero-stat__label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.24rem;
+    color: var(--light-ink);
+    margin-top: 10px;
+}
+
+.hero-stat__sub {
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: var(--light-muted);
+    margin-top: 6px;
+}
+
+.hero-stat__bar {
+    width: 100%;
+    height: 4px;
+    background: var(--sage-dark);
+    margin-top: 14px;
+}
+
+.hero-stat__bar--muted {
+    background: var(--copper-dark);
+    opacity: 0.8;
+}
+
+.verif-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+.verif-table th {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: left;
+    padding: 0 12px 12px 0;
+    border-bottom: 2px solid var(--ink);
+}
+
+.verif-table td {
+    padding: 13px 12px 13px 0;
+    border-bottom: 1px solid var(--hair-light);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--ink-body);
+    vertical-align: middle;
+}
+
+.verif-table__id {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--ink);
+    width: 78px;
+    white-space: nowrap;
+}
+
+.verif-table__cat {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--ink);
+    width: 184px;
+    white-space: nowrap;
+}
+
+.verif-table__req {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    width: 112px;
+    white-space: nowrap;
+}
+
+.verif-table__status {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--sage-light);
+    text-align: right;
+    width: 112px;
+    white-space: nowrap;
+}
+
+.verif-note {
+    margin-top: 26px;
+    padding-left: 18px;
+    border-left: 2.5px solid var(--copper-light);
+    font-size: 0.94rem;
+    line-height: 1.44;
+    color: var(--ink-body);
+}
+
+.verif-note strong { color: var(--ink); }
+
+/* =============================================================================
+ * 14 — Counterexample Visual (White)
+ * ============================================================================= */
+
+.diff-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    margin-bottom: 34px;
+}
+
+.diff-block {
+    padding: 20px 26px;
+    background: var(--regolith);
+    border-top: 3px solid var(--sage-light);
+}
+
+.diff-block--fault {
+    border-top-color: var(--crimson-light);
+    background: #fdf6f5;
+}
+
+.diff-block__label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--sage-light);
+    margin-bottom: 10px;
+}
+
+.diff-block--fault .diff-block__label {
+    color: var(--crimson-light);
+}
+
+.diff-block pre {
+    font-family: var(--font-mono);
+    font-size: 0.96rem;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.ce-svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.ce-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--hair-light-strong);
+}
+
+.ce-step__label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+}
+
+.ce-step__label--ok { color: var(--sage-light); }
+.ce-step__label--err { color: var(--crimson-light); }
+
+.ce-step__text {
+    font-size: 0.94rem;
+    line-height: 1.4;
+    color: var(--ink-body);
+}
+
+/* =============================================================================
+ * 15 — Code Generation & Real Model-to-Code Mapping (Dark)
+ * ============================================================================= */
+
+.codegen-pipeline {
+    margin-bottom: 34px;
+}
+
+.codegen-compare {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 56px;
+    align-items: center;
+}
+
+.code-panel {
+    background: #141923;
+    border-left: 3px solid var(--copper-dark);
+    padding: 26px 30px;
+}
+
+.code-panel__meta {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--light-muted);
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.code-panel pre {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    line-height: 1.62;
+    color: var(--light-body);
+    white-space: pre;
+}
+
+.code-hi {
+    color: var(--light-ink);
+    font-weight: 600;
+}
+
+.code-kw { color: var(--copper-dark); }
+.code-ok { color: var(--sage-dark); }
+.code-cm { color: var(--light-muted); }
+
+.codegen-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    padding-top: 22px;
+    border-top: 1px solid var(--obsidian-line);
+    margin-top: 24px;
+}
+
+.codegen-fact__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--light-ink);
+    margin-bottom: 4px;
+}
+
+.codegen-fact__text {
+    font-size: 0.9rem;
+    line-height: 1.38;
+    color: var(--light-muted);
+}
+
+/* =============================================================================
+ * 16 — Four Proof Methods & Equivalence Limits (Split 38 / 62)
+ * ============================================================================= */
+
+.method-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 12px;
+}
+
+.method-row {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--hair-light);
+    align-items: start;
+}
+
+.method-row:last-child {
+    border-bottom: none;
+}
+
+.method-row__num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.4rem;
+    line-height: 1.1;
+    color: var(--copper-light);
+    font-variant-numeric: tabular-nums;
+}
+
+.method-row__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.24rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+}
+
+.method-row__scope {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--steel-light);
+    margin-left: 10px;
+    font-weight: 500;
+}
+
+.method-row__desc {
+    font-size: 0.98rem;
+    line-height: 1.42;
+    color: var(--ink-body);
+}
+
+/* =============================================================================
+ * 17 — Simulation, Scenarios & Model Modification Roadmap (White + Band)
+ * ============================================================================= */
+
+.roadmap-cols {
+    margin: auto 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 64px;
+    align-items: start;
+}
+
+.roadmap-cols--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 96px;
+}
+
+.roadmap-col__list code {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: var(--ink);
+}
+
+.roadmap-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.roadmap-col__num {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--copper-light);
+    margin-bottom: 14px;
+}
+
+.roadmap-col__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--ink);
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 18px;
+}
+
+.roadmap-col__text {
+    font-size: 1.02rem;
+    line-height: 1.48;
+    color: var(--ink-body);
+    margin-bottom: 18px;
+}
+
+.roadmap-col__list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.roadmap-col__list li {
+    font-size: 0.96rem;
+    line-height: 1.44;
+    color: var(--ink-body);
+    padding-left: 26px;
+    position: relative;
+}
+
+.roadmap-col__list li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--copper-light);
+}
+
+.roadmap-col__list strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* =============================================================================
+ * 18 — Minimalist Live Demo Slide (Dark, TerraGuessr Slide 20 DNA)
+ * ============================================================================= */
+
+.demo {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 120px;
+}
+
+.demo__kicker {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--copper-dark);
+    margin-bottom: 18px;
+}
+
+.demo__title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 5.8rem;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: var(--light-ink);
+}
+
+.demo__subtitle {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: 1.65rem;
+    line-height: 1.4;
+    color: var(--light-body);
+    margin-top: 22px;
+    max-width: 44ch;
+}
+
+.demo__commands {
+    margin-top: 64px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    width: 100%;
+    max-width: 1040px;
+    text-align: left;
+}
+
+.demo__cmd {
+    border-top: 2px solid var(--obsidian-line-strong);
+    padding-top: 22px;
+}
+
+.demo__cmd--accent {
+    border-top-color: var(--copper-dark);
+}
+
+.demo__cmd code {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 1.75rem;
+    color: var(--light-ink);
+    display: block;
+    margin-bottom: 10px;
+}
+
+.demo__cmd--accent code {
+    color: var(--copper-dark);
+}
+
+.demo__cmd p {
+    font-size: 1rem;
+    line-height: 1.44;
+    color: var(--light-muted);
+}
+
+/* =============================================================================
+ * 19 — Results & Limitations Summary (Split 38 / 62, TerraGuessr Slide 19 DNA)
+ * ============================================================================= */
+
+.statement-lines {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 3.85rem;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--light-ink);
+}
+
+.statement-lines span { display: block; }
+.statement-lines .is-accent { color: var(--copper-dark); }
+
+.phase-progress {
+    margin-top: 52px;
+    padding-top: 32px;
+    border-top: 1px solid var(--obsidian-line);
+}
+
+.phase-progress__head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.phase-progress__num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2.8rem;
+    line-height: 1;
+    color: var(--copper-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+.phase-progress__num small {
+    font-weight: 400;
+    font-size: 1.55rem;
+    color: var(--light-muted);
+}
+
+.phase-progress__label {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--light-body);
+}
+
+.phase-bars {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.phase-bars i {
+    display: block;
+    height: 12px;
+    background: var(--obsidian-line-strong);
+}
+
+.phase-bars i.is-done {
+    background: var(--copper-dark);
+}
+
+.phase-progress__caption {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--light-muted);
+}
+
+.summary-stories {
+    display: flex;
+    flex-direction: column;
+    margin-top: 18px;
+}
+
+.summary-story {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    gap: 28px;
+    align-items: center;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--hair-light);
+}
+
+.summary-story:last-child {
+    border-bottom: none;
+}
+
+.summary-story__head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 6px;
+}
+
+.summary-story__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.48rem;
+    color: var(--ink);
+}
+
+.summary-tag {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+}
+
+.summary-tag--done {
+    background: rgba(30, 115, 72, 0.11);
+    color: var(--sage-light);
+}
+
+.summary-tag--open {
+    background: var(--copper-tint);
+    color: var(--copper-light);
+}
+
+.summary-tag--limit {
+    background: rgba(13, 16, 23, 0.07);
+    color: var(--ink-muted);
+}
+
+.summary-story__text {
+    font-size: 1.02rem;
+    line-height: 1.44;
+    color: var(--ink-body);
+}
+
+/* =============================================================================
+ * 20 — Minimalist Closing Q&A Slide (Dark, TerraGuessr Slide 21 DNA)
+ * ============================================================================= */
+
+.closing {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    background: var(--obsidian);
+}
+
+.closing__horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 220px;
+    pointer-events: none;
+}
+
+.closing__inner {
+    position: relative;
+    z-index: 2;
+    margin-bottom: 48px;
+}
+
+.closing__thanks {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 6.4rem;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    color: var(--light-ink);
+}
+
+.closing__question {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 3.7rem;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--copper-dark);
+    margin-top: 20px;
+}
+
+.closing__team {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.08rem;
+    letter-spacing: 0.1em;
+    color: var(--light-muted);
+    margin-top: 44px;
+}
+
+/* =============================================================================
+ * V2 Layout Additions — Editorial Minimalist Extensions
+ * ============================================================================= */
+
+/* Slide 03 — Use Case Intro (Dark, Uniform High-Contrast Cards) */
+.uc-grid {
+    margin: auto 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 56px;
+    align-items: stretch;
+}
+
+.uc-card {
+    background: var(--obsidian-soft);
+    border-top: 4px solid var(--copper-dark);
+    padding: 38px 38px 42px;
+    display: flex;
+    flex-direction: column;
+}
+
+.uc-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 24px;
+}
+
+.uc-card__num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2.9rem;
+    line-height: 1;
+    color: var(--copper-dark);
+}
+
+.uc-card__num--label {
+    font-size: 1.75rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.uc-card__tag {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    color: var(--light-body);
+}
+
+.uc-card__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.9rem;
+    line-height: 1.15;
+    color: var(--light-ink);
+    margin-bottom: 14px;
+}
+
+.uc-card__text {
+    font-size: 1.1rem;
+    line-height: 1.52;
+    color: var(--light-body);
+}
+
+/* Slide 05 — Clean Full-Width MDE Workflow (White + Band) */
+.mde-wide-wrap {
+    margin: auto 0;
+    width: 100%;
+}
+
+.mde-wide {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    align-items: start;
+}
+
+.mde-wide__step {
+    display: flex;
+    flex-direction: column;
+}
+
+.mde-wide__num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 3.2rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--copper-light);
+    margin-bottom: 22px;
+    font-variant-numeric: tabular-nums;
+}
+
+.mde-wide__rail {
+    height: 22px;
+    display: flex;
+    align-items: center;
+}
+
+.mde-wide__dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--copper-light);
+    border: 3px solid var(--white);
+    outline: 2px solid var(--copper-light);
+    flex-shrink: 0;
+}
+
+.mde-wide__line {
+    flex: 1;
+    height: 2.5px;
+    background: var(--copper-light);
+}
+
+.mde-wide__body {
+    padding-right: 32px;
+}
+
+.mde-wide__stem {
+    display: block;
+    width: 1.5px;
+    height: 28px;
+    margin: 0 0 16px 7.25px;
+    background: var(--copper-light);
+}
+
+.mde-wide__label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.62rem;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 10px;
+}
+
+.mde-wide__desc {
+    font-size: 1.02rem;
+    line-height: 1.46;
+    color: var(--ink-body);
+}
+
+/* Slide 04 — Context & Hook (White, Uniform High-Contrast Columns) */
+.hook-grid {
+    margin: auto 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 72px;
+    align-items: start;
+}
+
+.hook-pillar {
+    border-top: 3.5px solid var(--copper-light);
+    padding-top: 28px;
+}
+
+.hook-pillar__num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 3.1rem;
+    line-height: 1;
+    color: var(--copper-light);
+    display: block;
+    margin-bottom: 18px;
+}
+
+.hook-pillar__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.9rem;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 14px;
+}
+
+.hook-pillar__text {
+    font-size: 1.14rem;
+    line-height: 1.5;
+    color: var(--ink-body);
+}
+
+/* Slide 08 — "+2" Rule (Dark, symmetrical two-half visual) */
+.plus2-grid {
+    flex: 1;
+    width: 100%;
+    max-width: 1720px;
+    margin: 0 auto;
+    padding: 16px 96px 76px;
+    display: grid;
+    grid-template-columns: 0.94fr 1.06fr;
+    gap: 124px;
+    align-items: center;
+    min-height: 0;
+}
+
+.plus2-grid--even {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    padding: 20px 84px 72px;
+}
+
+.plus2-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.plus2-panel {
+    border-top: 3px solid var(--copper-dark);
+    padding-top: 26px;
+}
+
+.plus2-panel__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.85rem;
+    line-height: 1.15;
+    color: var(--light-ink);
+    margin-bottom: 12px;
+}
+
+.plus2-panel__lead {
+    font-size: 1.06rem;
+    line-height: 1.48;
+    color: var(--light-body);
+    margin-bottom: 24px;
+}
+
+.plus2-panel__lead strong {
+    color: var(--light-ink);
+    font-weight: 600;
+}
+
+.mini-rule {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.mini-rule th {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--light-muted);
+    text-align: left;
+    padding: 0 12px 10px 0;
+    border-bottom: 1.5px solid var(--obsidian-line-strong);
+}
+
+.mini-rule td {
+    padding: 13px 12px 13px 0;
+    border-bottom: 1px solid var(--obsidian-line);
+    font-size: 0.98rem;
+    color: var(--light-body);
+}
+
+.mini-rule__step {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--light-ink);
+    white-space: nowrap;
+}
+
+.mini-rule__num {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--light-ink);
+    width: 72px;
+}
+
+.mini-rule__row.is-copper .mini-rule__note {
+    color: var(--copper-dark);
+    font-weight: 600;
+}
+
+.mini-rule__row.is-sage .mini-rule__note {
+    color: var(--sage-dark);
+    font-weight: 600;
+}
+
+.plus2-panel__foot {
+    font-size: 0.9rem;
+    line-height: 1.42;
+    color: var(--light-muted);
+    padding-left: 16px;
+    border-left: 2px solid var(--obsidian-line-strong);
+}
+
+/* Slide 07 — 12 Requirements compact tuning */
+.req-grid--12 {
+    gap: 34px 80px;
+}
+
+.req-row--compact {
+    padding: 8px 0;
+}
+
+.req-row--compact .req-row__text {
+    font-size: 0.99rem;
+    line-height: 1.36;
+}
+
+/* Slide 12 — 8-row verification table tuning */
+.verif-table--8 td {
+    padding: 10px 12px 10px 0;
+    font-size: 0.91rem;
+}
+
+.verif-table--8 .verif-table__cat {
+    width: 158px;
+}
+
+/* Slide 13 — Proof Depth (Observer Clock E6 & Necessity N1, Dark) */
+.depth-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 68px;
+    align-items: stretch;
+    margin: 12px 0 8px;
+}
+
+.depth-col {
+    background: var(--obsidian-soft);
+    border-top: 4px solid var(--copper-dark);
+    padding: 36px 40px 32px;
+    display: flex;
+    flex-direction: column;
+}
+
+.depth-col--sage {
+    border-top-color: var(--sage-dark);
+}
+
+.depth-col__tag {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    color: var(--copper-dark);
+    margin-bottom: 12px;
+}
+
+.depth-col--sage .depth-col__tag {
+    color: var(--sage-dark);
+}
+
+.depth-col__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.95rem;
+    line-height: 1.15;
+    color: var(--light-ink);
+    margin-bottom: 16px;
+}
+
+.depth-col__lead {
+    font-size: 1.06rem;
+    line-height: 1.48;
+    color: var(--light-body);
+    margin-bottom: 26px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--obsidian-line);
+}
+
+.depth-col__lead code,
+.depth-col__list code {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--light-ink);
+}
+
+.depth-col__list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: auto;
+}
+
+.depth-col__list li {
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--light-body);
+    padding-left: 24px;
+    position: relative;
+}
+
+.depth-col__list li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--copper-dark);
+}
+
+.depth-col--sage .depth-col__list li::before {
+    color: var(--sage-dark);
+}
+
+.depth-col__list strong {
+    color: var(--light-ink);
+    font-weight: 600;
+}
+
+.depth-col__foot {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--obsidian-line-strong);
+}
+
+.depth-col__ftag {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--copper-dark);
+    margin-bottom: 6px;
+}
+
+.depth-col--sage .depth-col__ftag {
+    color: var(--sage-dark);
+}
+
+.depth-col__foot p {
+    font-size: 0.94rem;
+    line-height: 1.42;
+    color: var(--light-muted);
+}
+
+/* Slide 14 — Two Deliberate Bugs (White, Zero Code Snippets) */
+.bugs-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+    align-items: stretch;
+    margin: 14px 0 8px;
+}
+
+.bug-col {
+    border-top: 4px solid var(--crimson-light);
+    padding-top: 26px;
+    display: flex;
+    flex-direction: column;
+}
+
+.bug-col__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+}
+
+.bug-col__kicker {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.16em;
+    color: var(--ink-muted);
+}
+
+.bug-col__violated {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--crimson-light);
+    background: rgba(188, 50, 41, 0.08);
+    padding: 4px 10px;
+}
+
+.bug-col__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2rem;
+    color: var(--ink);
+    margin-bottom: 12px;
+}
+
+.bug-col__cause {
+    font-size: 1.08rem;
+    line-height: 1.48;
+    color: var(--ink-body);
+    padding-bottom: 24px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid var(--hair-light-strong);
+}
+
+.bug-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: auto;
+}
+
+.bug-steps li {
+    font-size: 1.05rem;
+    line-height: 1.46;
+    color: var(--ink-body);
+    padding-left: 24px;
+    position: relative;
+}
+
+.bug-steps li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--crimson-light);
+    font-weight: 700;
+}
+
+.bug-steps strong {
+    color: var(--crimson-light);
+    font-weight: 600;
+}
+
+.bug-col__fix {
+    margin-top: 32px;
+    font-size: 1.04rem;
+    line-height: 1.46;
+    color: var(--ink-body);
+    padding: 16px 20px;
+    background: rgba(30, 115, 72, 0.06);
+    border-left: 3.5px solid var(--sage-light);
+}
+
+.bug-col__fix strong {
+    color: var(--sage-light);
+}
+
+/* Slide 16 — Core Simulation Normal Run (Dark — 4 Key Moments) */
+.sim-normal-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.22fr 0.78fr;
+    gap: 54px;
+    align-items: center;
+    min-height: 0;
+}
+
+.sim-normal-log {
+    background: var(--obsidian-soft);
+    border-top: 3px solid var(--copper-dark);
+    padding: 26px 30px 24px;
+}
+
+.log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.84rem;
+    letter-spacing: 0.16em;
+    color: var(--light-muted);
+}
+
+.log-badge {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.76rem;
+    color: var(--sage-dark);
+    border: 1px solid var(--sage-dark);
+    padding: 3px 10px;
+}
+
+.moment-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.moment-item {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--obsidian-line);
+    align-items: baseline;
+}
+
+.moment-item:last-child {
+    border-bottom: none;
+    padding-bottom: 4px;
+}
+
+.moment-item__t {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--light-muted);
+}
+
+.moment-item.is-copper .moment-item__t,
+.moment-item.is-copper .moment-item__state {
+    color: var(--copper-dark);
+}
+
+.moment-item.is-sage .moment-item__t,
+.moment-item.is-sage .moment-item__state {
+    color: var(--sage-dark);
+}
+
+.moment-item__state {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.24rem;
+    color: var(--light-ink);
+    margin-bottom: 4px;
+}
+
+.moment-item__detail {
+    font-size: 0.94rem;
+    line-height: 1.38;
+    color: var(--light-body);
+}
+
+/* Slide 17 — Faults & 3-Variant Time Boundary (White + Band) */
+.faults-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    margin-bottom: 34px;
+}
+
+.fault-card {
+    border-top: 3px solid var(--ink);
+    padding-top: 18px;
+}
+
+.fault-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.fault-card__tag {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    color: var(--copper-light);
+}
+
+.fault-card__pass {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.78rem;
+    color: var(--sage-light);
+}
+
+.fault-card__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.56rem;
+    color: var(--ink);
+    margin-bottom: 8px;
+}
+
+.fault-card__text {
+    font-size: 1rem;
+    line-height: 1.46;
+    color: var(--ink-body);
+}
+
+.fault-card__text strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.boundary-block {
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.boundary-block__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.14rem;
+    color: var(--ink);
+    margin-bottom: 14px;
+}
+
+.b-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.b-table th {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: left;
+    padding: 0 16px 10px 0;
+    border-bottom: 2px solid var(--ink);
+}
+
+.b-table td {
+    padding: 16px 16px 16px 0;
+    border-bottom: 1px solid var(--hair-light);
+    font-size: 1.02rem;
+    color: var(--ink-body);
+}
+
+.b-tone--sage { color: var(--sage-light); }
+.b-tone--copper { color: var(--copper-light); }
+.b-tone--crimson { color: var(--crimson-light); }
+
+.b-table__var {
+    font-family: var(--font-display);
+    font-weight: 700;
+    width: 340px;
+    padding-right: 28px !important;
+    white-space: nowrap;
+}
+
+.b-table__what {
+    color: var(--ink-muted);
+    width: 410px;
+    white-space: nowrap;
+}
+
+/* Slide 18 — Clean 4-Category Visual Traceability Summary (White + Band) */
+.trace-clean {
+    width: 100%;
+    border-collapse: collapse;
+    margin: auto 0;
+}
+
+.trace-clean th {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: left;
+    padding: 0 22px 14px 0;
+    border-bottom: 2px solid var(--ink);
+}
+
+.trace-clean td {
+    padding: 26px 22px 26px 0;
+    border-bottom: 1px solid var(--hair-light-strong);
+    font-size: 1.06rem;
+    line-height: 1.4;
+    color: var(--ink-body);
+    vertical-align: middle;
+}
+
+.trace-clean tr:last-child td {
+    border-bottom: none;
+}
+
+.tr-cat__name {
+    width: 265px;
+    padding-left: 18px !important;
+    border-left: 4px solid var(--ink);
+}
+
+.tr-cat--safety .tr-cat__name { border-left-color: var(--copper-light); }
+.tr-cat--timing .tr-cat__name { border-left-color: var(--steel-light); }
+.tr-cat--progress .tr-cat__name { border-left-color: var(--sage-light); }
+
+.tr-cat__ids {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+}
+
+.tr-cat__name strong {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.38rem;
+    color: var(--ink);
+}
+
+.tr-cat--safety .tr-cat__name strong { color: var(--copper-light); }
+.tr-cat--timing .tr-cat__name strong { color: var(--steel-light); }
+.tr-cat--progress .tr-cat__name strong { color: var(--sage-light); }
+
+.tr-cat__uppaal {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--ink) !important;
+    white-space: nowrap;
+}
+
+/* Slide 21 — Demo clean non-code titles */
+.demo__cmd-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2rem;
+    color: var(--light-ink);
+    margin-bottom: 10px;
+}
+
+.demo__cmd--accent .demo__cmd-title {
+    color: var(--copper-dark);
+}
+
+/* Slide 19 — End-to-End Model Change 3 s -> 4 s (Dark) */
+.mc-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px;
+    margin-bottom: 42px;
+}
+
+.mc-step {
+    background: var(--obsidian-soft);
+    border-top: 3px solid var(--copper-dark);
+    padding: 22px 24px;
+}
+
+.mc-step__num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--copper-dark);
+    display: block;
+    margin-bottom: 6px;
+}
+
+.mc-step__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.32rem;
+    color: var(--light-ink);
+    margin-bottom: 8px;
+}
+
+.mc-step__desc {
+    font-size: 0.92rem;
+    line-height: 1.42;
+    color: var(--light-body);
+}
+
+.mc-step__desc code {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--light-ink);
+}
+
+.mc-step__desc strong {
+    color: var(--sage-dark);
+    font-weight: 600;
+}
+
+.mc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: auto;
+}
+
+.mc-table th {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--light-muted);
+    text-align: left;
+    padding: 0 16px 12px 0;
+    border-bottom: 2px solid var(--obsidian-line-strong);
+}
+
+.mc-table td {
+    padding: 18px 16px 18px 0;
+    border-bottom: 1px solid var(--obsidian-line);
+    font-size: 1rem;
+    color: var(--light-body);
+}
+
+.mc-row__scen {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--light-ink);
+    width: 180px;
+}
+
+.mc-row__label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--light-ink);
+    width: 260px;
+}
+
+.mc-row__before {
+    color: var(--light-muted);
+}
+
+.mc-row.is-sage .mc-row__after {
+    color: var(--sage-dark);
+    font-weight: 600;
+}
+
+.mc-row.is-copper .mc-row__after {
+    color: var(--copper-dark);
+    font-weight: 600;
+}
