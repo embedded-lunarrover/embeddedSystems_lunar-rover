@@ -1,10 +1,12 @@
 /**
- * Lunar Rover: Slide Data (25 Slides · 20 Minutes · 6 Presenters)
+ * Lunar Rover: Slide Data (34 Slides · 18 Min. Talk + 2 Min. Live-Demo · 6 Presenters)
  *
- * Strict presentation discipline:
- * - Spoken-first: scannable headlines & visual anchors (~30–40 words per slide).
- * - Zero raw code, zero variable names, zero file paths, zero cryptic scenario IDs.
- * - Zero em-dashes or double-dash separators in visible copy.
+ * Guiding principles:
+ * - Maximum comprehensibility + minimum amount of text.
+ * - Understandable without technical background; simple, natural German.
+ * - One central message per slide; max 3 short supporting statements.
+ * - Every concept introduced visually before it is used.
+ * - Full academic completeness for HWR Berlin Embedded Systems MDE assignment.
  */
 
 export const TEAM_LINE = 'Alestair · Erik · Ben · Yevhen · Laura · Maksym'
@@ -19,121 +21,146 @@ export const SLIDES = [
         academicLine: 'Embedded Systems · HWR Berlin · WS 2026/27',
         titleMain: 'Lunar ',
         titleAccent: 'Rover',
-        subtitle: 'Mondrover-Mission: modelliert, verifiziert und simuliert',
+        subtitle: 'Sicher gesteuert: vom Modell bis zur Simulation',
         byline: TEAM_LINE,
     },
 
-    // 02: Agenda (Right after Title)
+    // 02: Agenda (Timeline · 6 Presenters × 3 Min. = 18 Min. Talk + 2 Min. Live-Demo)
     {
         id: 2,
         theme: 'light',
         layout: 'agenda',
         title: 'Agenda',
-        subtitle: '6 Abschnitte · 20 Minuten',
         items: [
-            { num: '01', title: 'Mission & Idee', desc: 'Use Case, Motivation & MDE-Ansatz' },
-            { num: '02', title: 'Regeln & Ablauf', desc: 'Anforderungen, Annahmen & Beispiel' },
-            { num: '03', title: 'Modelle', desc: 'Architektur, Statecharts, UPPAAL' },
-            { num: '04', title: 'Verifikation', desc: 'Beweise & 2 Gegenbeispiele' },
-            { num: '05', title: 'Code & Simulation', desc: 'Generierung, Läufe, Abdeckung' },
-            { num: '06', title: 'Änderung & Fazit', desc: 'Timeout 3→4 s, Stand & Demo' },
+            { num: '01', presenter: 'Alestair', avatar: 'alestair', startMin: 0, title: 'Idee & Spielregeln', desc: 'Aufgabe, Grenze & +2-Regel' },
+            { num: '02', presenter: 'Erik', avatar: 'erik', startMin: 3, title: 'Ablauf & Anforderungen', desc: 'Fahrt, Heartbeat & R1–R12' },
+            { num: '03', presenter: 'Ben', avatar: 'ben', startMin: 6, title: 'Architektur & Modelle', desc: 'Aufbau, Statecharts & UPPAAL' },
+            { num: '04', presenter: 'Yevhen', avatar: 'yevhen', startMin: 9, title: 'Verifikation', desc: '8 Beweise, Prüfuhr & 2 Fehler' },
+            { num: '05', presenter: 'Laura', avatar: 'laura', startMin: 12, title: 'Code & Simulation', desc: 'Python-Code, Läufe & 13 Szenarien' },
+            { num: '06', presenter: 'Maksym', avatar: 'maksym', startMin: 15, title: 'Änderung & Fazit', desc: 'Durchgängigkeit, 3 → 4 s & Fazit' },
         ],
-        overview: [
-            { duration: 'ca. 18 Min.', label: 'Vortrag (6 Abschnitte)', weight: 18, tone: 'primary' },
-            { duration: 'ca. 2 Min.', label: 'Live-Demo & Fragen', weight: 2, tone: 'accent' },
-        ],
+        demo: {
+            tag: '2 Min.',
+            title: 'Live-Demo',
+            desc: 'Interaktive<br>3D-Mondwelt',
+        },
     },
 
-    // 03: Use Case Overview (Dark)
+    // 03: Section Divider — Teil 1 · Alestair (3 Min. · Slides 01–06)
     {
         id: 3,
         theme: 'dark',
+        layout: 'divider',
+        kicker: 'Teil 1 · Alestair · 3 Min.',
+        avatar: 'alestair',
+        title: 'Idee & Spielregeln',
+        subtitle: 'Aufgabe, Systemgrenze und +2-Regel',
+    },
+
+    // 04: Use Case Overview (Dark)
+    {
+        id: 4,
+        theme: 'dark',
         layout: 'usecase-intro',
-        title: 'Unser Use Case: Der Lunar Rover',
-        subtitle: 'Ein Mondrover erkundet die Umgebung rund um seine Landebasis: ferngesteuert, aber durch eigene Sicherheitsregeln abgesichert.',
+        title: 'Unsere Idee: Der Lunar Rover',
+        subtitle: 'Ein Fahrer steuert frei — die Steuerung schützt vor Verlust.',
         cards: [
             {
                 num: '01',
-                tag: 'RADIUS 0–4',
-                title: 'Erkundung',
-                text: 'Der Rover fährt frei im erlaubten Radius rund um die Basis (Abstand 0 bis 4).',
+                title: 'Frei erkunden',
+                text: 'Ein Fahrer lenkt den Rover um die Landebasis.',
             },
             {
                 num: '02',
-                tag: 'AKKU & GRENZE',
-                title: 'Sichere Rückkehr',
-                text: 'Wird der Akku knapp oder der Gebietsrand erreicht, kehrt der Rover automatisch zur Basis zurück.',
+                title: 'Sicher zurückkehren',
+                text: 'Bei wenig Akku oder am Rand kehrt er selbst um.',
             },
             {
                 num: '03',
-                tag: '3-S-HEARTBEAT',
-                title: 'Not-Halt bei Ausfall',
-                text: 'Bleibt das sekündliche Sensor-Signal (Heartbeat) 3 Sekunden aus, stoppt der Rover sofort und dauerhaft.',
+                title: 'Bei Störung stoppen',
+                text: 'Fehlt das Sensorsignal, hält er sofort an.',
             },
         ],
     },
 
-    // 04: Context & Stakes (White)
-    {
-        id: 4,
-        theme: 'light',
-        layout: 'hook',
-        title: 'Ein Mondrover ist kein Spielzeug',
-        subtitle: 'Keine Werkstatt, keine zweite Chance. Jede Sicherheitsregel muss vor dem Start bewiesen sein.',
-        pillars: [
-            {
-                num: '01',
-                title: 'Keine Reparatur',
-                text: 'Bleibt der Rover mit leerem Akku liegen, ist die Mission verloren.',
-            },
-            {
-                num: '02',
-                title: 'Kein Reset-Knopf',
-                text: 'Fällt die Sensorik aus, darf der Rover nicht blind weiterfahren.',
-            },
-            {
-                num: '03',
-                title: 'Jeder Grenzfall zählt',
-                text: 'Normales Ausprobieren findet selten alle kritischen Kombinationen.',
-            },
-        ],
-    },
-
-    // 05: Model-Driven Engineering Workflow (Clean Full-Width White)
+    // 05: System Boundary & Simple World Rules
     {
         id: 5,
         theme: 'light',
-        layout: 'mde-clean',
-        title: 'Modellgetriebene Entwicklung: Erst prüfen, dann erzeugen',
-        subtitle: 'Unser durchgängiger Entwicklungsweg in fünf abgeschlossenen Schritten.',
-        chain: [
-            { num: '01', label: 'Anforderungen', desc: 'Use Case, Grenzen & Anforderungen klar festlegen.' },
-            { num: '02', label: 'Modelle', desc: 'Verhalten als Statecharts & Timed Automata abbilden.' },
-            { num: '03', label: 'Verifikation', desc: '8 Beweise und 2 Gegenbeispiele mathematisch prüfen.' },
-            { num: '04', label: 'Code', desc: 'Steuerung automatisch aus dem Modell erzeugen.' },
-            { num: '05', label: 'Simulation', desc: '13 Szenarien & Timeout-Änderung im Regelkreis testen.' },
+        layout: 'boundary',
+        title: 'Systemgrenze & Spielregeln',
+        leftTitle: 'Was wir steuern',
+        scopeGroups: [
+            {
+                dot: 'in',
+                title: 'Unsere Steuerung',
+                items: ['Trifft jede Sekunde die Fahrentscheidung'],
+            },
+            {
+                dot: 'env',
+                title: 'Umgebung',
+                items: ['Fahrer, Antrieb, Akku und Sensoren'],
+            },
+            {
+                dot: 'out',
+                title: 'Nicht betrachtet',
+                items: ['Aufladen, Hindernisse, echte Hardware'],
+            },
+        ],
+        rightTitle: 'Drei einfache Spielregeln',
+        assumptions: [
+            { key: '1 Sekunde', val: 'Fester Takt in ganzen Schritten' },
+            { key: '1 Schritt', val: 'Kostet <strong>1 Akku</strong> · im Stand 0' },
+            { key: 'Gebiet 0–4', val: 'Basis bei <strong>0</strong> · Grenze bei <strong>4</strong>' },
         ],
     },
 
-    // 06: Twelve Testable Requirements (R1–R12)
+    // 06: The "+2 Rule" & Start Battery Visual Comparison
     {
         id: 6,
         theme: 'light',
+        layout: 'usecase-plus2',
+        title: 'Warum der Rover rechtzeitig umkehrt',
+    },
+
+    // 07: Section Divider — Teil 2 · Erik (3 Min. · Slides 07–10)
+    {
+        id: 7,
+        theme: 'dark',
+        layout: 'divider',
+        kicker: 'Teil 2 · Erik · 3 Min.',
+        avatar: 'erik',
+        title: 'Ablauf & Anforderungen',
+        subtitle: 'Typische Fahrt, 3-s-Heartbeat und 12 Regeln',
+    },
+
+    // 08: Typical Mission Walkthrough (Battery 6)
+    {
+        id: 8,
+        theme: 'light',
+        layout: 'mission-story',
+        title: 'Typische Fahrt mit Startakku 6',
+    },
+
+    // 09: Heartbeat / 3-Second Timeout
+    {
+        id: 9,
+        theme: 'light',
+        layout: 'heartbeat',
+        title: 'Sensorsignal: Der 3-Sekunden-Heartbeat',
+        rules: [
+            { text: 'Regelmäßiges Signal → <strong>Rover darf fahren</strong>', tone: 'sage' },
+            { text: '3 Sekunden ohne Signal → <strong>Rover stoppt dauerhaft</strong>', tone: 'crimson' },
+        ],
+    },
+
+    // 10: Twelve Testable Requirements (R1–R12)
+    {
+        id: 10,
+        theme: 'light',
         layout: 'requirements',
         title: 'Zwölf prüfbare Anforderungen (R1–R12)',
-        subtitle: 'Klar messbare Kriterien, geprüft in jeder Sekunde.',
         groups: [
-            {
-                tone: 'func',
-                name: 'Funktionalität',
-                ids: 'R1–R3 · R11',
-                rows: [
-                    { num: 'R1', text: 'Start erst ab <strong>Akku 3</strong>.' },
-                    { num: 'R2', text: 'Automatische Rückfahrt exakt ab <strong>Akku ≤ Abstand + 2</strong> oder <strong>Abstand ≥ 4</strong>.' },
-                    { num: 'R3', text: 'Nach Rückkehr an der Basis (Abstand 0): <strong>Mission beenden</strong> und dauerhaft stoppen.' },
-                    { num: 'R11', text: 'Fahrer steuert nur <strong>vor der Rückkehr</strong> und solange kein Sicherheits-Stopp aktiv ist.' },
-                ],
-            },
             {
                 tone: 'safety',
                 name: 'Sicherheit',
@@ -147,12 +174,14 @@ export const SLIDES = [
                 ],
             },
             {
-                tone: 'timing',
-                name: 'Zeitverhalten',
-                ids: 'R8–R9',
+                tone: 'func',
+                name: 'Funktionalität',
+                ids: 'R1–R3 · R11',
                 rows: [
-                    { num: 'R8', text: 'Exakt nach <strong>3 s ohne Signal</strong> sofort Not-Halt.' },
-                    { num: 'R9', text: '<strong>2 s Pause</strong> toleriert · genau bei <strong>3 s</strong> gewinnt Timeout.' },
+                    { num: 'R1', text: 'Start erst ab <strong>Akku 3</strong>.' },
+                    { num: 'R2', text: 'Automatische Rückfahrt exakt ab <strong>Akku ≤ Abstand + 2</strong> oder <strong>Abstand ≥ 4</strong>.' },
+                    { num: 'R3', text: 'Nach Rückkehr an der Basis (Abstand 0): <strong>Mission beenden</strong> und dauerhaft stoppen.' },
+                    { num: 'R11', text: 'Fahrer steuert nur <strong>vor der Rückkehr</strong> und solange kein Sicherheits-Stopp aktiv ist.' },
                 ],
             },
             {
@@ -163,457 +192,462 @@ export const SLIDES = [
                     { num: 'R10', text: 'Mit Signalen und Fortschritt erreicht die Rückfahrt <strong>sicher die Basis</strong>.' },
                 ],
             },
-        ],
-    },
-
-    // 07: System Boundary & Environment Assumptions (White)
-    {
-        id: 7,
-        theme: 'light',
-        layout: 'boundary',
-        title: 'Systemgrenze und Annahmen',
-        subtitle: 'Annahmen gelten für die Umgebung. Anforderungen gelten für unsere Steuerung.',
-        leftTitle: 'Systemgrenze',
-        scopeGroups: [
             {
-                dot: 'in',
-                title: 'Unsere Steuerung',
-                items: ['Missions- & Sicherheitssteuerung', 'Not-Aus-Vorrang vor dem Antrieb'],
-            },
-            {
-                dot: 'env',
-                title: 'Simulierte Umgebung',
-                items: ['Fahrer, Antrieb, Akku, Sensoren & Signalausfälle'],
-            },
-            {
-                dot: 'out',
-                title: 'Bewusst ausgeklammert',
-                items: ['Laden, Neustart nach Not-Halt, Hindernisse & echte Hardware'],
-                muted: true,
+                tone: 'timing',
+                name: 'Zeitverhalten',
+                ids: 'R8–R9',
+                rows: [
+                    { num: 'R8', text: 'Exakt nach <strong>3 s ohne Signal</strong> sofort Not-Halt.' },
+                    { num: 'R9', text: '<strong>2 s Pause</strong> toleriert · genau bei <strong>3 s</strong> gewinnt Timeout.' },
+                ],
             },
         ],
-        rightTitle: 'Umgebungsannahmen',
-        assumptions: [
-            { key: 'Wertebereiche', val: 'Akku <strong>0–100 Einheiten</strong> · erlaubter Abstand <strong>0–4 Einheiten</strong>.' },
-            { key: 'Takt & Verbrauch', val: 'Fester <strong>1-s-Takt</strong> · <strong>1 Energie pro Schritt</strong>, 0 Energie im Stillstand.' },
-            { key: 'Sicheres Runden', val: 'Akku <strong>abgerundet</strong>, Abstand <strong>aufgerundet</strong>.' },
-            { key: 'Bremsen & Wenden', val: 'Letzter Schritt inkl. Ausrollen höchstens <strong>1 Einheit</strong>.' },
-            { key: 'Rückweg', val: 'Geradeaus zurück; bleibt nicht endlos stecken.' },
-        ],
     },
 
-    // 08: The "+2 Rule" (Dark — Non-Duplicated Two-Half Visual)
-    {
-        id: 8,
-        theme: 'dark',
-        layout: 'usecase-plus2',
-        title: 'Die „+2“-Regel: Sicher zurück mit Reserve',
-        subtitle: 'Ein Schritt weg kostet 1 Akku und verlängert den Rückweg um 1 Schritt. So bleibt immer mindestens 1 Reserve.',
-    },
-
-    // 09: Typical Mission Walkthrough (Battery 6, Dark)
-    {
-        id: 9,
-        theme: 'dark',
-        layout: 'mission-story',
-        title: 'Typischer Ablauf: Start mit Akku 6',
-        subtitle: 'Freie Fahrt, rechtzeitige Übernahme und sichere Ankunft mit Reserve.',
-    },
-
-    // 10: Edge Cases 1 & 2 — Heartbeat & 3-Second Boundary (Dark)
-    {
-        id: 10,
-        theme: 'dark',
-        layout: 'heartbeat',
-        title: 'Stör- & Grenzfälle (1/2): Heartbeat & 3-s-Grenze',
-        subtitle: 'Fall 1: Anhaltender Signalausfall (ab Start oder unterwegs) · Fall 2: Signal direkt an der 3-Sekunden-Grenze.',
-    },
-
-    // 11: Edge Cases 3, 4 & 5 — Limits, Tight Start Battery & Simultaneity (Dark 3-Card Layout)
+    // 11: Section Divider — Teil 3 · Ben (3 Min. · Slides 11–16)
     {
         id: 11,
         theme: 'dark',
-        layout: 'usecase-intro',
-        title: 'Stör- & Grenzfälle (2/2): Grenzen, Startakku & Gleichzeitigkeit',
-        subtitle: 'Fälle 3 bis 5 sichern Gebiet, Energie und den Vorrang der Sicherheit bei gleichzeitigen Ereignissen ab.',
-        cards: [
-            {
-                num: 'FALL 03',
-                tag: 'FAHRER GEGEN GRENZEN',
-                title: 'Energie, Gebiet oder beides zugleich',
-                text: 'Lenkt der Fahrer weiter weg bis zur Akkugrenze (Akku ≤ Abstand + 2), bis zum Rand (Abstand 4) oder zu beidem in derselben Sekunde, übernimmt die Rückfahrt sofort und kehrt mit mindestens 1 Reserve zurück.',
-            },
-            {
-                num: 'FALL 04',
-                tag: 'KNAPPER STARTAKKU',
-                title: 'Grenze zwischen Akku 2 und 3',
-                text: 'Bei Startakku 2 startet die Mission trotz Signal und Fahrereingabe nie. Startakku 3 ist das Minimum: 1 Schritt weg, sofortige Rückfahrt und Ankunft mit exakt 1 Reserve.',
-            },
-            {
-                num: 'FALL 05',
-                tag: 'GLEICHZEITIGKEIT',
-                title: 'Missionswechsel + Timeout zugleich',
-                text: 'Treffen Rückkehr-Auslöser und 3-s-Timeout zusammen, gewinnt immer die Sicherheit (Stopp). Bei gleichzeitiger Ankunft an der Basis und Timeout werden beide sauber erfasst: dauerhafter Stopp.',
-            },
-        ],
+        layout: 'divider',
+        kicker: 'Teil 3 · Ben · 3 Min.',
+        avatar: 'ben',
+        title: 'Architektur & Modelle',
+        subtitle: 'Aufbau, Statecharts und Prüfmodell',
     },
 
-    // 12: Architecture & 1-Second Cycle (White)
+    // 12: Architecture & Priority Rule
     {
         id: 12,
         theme: 'light',
         layout: 'architecture',
-        title: 'Zwei getrennte Controller & Not-Aus-Vorrang',
-        subtitle: 'Mission und Sicherheit reden nicht miteinander. Direkt vor dem Antrieb entscheidet die Vorrang-Regel.',
-        cycle: [
-            { num: '1.', title: 'Messen', desc: 'Akku, Abstand & Heartbeat lesen.' },
-            { num: '2.', title: 'Entscheiden', desc: 'Beide Controller schalten getrennt.' },
-            { num: '3.', title: 'Vorrang prüfen', desc: 'Ohne Freigabe immer Stopp.' },
-            { num: '4.', title: 'Ausführen', desc: '1 Sekunde fahren & Zeit zählen.' },
-        ],
+        title: 'Systemarchitektur',
+        cycleLine: '<strong>Jede Sekunde:</strong> Sensoren messen → getrennt entscheiden → Sicherheit prüft → Rover fährt',
     },
 
-    // 13: Behavioral Models (Dark)
+    // 13: Behavioral Models (Clean Statecharts Explanation)
     {
         id: 13,
-        theme: 'dark',
+        theme: 'light',
         layout: 'statecharts',
-        title: 'Verhalten als ausführbare Statecharts',
-        subtitle: 'Zwei flache, parallele Automaten in itemis CREATE als direkte Vorlage für den Code.',
-        leftNote: '<strong>Ablauf:</strong> Höchstens ein Zustandswechsel pro Sekunde · unpassende Signale verfallen.',
-        rightNote: '<strong>Vorrang:</strong> Sicherheit schlägt Mission · nach Not-Halt kein automatischer Neustart.',
+        title: 'Verhalten als Zustandsmodelle (Statecharts)',
+        footnote: 'Erstellt in <strong>itemis CREATE</strong> · maximal ein Zustandswechsel pro Sekunde · kein Neustart nach Not-Halt',
     },
 
-    // 14: UPPAAL Verification Model (White + Band)
+    // 14: Evidence — Real itemis CREATE Statecharts
     {
         id: 14,
         theme: 'light',
-        hasBand: true,
+        layout: 'evidence-statecharts',
+        title: 'Quelle: Statecharts in itemis CREATE',
+        charts: [
+            {
+                key: 'scMission',
+                name: 'MissionController',
+                file: 'models/itemis/mission_controller.ysc',
+                meta: '4 Zustände · IDLE → EXPLORING → RETURNING → COMPLETED',
+                tone: 'cobalt',
+            },
+            {
+                key: 'scSafety',
+                name: 'SafetyController',
+                file: 'models/itemis/safety_controller.ysc',
+                meta: '3 Zustände · Watchdog-Timeout 3&nbsp;s · dauerhafter Not-Halt',
+                tone: 'accent',
+            },
+        ],
+        footnote: 'Original-Export aus <strong>itemis CREATE</strong> · unveränderte Modellquelle für die Codegenerierung',
+    },
+
+    // 15: UPPAAL Verification Model
+    {
+        id: 15,
+        theme: 'light',
         layout: 'uppaal-overview',
         title: 'Prüfmodell in UPPAAL',
-        subtitle: 'Timed Automata prüfen die Steuerung zusammen mit allen erlaubten Umgebungsabläufen.',
+        subtitle: 'Prüft, ob unser Modell in allen erlaubten Situationen die Regeln einhält.',
         notes: [
             {
                 accent: true,
-                title: 'Keine „Schummel-Grenzen“',
-                text: 'Die Umgebung lässt Abstand <strong>5</strong> und Akku <strong>0</strong> zu. Fehler würden sofort auffallen.',
+                title: 'Ehrliche Umgebung',
+                text: 'Erlaubt auch Fehler: Randüberschreitung und leerer Akku.',
             },
             {
-                title: '1:1 zu den Statecharts',
-                text: 'Beide Steuerungen sind deckungsgleich; Physik ist auf ganze Schritte abstrahiert.',
+                title: '1:1 wie im Statechart',
+                text: 'Dieselbe Steuerlogik wie im Ausführungsmodell.',
             },
             {
                 title: 'Klare Grenze',
-                text: 'Beweise gelten für das Modell unter unseren Annahmen. Den Code sichern Tests ab.',
+                text: 'Beweis gilt fürs Modell — den Code prüfen Tests.',
             },
         ],
-        band: 'UPPAAL prüft <strong>jeden Startakku (0–100)</strong>, <strong>jedes Ausfallmuster</strong> und jede erlaubte Bewegung.',
     },
 
-    // 15: Formal Verification Results (Split Dark / White)
+    // 16: Evidence — Real UPPAAL Automata Templates (models/uppaal/lunar_rover.xml)
     {
-        id: 15,
+        id: 16,
+        theme: 'light',
+        layout: 'evidence-screenshots',
+        variant: 'quad-cols',
+        title: 'Quelle: Automaten in UPPAAL',
+        columns: [
+            {
+                shots: [
+                    { key: 'uppaalClock', label: 'ClockAndHeartbeat · Umgebung (Takt, Heartbeats & Prüfuhr)', surface: 'light', flex: 36 },
+                    { key: 'uppaalPhysics', label: 'RoverPhysics · Umgebung (Bewegung, Nachlauf & Grenzen)', surface: 'light', flex: 64 },
+                ],
+            },
+            {
+                shots: [
+                    { key: 'uppaalMission', label: 'MissionController · Steuerung (4 Zustände · 1:1)', surface: 'light', flex: 36 },
+                    { key: 'uppaalSafety', label: 'SafetyController · Steuerung (3 Zustände · Watchdog)', surface: 'light', flex: 64 },
+                ],
+            },
+        ],
+        footnote: 'Alle vier Automaten in <strong>models/uppaal/lunar_rover.xml</strong> · Originalansicht aus <strong>UPPAAL 5.0</strong>.',
+    },
+
+    // 17: Section Divider — Teil 4 · Yevhen (3 Min. · Slides 17–21)
+    {
+        id: 17,
+        theme: 'dark',
+        layout: 'divider',
+        kicker: 'Teil 4 · Yevhen · 3 Min.',
+        avatar: 'yevhen',
+        title: 'Verifikation',
+        subtitle: 'Beweise und Gegenbeispiele mit UPPAAL',
+    },
+
+    // 18: Formal Verification Results (Clean Split Dark / White)
+    {
+        id: 18,
         theme: 'split',
         layout: 'verification',
         stats: [
             {
                 num: '8 / 8',
-                label: 'Eigenschaften bewiesen',
-                sub: 'Vollständig geprüft in UPPAAL 5.0, ohne Abbruch.',
+                label: 'Regeln bewiesen',
+                sub: 'Vollständig in UPPAAL 5.0',
                 tone: 'sage',
             },
             {
                 num: '10 / 10',
                 label: 'Auslöser erreichbar',
-                sub: 'Plausibilitätschecks zeigen: alle Grenzfälle treten real auf.',
+                sub: 'Fehler treten im Modell wirklich auf',
                 tone: 'copper',
             },
         ],
-        title: 'Was UPPAAL mathematisch beweist',
-        rows: [
-            { id: 'E1', cat: 'Kein Stillstand', desc: 'System blockiert nie (Deadlock-Freiheit)', req: 'Alle' },
-            { id: 'E2', cat: 'Not-Aus-Vorrang', desc: 'Ohne Freigabe immer Stopp · freie Fahrt nur erlaubt', req: 'R4–R6, R11' },
-            { id: 'E3', cat: 'Missionsablauf', desc: 'Start ab Akku 3 · rechtzeitige Umkehr · Halt an Basis', req: 'R1–R3' },
-            { id: 'E4–E5', cat: 'Gebiet & Reserve', desc: 'Nie über Rand 4 · immer Reserve ≥ 1 bei Ankunft', req: 'R7, R12' },
-            { id: 'E6–E7', cat: '3-s-Zeitfrist', desc: 'Not-Halt exakt nach 3 s · kein Fehlalarm bei ≤ 2 s', req: 'R8–R9' },
-            { id: 'E8', cat: 'Fortschritt', desc: 'Rückfahrt erreicht garantiert die Basis', req: 'R10' },
-        ],
-        note: 'Alle Prüfungen laufen am selben Gesamtmodell inklusive Umgebung und Störungen.',
-    },
-
-    // 16: Why Our Proofs Are Trustworthy (Dark)
-    {
-        id: 16,
-        theme: 'dark',
-        layout: 'proof-depth',
-        title: 'Warum die Beweise wirklich tragen',
-        subtitle: 'Zwei bewusste Absicherungen gegen Scheinerfolge.',
-        cards: [
-            {
-                tag: 'ZEITFRIST · E6',
-                title: 'Unabhängige Prüfuhr von außen',
-                accent: 'copper',
-                lead: 'Die Sicherheitssteuerung prüft sich nicht selbst. Die Umgebung misst die 3 Sekunden unabhängig mit.',
-                bullets: [
-                    '<strong>Nicht zu spät:</strong> Nach 3 s ohne Signal greift sofort Stopp.',
-                    '<strong>Nicht zu früh:</strong> Ein einzelner Aussetzer löst nie Not-Halt aus.',
-                ],
-                footerTag: 'PLAUSIBILITÄT',
-                footerText: 'Ein verspätetes Signal genau nach 3 Sekunden tritt im Modell real auf.',
-            },
-            {
-                tag: 'FORTSCHRITT · E8',
-                title: 'Gegenprobe beweist Notwendigkeit',
-                accent: 'sage',
-                lead: 'Die Rückkehr ist garantiert und nicht bloß irgendwie erreichbar.',
-                bullets: [
-                    '<strong>Mit Fortschrittsannahme:</strong> Rover erreicht die Basis zwangsläufig.',
-                    '<strong>Ohne Annahme (Gegenprobe):</strong> UPPAAL findet sofort einen Endlos-Stillstand.',
-                ],
-                footerTag: 'GRENZFÄLLE',
-                footerText: 'Ausrollen bis Rand 4 und Ankunft mit exakt 1 Reserve sind erreichbar.',
-            },
+        title: 'Was UPPAAL beweist',
+        checks: [
+            { title: 'Sicherheit', desc: 'Ohne Freigabe Stopp · im Gebiet · immer Akku-Reserve', ids: 'E2, E4, E5' },
+            { title: '3-Sekunden-Frist', desc: 'Nach 3 s Not-Halt · 2 s Pause ohne Fehlalarm', ids: 'E6, E7' },
+            { title: 'Fortschritt', desc: 'Rückfahrt erreicht sicher die Basis', ids: 'E3, E8' },
+            { title: 'Kein Stillstand', desc: 'Das Gesamtsystem hängt sich nie auf', ids: 'E1' },
         ],
     },
 
-    // 17: Two Deliberate Bugs Caught by UPPAAL (White)
-    {
-        id: 17,
-        theme: 'light',
-        layout: 'two-bugs',
-        title: 'Gegenbeispiele: Zwei absichtliche Bugs entlarvt',
-        subtitle: 'Wir entfernen gezielt je eine Schutzbedingung. UPPAAL schlägt sofort an.',
-        bugs: [
-            {
-                num: 'BUG 1 · SICHERHEITSVORRANG',
-                title: 'Not-Aus-Prüfung entfernt',
-                cause: 'Der Fahrwunsch geht ungeprüft direkt an den Antrieb.',
-                violated: 'Verletzt E2 & E6',
-                steps: [
-                    '<strong>Sekunde 0:</strong> Fährt los, obwohl noch kein Heartbeat da ist.',
-                    '<strong>Sekunde 3:</strong> Sicherheit schaltet auf Not-Halt, der Antrieb fährt trotzdem weiter.',
-                ],
-                fix: '<strong>Korrektur:</strong> Vorrang-Prüfung wieder aktiv → alle 8 Beweise grün.',
-            },
-            {
-                num: 'BUG 2 · UMKEHRREGEL',
-                title: 'Umkehr-Puffer um 1 zu knapp',
-                cause: 'Rückfahrt startet erst eine Sekunde zu spät (ohne Ausroll-Puffer).',
-                violated: 'Verletzt E3, E4 & E5',
-                steps: [
-                    '<strong>Gebietsverstoß:</strong> Rover überschreitet Rand 4 und erreicht Abstand 5.',
-                    '<strong>Akku leer:</strong> Mit Startakku 3 landet der Rover bei Akku 0 ohne Reserve.',
-                ],
-                fix: '<strong>Korrektur:</strong> „+2“-Regel und Rand 4 wieder aktiv → alle 8 Beweise grün.',
-            },
-        ],
-    },
-
-    // 18: Automatic Code Generation & Model-to-Code Bridge (Dark)
-    {
-        id: 18,
-        theme: 'dark',
-        layout: 'codegen-v2',
-        title: 'Automatische Codegenerierung',
-        subtitle: 'itemis CREATE erzeugt beide Python-Controller direkt aus den Statecharts.',
-        points: [
-            {
-                num: '01',
-                title: 'Nie von Hand geändert',
-                text: 'Generierte Steuerung und handgeschriebene Umgebung sind strikt getrennt.',
-            },
-            {
-                num: '02',
-                title: 'Deterministischer Takt',
-                text: 'Keine versteckten Echtzeit-Timer. Ein Schleifendurchlauf entspricht exakt einer Sekunde.',
-            },
-            {
-                num: '03',
-                title: 'Brücke Modell ↔ Code',
-                text: '<strong>217 automatische Tests</strong> prüfen Gleichheit zwischen UPPAAL und Python.',
-            },
-        ],
-    },
-
-    // 19: Core Simulation: Closed Loop & Normal Run (Dark)
+    // 19: Evidence — Real UPPAAL Screenshot (UPPAAL 5.0 GUI)
     {
         id: 19,
-        theme: 'dark',
-        layout: 'sim-normal',
-        title: 'Simulation im Regelkreis: Normalbetrieb',
-        subtitle: 'Der erzeugte Code steuert den Rover aktiv in einer deterministischen 1-s-Umgebung.',
-        moments: [
-            { t: 'Sek. 0', state: 'Wartet auf 1. Signal', detail: 'Startakku 10 · Antrieb bleibt auf Stopp', tone: 'muted' },
-            { t: 'Sek. 1–6', state: 'Freie Fahrt', detail: 'Fahrer fährt weg, hält an, lenkt kurz zurück', tone: 'normal' },
-            { t: 'Sek. 7', state: 'Automatische Übernahme', detail: 'Akku 5 bei Abstand 3 (5 ≤ 3 + 2) → Rückfahrt', tone: 'copper' },
-            { t: 'Sek. 10', state: 'Mission erfüllt', detail: 'Basis erreicht mit Reserve 2 · dauerhaft Stopp', tone: 'sage' },
-        ],
-        footnoteLeft: '<strong>Geschlossener Regelkreis:</strong> Befehle verändern Akku und Abstand für die nächste Sekunde.',
-        footnoteRight: '<strong>Ehrlicher Test:</strong> Die Umgebung begrenzt den Abstand nicht künstlich.',
+        theme: 'light',
+        layout: 'evidence-screenshots',
+        variant: 'single',
+        title: 'Quelle: UPPAAL-Verifikation (Live-Lauf)',
+        shot: {
+            key: 'uppaalGui1',
+            label: 'UPPAAL 5.0 GUI · Verifier (E1–E8 ✓, N1 ✕ erwartet, P1–P5 ✓)',
+            surface: 'light',
+        },
+        footnote: 'Echte Ausführung mit <strong>UPPAAL 5.0.0</strong> · <strong>8 / 8</strong> Beweise erfüllt · <strong>10 / 10</strong> Auslöser erreichbar · <strong>N1</strong> erwartet widerlegt.',
     },
 
-    // 20: Fault Scenarios, 3-Variant Time Boundary & 13/13 Summary (White + Dark Band)
+    // 20: Why Our Proofs Are Trustworthy (Visual 2-Column)
     {
         id: 20,
         theme: 'light',
-        hasBand: true,
-        layout: 'sim-faults',
-        title: 'Störfälle, Zeitgrenze & alle 13 Szenarien',
-        subtitle: 'Alle Pflichtszenarien laufen reproduzierbar mit automatischen Prüfregeln.',
-        faultCards: [
+        layout: 'proof-depth',
+        title: 'Warum wir den Beweisen vertrauen',
+        cards: [
             {
-                tag: 'STÖRFALL 1 · SIGNALAUSFALL',
-                title: 'Heartbeat-Ausfall auf Rückfahrt',
-                text: 'Exakt <strong>3 s</strong> nach dem letzten Signal greift der Not-Halt. Spätere Signale schalten den Rover nicht wieder frei.',
-                status: 'BESTANDEN',
+                accent: 'copper',
+                visual: 'clock',
+                title: 'Unabhängige Prüfuhr',
+                text: 'Die Umgebung misst die 3 Sekunden eigenständig.',
             },
             {
-                tag: 'STÖRFALL 2 · GRENZEN & VORRANG',
-                title: 'Fahrer gegen Rand & Gleichzeitigkeit',
-                text: 'Bei Energie- oder Gebietsgrenze übernimmt die Rückfahrt sofort. Trifft zugleich ein Timeout ein, gewinnt immer <strong>Stopp</strong>.',
-                status: 'BESTANDEN',
+                accent: 'sage',
+                visual: 'progress',
+                title: 'Gegenprobe zur Rückkehr',
+                text: 'Ohne Fortschrittsannahme findet UPPAAL sofort einen Stillstand.',
             },
         ],
-        boundaryTitle: 'Zeitlicher Grenzfall: Signal vor, genau an und nach 3 Sekunden',
-        boundaryRows: [
-            { variant: '1&nbsp;s davor (2&nbsp;s Pause)', what: '1 Signal fehlt, nächstes rechtzeitig', result: 'Toleriert → Mission erfolgreich abgeschlossen', tone: 'sage' },
-            { variant: 'Genau an Grenze (3&nbsp;s)', what: '2 fehlen, 3. kommt genau bei 3&nbsp;s', result: 'Zu spät → sofort Not-Halt, Signal verworfen', tone: 'copper' },
-            { variant: '1&nbsp;s danach (4&nbsp;s)', what: 'Signal erst eine Sekunde nach Ablauf', result: 'Rover steht bereits → keine Wirkung', tone: 'crimson' },
-        ],
-        band: '<strong>Gesamtergebnis:</strong> Alle <strong>13 Simulationsszenarien bestanden</strong>. Jede einzelne Sekunde wird automatisch geprüft.',
     },
 
-    // 21: Visual Traceability Summary (4 Categories)
+    // 21: Two Deliberate Bugs Caught by UPPAAL
     {
         id: 21,
         theme: 'light',
-        hasBand: true,
+        layout: 'two-bugs',
+        title: 'Gegenbeispiele',
+        bugs: [
+            {
+                num: 'FEHLER 1',
+                title: 'Sicherheitsprüfung entfernt',
+                before: 'Kein Signal → Rover fährt trotzdem',
+                after: 'Mit Vorrang → sofort Stopp',
+                ids: 'E2, E6',
+            },
+            {
+                num: 'FEHLER 2',
+                title: 'Umkehr zu spät',
+                before: 'Zu knapper Puffer → verlässt Gebiet · Akku 0',
+                after: 'Mit +2-Regel → sicher mit Reserve 1',
+                ids: 'E3–E5',
+            },
+        ],
+    },
+
+    // 22: Section Divider — Teil 5 · Laura (3 Min. · Slides 22–27)
+    {
+        id: 22,
+        theme: 'dark',
+        layout: 'divider',
+        kicker: 'Teil 5 · Laura · 3 Min.',
+        avatar: 'laura',
+        title: 'Code & Simulation',
+        subtitle: 'Vom Modell zum getesteten Python-Code',
+    },
+
+    // 23: Automatic Code Generation (Clean Explanation)
+    {
+        id: 23,
+        theme: 'light',
+        layout: 'codegen-v2',
+        title: 'Automatische Codegenerierung',
+        points: [
+            {
+                num: '01',
+                title: 'Strikt getrennt',
+                text: 'Generierter Code wird nie von Hand geändert.',
+            },
+            {
+                num: '02',
+                title: 'Fester Takt',
+                text: 'Ein Programmschritt entspricht einer Sekunde.',
+            },
+            {
+                num: '03',
+                title: '82 Vergleichstests',
+                text: 'Prüfen, ob Modell und Code gleich handeln.',
+            },
+        ],
+    },
+
+    // 24: Evidence — Real Generated Python Code & Comparison Tests Screenshots
+    {
+        id: 24,
+        theme: 'light',
+        layout: 'evidence-screenshots',
+        variant: 'pair',
+        title: 'Quelle: Generierter Code & Vergleichstests',
+        shots: [
+            { key: 'codeSafety', label: 'generated/safety_controller.py · itemis CREATE Output', surface: 'dark' },
+            { key: 'codeTests', label: 'tests/test_itemis_codegen.py · 500 Vergleichsläufe & Byte-Identität', surface: 'dark' },
+        ],
+        footnote: 'Beide Dateien in <strong>generated/</strong> stammen direkt aus <strong>itemis CREATE</strong> · geprüft durch <strong>82 Tests</strong> ohne manuelle Änderungen.',
+    },
+
+    // 25: Simulation: Normal Run
+    {
+        id: 25,
+        theme: 'light',
+        layout: 'sim-normal',
+        title: 'Simulation: Normalbetrieb',
+        moments: [
+            { t: '0–6 s', state: 'Freie Fahrt', detail: 'Fahrer lenkt den Rover frei.', tone: 'normal' },
+            { t: '7 s', state: 'Übernahme', detail: 'Akku knapp → automatische Rückfahrt.', tone: 'copper' },
+            { t: '10 s', state: 'Basis erreicht', detail: 'Sicherer Halt mit Reserve 2.', tone: 'sage' },
+        ],
+        footnote: '<strong>Echter Regelkreis:</strong> Fahrbefehle verändern Akku und Abstand direkt in der Umgebung.',
+    },
+
+    // 26: Fault Scenarios & Time Boundary (Clean Explanation)
+    {
+        id: 26,
+        theme: 'light',
+        layout: 'sim-faults',
+        title: 'Störfälle und Zeitgrenze',
+        faultCards: [
+            {
+                tag: 'STÖRFALL 1',
+                title: 'Signalausfall auf Rückfahrt',
+                text: 'Nach 3 s sofort Not-Halt. Spätere Signale werden ignoriert.',
+            },
+            {
+                tag: 'STÖRFALL 2',
+                title: 'Rand & Konfliktfall',
+                text: 'Rückfahrt am Rand. Bei Zeitablauf gewinnt Stopp.',
+            },
+        ],
+        boundaryTitle: 'Zeitgrenze: vor, an und nach 3 Sekunden',
+        boundaryItems: [
+            { time: '2 s', label: 'davor', result: 'Toleriert → fährt weiter', tone: 'sage' },
+            { time: '3 s', label: 'Grenze', result: 'Zu spät → Not-Halt', tone: 'copper' },
+            { time: '4 s', label: 'danach', result: 'Bereits Stopp → keine Wirkung', tone: 'crimson' },
+        ],
+        band: '<strong>13 / 13 Szenarien bestanden</strong> · jede Sekunde automatisch geprüft.',
+    },
+
+    // 27: Evidence — Real Simulation Screenshots (make simulate + per-second log)
+    {
+        id: 27,
+        theme: 'light',
+        layout: 'evidence-screenshots',
+        variant: 'pair-wide',
+        title: 'Quelle: Simulationslauf (S1–S13 & Protokoll)',
+        shots: [
+            { key: 'simTerminal', label: 'Terminal · make simulate → 13 / 13 PASS', surface: 'dark' },
+            { key: 'simTrace', label: 'results/simulation.log · Sekundentakt-Protokoll (S12)', surface: 'dark' },
+        ],
+        footnote: 'Deterministischer Live-Lauf gegen <strong>generated/</strong> · protokolliert in <strong>results/simulation.log</strong> &amp; <strong>results/simulation.json</strong>.',
+    },
+
+    // 28: Section Divider — Teil 6 · Maksym (3 Min. Vortrag + 2 Min. Live-Demo · Slides 28–34)
+    {
+        id: 28,
+        theme: 'dark',
+        layout: 'divider',
+        kicker: 'Teil 6 · Maksym · 3 Min.',
+        avatar: 'maksym',
+        title: 'Änderung & Fazit',
+        subtitle: 'Durchgängige Kette, Test und Ausblick',
+    },
+
+    // 29: Visual Traceability Summary
+    {
+        id: 29,
+        theme: 'light',
         layout: 'traceability-clean',
-        title: 'Nachvollziehbarkeit: Von R1–R12 bis zur Simulation',
-        subtitle: 'Jede Anforderung ist durchgängig modelliert, formal geprüft, generiert und simuliert.',
+        title: 'Jede Regel ist durchgängig geprüft',
         groups: [
             {
                 tone: 'func',
-                ids: 'R1–R3 · R11',
+                ids: 'R1–R3, R11',
                 name: 'Funktionalität',
                 model: 'Missionssteuerung',
-                uppaal: 'E2 · E3',
-                code: 'Generierte Mission + Vorrang',
-                sim: 'Normalbetrieb, knapper Startakku, Übernahme',
+                uppaal: 'E2, E3',
+                sim: 'Normalbetrieb & Startakku',
             },
             {
                 tone: 'safety',
-                ids: 'R4–R7 · R12',
+                ids: 'R4–R7, R12',
                 name: 'Sicherheit',
-                model: 'Sicherheit, Vorrang & „+2“-Regel',
-                uppaal: 'E2 · E4 · E5 + 2 Bugs',
-                code: 'Generierte Steuerung + Vorrang',
-                sim: 'Alle 13 Läufe, Rand 4, Reserve, Ausfälle',
+                model: 'Vorrang & +2-Regel',
+                uppaal: 'E2, E4, E5',
+                sim: 'Rand, Reserve & Ausfälle',
             },
             {
                 tone: 'timing',
                 ids: 'R8–R9',
                 name: 'Zeitverhalten',
-                model: 'Watchdog (3-s-Grenze)',
-                uppaal: 'E6 · E7 + Prüfuhr',
-                code: 'Generierte Sicherheit (1-s-Takt)',
-                sim: 'Zeitgrenze: 2 s · 3 s · 4 s',
+                model: '3-Sekunden-Timer',
+                uppaal: 'E6, E7',
+                sim: 'Grenze 2 / 3 / 4 s',
             },
             {
                 tone: 'progress',
                 ids: 'R10',
                 name: 'Fortschritt',
-                model: 'Gesamtsystem (Normalbetrieb)',
-                uppaal: 'E8 + Gegenprobe',
-                code: 'Beide generierten Controller',
-                sim: 'Alle regulären Rückfahrten erfolgreich',
+                model: 'Gesamtsystem',
+                uppaal: 'E8',
+                sim: 'Alle Rückfahrten',
             },
         ],
-        band: '<strong>Aufgabenteilung:</strong> UPPAAL beweist <strong>alle Abläufe am Modell</strong> (inkl. Deadlock-Freiheit E1). Simulation und Tests prüfen den <strong>erzeugten Code</strong>.',
+        band: '<strong>UPPAAL</strong> beweist am Modell · <strong>Tests & Simulation</strong> prüfen den erzeugten Code.',
     },
 
-    // 22: End-to-End Model Change (Dark)
+    // 30: End-to-End Model Change (3 s -> 4 s — Clean Explanation)
     {
-        id: 22,
-        theme: 'dark',
+        id: 30,
+        theme: 'light',
         layout: 'model-change',
-        title: 'Praxistest: Timeout von 3 s auf 4 s ändern',
-        subtitle: 'Eine einzige Änderung im Modell durchläuft die gesamte Kette automatisch.',
+        title: 'Modelländerung: 3 s → 4 s',
         steps: [
-            { num: '01', title: 'Modell ändern', desc: 'Timeout im Modell von <strong>3 auf 4 s</strong> erhöht' },
-            { num: '02', title: 'Neu verifizieren', desc: 'Alle <strong>8 Beweise</strong> & 10 Checks erneut grün' },
-            { num: '03', title: 'Neu generieren', desc: 'Genau <strong>eine geänderte Zeile</strong> im Code' },
-            { num: '04', title: 'Neu simulieren', desc: 'Unbetroffene identisch · <strong>7 exakt wie erwartet</strong>' },
+            { num: '01', title: 'Modell', desc: '3 s → 4 s' },
+            { num: '02', title: 'UPPAAL', desc: '8 / 8 erneut ✓' },
+            { num: '03', title: 'Code', desc: '1 Zeile geändert' },
+            { num: '04', title: 'Simulation', desc: '7 Tests ✓' },
         ],
-        tableRows: [
-            { label: 'Signal nach 3 Sekunden', before: 'Zu spät → Not-Halt', after: 'Nun akzeptiert → Mission erfüllt!', tone: 'sage' },
-            { label: 'Ausfall auf Rückfahrt', before: 'Not-Halt unterwegs', after: 'Erreicht noch rechtzeitig die Basis', tone: 'sage' },
-            { label: 'Signal nach 4 Sekunden', before: 'Not-Halt bei 3 s', after: 'Neue Grenze → Not-Halt bei 4 s', tone: 'copper' },
+        comparisons: [
+            {
+                label: 'Signal nach 3 s',
+                before: 'Vorher: Not-Halt',
+                after: 'Nachher: Fährt weiter ✓',
+                tone: 'sage',
+            },
+            {
+                label: 'Signal nach 4 s',
+                before: 'Vorher: Stopp bei 3 s',
+                after: 'Nachher: Not-Halt bei 4 s',
+                tone: 'copper',
+            },
         ],
-        footnote: 'Vollautomatischer Durchlauf in einer temporären Kopie. Der Basisstand (3 s) bleibt unverändert.',
+        footnote: 'Geprüft in einer Kopie — unser 3-Sekunden-Stand bleibt unverändert.',
     },
 
-    // 23: Summary (Split Dark / White)
+    // 31: Evidence — Real Model Change Screenshot (results/model-change.log)
     {
-        id: 23,
+        id: 31,
+        theme: 'light',
+        layout: 'evidence-screenshots',
+        variant: 'single',
+        title: 'Quelle: Modelländerung 3 s → 4 s (Diff & Lauf)',
+        shot: {
+            key: 'logModelChange',
+            label: 'results/model-change.log · UPPAAL PASS & 1-Zeilen-Code-Diff (itemis CREATE)',
+            surface: 'dark',
+        },
+        footnote: 'Vollautomatisch ausgeführt über <strong>make model-change-demo</strong> · <strong>mission_controller.py</strong> byte-identisch · Basisstand (3 s) unverändert.',
+    },
+
+    // 32: Summary (Split Dark / White)
+    {
+        id: 32,
         theme: 'split',
         layout: 'summary',
-        statementLines: ['5 von 5', 'Schritten', 'fertig.'],
-        progressDone: 5,
-        progressTotal: 5,
-        progressLabel: 'Projektphasen abgeschlossen',
-        progressCaption: '01 Req · 02 Modell · 03 UPPAAL · 04 Code · 05 Sim',
+        statementLines: ['5 von 5', 'Phasen', 'fertig.'],
+        progressCaption: 'Idee · Modell · Beweis · Code · Simulation',
         title: 'Fazit & Grenzen',
         stories: [
             {
                 kind: 'achieved',
-                title: 'Vollständig umgesetzt',
-                tag: 'Stufen 01–05',
-                tagTone: 'done',
-                text: '12 Anforderungen, 8 formale Beweise, 2 Gegenbeispiel-Bugs, automatischer Code, 13 Szenarien & 3→4-s-Änderung.',
+                title: 'Erreicht',
+                text: 'Durchgängige Kette: 12 Regeln, 8 Beweise, erzeugter Code und 13 Szenarien.',
             },
             {
                 kind: 'bonus',
-                title: 'Interaktive 3D-Mondwelt',
-                tag: 'Bonus · Live',
-                tagTone: 'open',
-                text: 'Freiwillige 3D-Umgebung mit demselben unveränderten Steuerungscode. Gleich live in Aktion.',
+                title: '3D-Mondwelt',
+                text: 'Interaktive Demo mit demselben unveränderten Steuerungscode.',
             },
             {
                 kind: 'limits',
-                title: 'Ehrliche Grenzen',
-                tag: 'Modell & Code',
-                tagTone: 'limit',
-                text: 'Diskretes 1-s-Modell unter Annahmen; Code-Gleichheit durch Tests gestützt; keine echte Roboterhardware.',
+                title: 'Grenzen',
+                text: 'Einfaches 1-Sekunden-Modell unter Annahmen · keine echte Hardware.',
             },
         ],
     },
 
-    // 24: Live Demo (Dark Minimal Stage, right before Q&A/Closing)
+    // 33: Live Demo (Dark Minimal Stage)
     {
-        id: 24,
+        id: 33,
         theme: 'dark',
         chrome: 'none',
         layout: 'demo',
-        kicker: 'Live-Vorführung',
         title: 'Live-Demo',
-        subtitle: 'Unsere generierte Steuerung live in Aktion.',
-        commands: [
-            {
-                cmd: '3D-Mondwelt',
-                desc: 'Freie Fahrt bis zur automatischen Rückkehr sowie Heartbeat-Ausfall bis zum dauerhaften Not-Halt.',
-                accent: true,
-            },
-            {
-                cmd: 'Verifikation & Simulation',
-                desc: 'Auf Wunsch direkter Blick in UPPAAL-Prüfläufe, Szenarien und automatische Tests.',
-            },
-        ],
     },
 
-    // 25: Closing / Q&A
+    // 34: Closing / Q&A
     {
-        id: 25,
+        id: 34,
         theme: 'dark',
         chrome: 'none',
         layout: 'closing',

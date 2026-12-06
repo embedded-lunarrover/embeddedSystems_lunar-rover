@@ -17,8 +17,7 @@ function toDataUri(filePath, mime) {
 
 function buildFontFaceCSS() {
     const packages = [
-        { pkg: '@fontsource/barlow', weights: [300, 400, 500, 600, 700, 800] },
-        { pkg: '@fontsource/dm-sans', weights: [400, 500, 600, 700] },
+        { pkg: '@fontsource/dm-sans', weights: [300, 400, 500, 600, 700] },
         { pkg: '@fontsource/ibm-plex-mono', weights: [400, 500, 600] },
     ]
 
@@ -44,8 +43,32 @@ function buildFontFaceCSS() {
 async function build() {
     const styles = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8')
     const fontCSS = buildFontFaceCSS()
+    const avatarNames = ['alestair', 'erik', 'ben', 'yevhen', 'laura', 'maksym']
+    const avatars = Object.fromEntries(
+        avatarNames.map((name) => [
+            name,
+            toDataUri(path.join(PRES_DIR, 'assets', 'avatars', `${name}.jpg`), 'image/jpeg'),
+        ])
+    )
     const assets = {
         hero: toDataUri(path.join(PRES_DIR, 'assets', 'hero_lunar_rover.png'), 'image/png'),
+        track: toDataUri(path.join(PRES_DIR, 'assets', 'usecase_lunar_track.png'), 'image/png'),
+        scMission: toDataUri(path.join(ROOT, 'docs', 'images', 'MissionController_itemis.png'), 'image/png'),
+        scSafety: toDataUri(path.join(ROOT, 'docs', 'images', 'SafetyController_itemis.png'), 'image/png'),
+        uppaalGui1: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'uppaal_gui_1.jpg'), 'image/jpeg'),
+        uppaalGui2: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'uppaal_gui_2.jpg'), 'image/jpeg'),
+        uppaalMission: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'uppaal_mission_controller.png'), 'image/png'),
+        uppaalSafety: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'uppaal_safety_controller.jpg'), 'image/jpeg'),
+        uppaalClock: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'uppaal_clock_heartbeat.jpg'), 'image/jpeg'),
+        uppaalPhysics: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'uppaal_rover_physics.jpg'), 'image/jpeg'),
+        verifyta1: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'terminal_verifyta_1.jpg'), 'image/jpeg'),
+        verifyta2: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'terminal_verifyta_2.jpg'), 'image/jpeg'),
+        simTerminal: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'terminal_simulate.jpg'), 'image/jpeg'),
+        simTrace: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'log_simulation_trace.jpg'), 'image/jpeg'),
+        codeSafety: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'code_safety_controller.jpg'), 'image/jpeg'),
+        codeTests: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'code_test_itemis_codegen.jpg'), 'image/jpeg'),
+        logModelChange: toDataUri(path.join(PRES_DIR, 'assets', 'evidence', 'log_model_change.jpg'), 'image/jpeg'),
+        avatars,
     }
 
     const slidesHTML = SLIDES.map((s) => renderSlide(s, assets)).join('\n')

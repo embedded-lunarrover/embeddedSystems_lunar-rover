@@ -1,6 +1,6 @@
 # core simulation of generated controllers (V2): PASS
-timestamp: 2026-12-04T19:50:39+01:00
-python: 3.14.2
+timestamp: 2026-12-06T14:19:06+01:00
+python: 3.14.6
 parameters: AREA_LIMIT=4, BATTERY_MAX=100, BATTERY_RESERVE=1, HEARTBEAT_PERIOD=1, WATCHDOG_TIMEOUT=3, SIMULATION_HORIZON=20
 random_seed: none (fully deterministic simulation)
 generated/mission_controller.py sha256: f38b7981e94628c67056ee2c8556681f66e1297d6fe6e8a32acdb75047eacaca

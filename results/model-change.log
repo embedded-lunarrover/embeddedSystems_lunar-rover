@@ -1,6 +1,6 @@
 # end-to-end model-change demonstration (WATCHDOG_TIMEOUT: 3 -> 4): PASS
-timestamp: 2026-12-04T19:50:23+01:00
-python: 3.14.2
+timestamp: 2026-12-06T14:19:51+01:00
+python: 3.14.6
 verifyta: UPPAAL 5.0.0 (rev. 714BA9DB36F49691), June 2023
 baseline uppaal sha256: 1b1c991a4fc55eeef944c27af2ccc579564a39d522259079a08d2de1541c1aa9
 modified uppaal sha256: 1742bfb11bfe1defbcbd30d3350849c67e7ef058d8e653e527565c95b7ec0dd5
