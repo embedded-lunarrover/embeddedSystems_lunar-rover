@@ -9,7 +9,7 @@
  * - Full academic completeness for HWR Berlin Embedded Systems MDE assignment.
  */
 
-export const TEAM_LINE = 'Alestair · Erik · Ben · Yevhen · Laura · Maksym'
+export const TEAM_LINE = 'Laura · Maksym · Erik · Yevhen · Ben · Alestair'
 
 export const SLIDES = [
     // 01: Title
@@ -32,12 +32,12 @@ export const SLIDES = [
         layout: 'agenda',
         title: 'Agenda',
         items: [
-            { num: '01', presenter: 'Alestair', avatar: 'alestair', startMin: 0, title: 'Idee & Spielregeln', desc: 'Aufgabe, Grenze & +2-Regel' },
-            { num: '02', presenter: 'Erik', avatar: 'erik', startMin: 3, title: 'Ablauf & Anforderungen', desc: 'Fahrt, Heartbeat & R1–R12' },
-            { num: '03', presenter: 'Ben', avatar: 'ben', startMin: 6, title: 'Architektur & Modelle', desc: 'Aufbau, Statecharts & UPPAAL' },
+            { num: '01', presenter: 'Laura', avatar: 'laura', startMin: 0, title: 'Idee & Spielregeln', desc: 'Aufgabe, Grenze & +2-Regel' },
+            { num: '02', presenter: 'Maksym', avatar: 'maksym', startMin: 3, title: 'Ablauf & Anforderungen', desc: 'Fahrt, Heartbeat & R1–R12' },
+            { num: '03', presenter: 'Erik', avatar: 'erik', startMin: 6, title: 'Architektur & Modelle', desc: 'Aufbau, Statecharts & UPPAAL' },
             { num: '04', presenter: 'Yevhen', avatar: 'yevhen', startMin: 9, title: 'Verifikation', desc: '8 Beweise, Prüfuhr & 2 Fehler' },
-            { num: '05', presenter: 'Laura', avatar: 'laura', startMin: 12, title: 'Code & Simulation', desc: 'Python-Code, Läufe & 13 Szenarien' },
-            { num: '06', presenter: 'Maksym', avatar: 'maksym', startMin: 15, title: 'Änderung & Fazit', desc: 'Durchgängigkeit, 3 → 4 s & Fazit' },
+            { num: '05', presenter: 'Ben', avatar: 'ben', startMin: 12, title: 'Code & Simulation', desc: 'Python-Code, Läufe & 13 Szenarien' },
+            { num: '06', presenter: 'Alestair', avatar: 'alestair', startMin: 15, title: 'Änderung & Fazit', desc: 'Durchgängigkeit, 3 → 4 s & Fazit' },
         ],
         demo: {
             tag: '2 Min.',
@@ -46,13 +46,13 @@ export const SLIDES = [
         },
     },
 
-    // 03: Section Divider — Teil 1 · Alestair (3 Min. · Slides 01–06)
+    // 03: Section Divider — Teil 1 · Laura (3 Min. · Slides 01–06)
     {
         id: 3,
         theme: 'dark',
         layout: 'divider',
-        kicker: 'Teil 1 · Alestair · 3 Min.',
-        avatar: 'alestair',
+        kicker: 'Teil 1 · Laura · 3 Min.',
+        avatar: 'laura',
         title: 'Idee & Spielregeln',
         subtitle: 'Aufgabe, Systemgrenze und +2-Regel',
     },
@@ -123,13 +123,13 @@ export const SLIDES = [
         title: 'Warum der Rover rechtzeitig umkehrt',
     },
 
-    // 07: Section Divider — Teil 2 · Erik (3 Min. · Slides 07–10)
+    // 07: Section Divider — Teil 2 · Maksym (3 Min. · Slides 07–10)
     {
         id: 7,
         theme: 'dark',
         layout: 'divider',
-        kicker: 'Teil 2 · Erik · 3 Min.',
-        avatar: 'erik',
+        kicker: 'Teil 2 · Maksym · 3 Min.',
+        avatar: 'maksym',
         title: 'Ablauf & Anforderungen',
         subtitle: 'Typische Fahrt, 3-s-Heartbeat und 12 Regeln',
     },
@@ -204,13 +204,13 @@ export const SLIDES = [
         ],
     },
 
-    // 11: Section Divider — Teil 3 · Ben (3 Min. · Slides 11–16)
+    // 11: Section Divider — Teil 3 · Erik (3 Min. · Slides 11–16)
     {
         id: 11,
         theme: 'dark',
         layout: 'divider',
-        kicker: 'Teil 3 · Ben · 3 Min.',
-        avatar: 'ben',
+        kicker: 'Teil 3 · Erik · 3 Min.',
+        avatar: 'erik',
         title: 'Architektur & Modelle',
         subtitle: 'Aufbau, Statecharts und Prüfmodell',
     },
@@ -406,13 +406,13 @@ export const SLIDES = [
         ],
     },
 
-    // 22: Section Divider — Teil 5 · Laura (3 Min. · Slides 22–27)
+    // 22: Section Divider — Teil 5 · Ben (3 Min. · Slides 22–27)
     {
         id: 22,
         theme: 'dark',
         layout: 'divider',
-        kicker: 'Teil 5 · Laura · 3 Min.',
-        avatar: 'laura',
+        kicker: 'Teil 5 · Ben · 3 Min.',
+        avatar: 'ben',
         title: 'Code & Simulation',
         subtitle: 'Vom Modell zum getesteten Python-Code',
     },
@@ -511,13 +511,13 @@ export const SLIDES = [
         footnote: 'Deterministischer Live-Lauf gegen <strong>generated/</strong> · protokolliert in <strong>results/simulation.log</strong> &amp; <strong>results/simulation.json</strong>.',
     },
 
-    // 28: Section Divider — Teil 6 · Maksym (3 Min. Vortrag + 2 Min. Live-Demo · Slides 28–34)
+    // 28: Section Divider — Teil 6 · Alestair (3 Min. Vortrag + 2 Min. Live-Demo · Slides 28–34)
     {
         id: 28,
         theme: 'dark',
         layout: 'divider',
-        kicker: 'Teil 6 · Maksym · 3 Min.',
-        avatar: 'maksym',
+        kicker: 'Teil 6 · Alestair · 3 Min.',
+        avatar: 'alestair',
         title: 'Änderung & Fazit',
         subtitle: 'Durchgängige Kette, Test und Ausblick',
     },

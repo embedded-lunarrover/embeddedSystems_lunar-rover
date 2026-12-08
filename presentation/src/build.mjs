@@ -43,7 +43,7 @@ function buildFontFaceCSS() {
 async function build() {
     const styles = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8')
     const fontCSS = buildFontFaceCSS()
-    const avatarNames = ['alestair', 'erik', 'ben', 'yevhen', 'laura', 'maksym']
+    const avatarNames = ['laura', 'maksym', 'erik', 'yevhen', 'ben', 'alestair']
     const avatars = Object.fromEntries(
         avatarNames.map((name) => [
             name,
