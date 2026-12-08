@@ -29,7 +29,7 @@ import { STEP } from '../Physics/Physics.js'
 import { DISTANCE_UNIT, Odometer, STANDING_SPEED, batteryExact, batteryReading, distanceExact, distanceReading, outsideZone } from './Sensors.js'
 
 export const CYCLE_STEPS = Math.round(1 / STEP) // one control cycle per second of simulated time
-export const LINK_TIMEOUT = 1000                // ms
+export const LINK_TIMEOUT = 5000                // ms
 
 export class Mission
 {
@@ -43,6 +43,7 @@ export class Mission
         this.revision = null
         this.parameters = null
         this.session = null
+        this.controllerState = null
         this.initial = null
         this.record = null        // the last cycle's record (docs/interfaces.md fields)
         this.measurement = null   // what was measured for it
@@ -88,9 +89,17 @@ export class Mission
                 body: JSON.stringify(message),
                 signal: controller.signal
             })
-            const answer = await response.json()
-            if(!answer.ok)
-                throw new Error(answer.error ?? `HTTP ${response.status}`)
+            let answer = null
+            try
+            {
+                answer = await response.json()
+            }
+            catch
+            {
+                throw new Error(`HTTP ${response.status}`)
+            }
+            if(!answer || !answer.ok)
+                throw new Error(answer?.error ?? `HTTP ${response.status}`)
             return answer
         }
         catch(error)
@@ -218,6 +227,7 @@ export class Mission
         this.steps = 0
         this.notes = []
         this.maxSpeed = 0
+        this.controllerState = null
         this.startBattery = battery
         this.currentBattery = battery
         this.heartbeatInterrupted = false
@@ -231,6 +241,7 @@ export class Mission
             if(token !== this.token)
                 return
             this.session = answer.session
+            this.controllerState = answer.state ?? null
             this.initial = answer.initial
             this.parameters = answer.parameters
             this.revision = answer.revision
@@ -267,6 +278,7 @@ export class Mission
             record = await this.send({
                 type: 'cycle',
                 session: this.session,
+                ...(this.controllerState !== null ? { state: this.controllerState } : {}),
                 second,
                 battery: measurement.battery,
                 distance: measurement.distance,
@@ -275,6 +287,8 @@ export class Mission
             })
             if(record.second !== second)
                 throw new Error(`answer for second ${record.second}, expected ${second}`)
+            if('state' in record)
+                this.controllerState = record.state
         }
         catch(error)
         {
