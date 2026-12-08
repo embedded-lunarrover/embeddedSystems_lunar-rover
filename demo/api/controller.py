@@ -33,7 +33,7 @@ class BridgeError(Exception):
 
 
 def _find_project_root() -> Path:
-    candidates = (REPO_DIR, API_DIR / "_repo", DEMO_DIR)
+    candidates = (REPO_DIR, DEMO_DIR / "_controllers", DEMO_DIR)
     for root in candidates:
         if (root / "simulation" / "controllers.py").is_file() and (
             root / "generated" / "mission_controller.py"

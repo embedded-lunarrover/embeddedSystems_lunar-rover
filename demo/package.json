@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/stage-controllers.js && vite build",
     "preview": "vite preview",
     "test": "node --test && python3 -I adapter/test_bridge.py",
     "check-runs": "python3 -I adapter/check_runs.py",
