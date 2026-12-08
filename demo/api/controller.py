@@ -143,6 +143,7 @@ def handle_message(message: dict) -> dict:
 
     if kind == "hello":
         return {
+            "runtime": "serverless",
             "revision": _revision(runtime),
             "parameters": _parameters(controllers, runtime),
         }

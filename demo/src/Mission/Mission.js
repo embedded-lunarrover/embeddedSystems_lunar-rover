@@ -44,6 +44,7 @@ export class Mission
         this.parameters = null
         this.session = null
         this.controllerState = null
+        this.localBridge = null
         this.initial = null
         this.record = null        // the last cycle's record (docs/interfaces.md fields)
         this.measurement = null   // what was measured for it
@@ -79,6 +80,9 @@ export class Mission
     // The bridge's answer to a message, or an exception
     async send(message, timeout = LINK_TIMEOUT)
     {
+        if(this.localBridge)
+            return this.localBridge.send(message)
+
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), timeout)
         try
@@ -120,6 +124,21 @@ export class Mission
             const answer = await this.send({ type: 'hello' }, 10000)
             this.revision = answer.revision
             this.parameters = answer.parameters
+
+            // On serverless deployments (e.g. Vercel), run the unmodified Python controllers
+            // locally in-browser via Pyodide so 1-second cycles have zero network lag.
+            if(answer.runtime === 'serverless')
+            {
+                try
+                {
+                    const { BrowserBridge } = await import('./BrowserBridge.js')
+                    this.localBridge = await BrowserBridge.create(answer.revision)
+                }
+                catch(error)
+                {
+                    console.warn('In-browser Python bridge unavailable, falling back to /api/controller:', error.message)
+                }
+            }
         }
         catch(error)
         {
